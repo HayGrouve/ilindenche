@@ -1,9 +1,39 @@
-# ilindenche
+# ДГ 52 „Илинденче“ (`ilindenche.net`)
 
-Short one-sentence description of what this project does and who it is for.
+Public website for Municipal Kindergarten No. 52 "Ilindenche" in Sofia, serving parents, prospective families, and municipal inspectors, managed directly by kindergarten staff.
 
-## Domain Language
+**Bulgarian copy voice**: Warm, polite formal **„Вие“** (overrides the workspace informal „ти“ default).
 
-**<Term>** (`codeIdentifier`):
-Plain definition of what this term means in this codebase and UI.
-_Avoid_: synonyms that should not be used.
+## Content Types
+
+**Събитие** (`EventPost`):
+A dated kindergarten announcement or activity report with a cover photo, body text, and optional photo set.
+_Avoid_: Новина, пост, публикация, статия
+
+**Седмично меню** (`WeeklyMenu`):
+The meal plan for a given week, published separately for each age unit.
+_Avoid_: Меню за деня, хранителен режим, график за хранене
+
+**Звено** (`AgeUnit`):
+The age division of the kindergarten used to separate schedules and menus: **Ясла** (`nursery`, ages 1–3) and **Детска градина** (`kindergarten`, ages 3–7).
+_Avoid_: Група (reserved for individual classroom groups), отдел, категория
+
+**Документ** (`Document`):
+An official downloadable institutional file (administrative act, form, budget report, public council record, or procurement record) published for parents and municipal oversight.
+_Avoid_: Файл, прикачен файл, справка
+
+**Категория документи** (`DocumentCategory`):
+The institutional grouping under which a **Документ** is filed (e.g., *Административни*, *Бланки*, *Бюджет и отчети*, *Обществен съвет*, *Допълнителни образователни дейности*, *Документи при постъпване*, *Профил на купувача*).
+_Avoid_: Раздел, папка, таг
+
+**Албум** (`GalleryAlbum`):
+A public collection of photographs from a single occasion or theme, displayed inside **Галерия** (`Gallery`).
+_Avoid_: Папка със снимки, фотосесия
+
+**Проект** (`Project`):
+A municipal, national, or European educational program the kindergarten participates in (such as *Силен старт*, *София спортува*, or *БДП*).
+_Avoid_: Програма (reserved for educational curriculum / daily schedule), инициатива
+
+**Страница** (`StaticPage`):
+An evergreen institutional page covering core kindergarten information, schedules, admissions guidance, contacts, or legal disclosures.
+_Avoid_: Статична публикация, секция
