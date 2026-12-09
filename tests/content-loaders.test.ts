@@ -19,6 +19,8 @@ import {
   getWeeklyMenuBySlug,
   isSafeSlug,
   resolveImageAlt,
+  resolveMediaCdnUrl,
+  rewriteMediaUrlsInMarkdown,
 } from "@/lib/content";
 import { resolveMenuForUnit } from "@/lib/menu-parser";
 import { DOCUMENT_CATEGORIES } from "@/lib/types";
@@ -169,5 +171,29 @@ describe("Typed filesystem content loaders & Zod seed validation", () => {
     expect(getProjectBySlug("../pages/priem")).toBeNull();
     expect(getAlbumBySlug("../settings/site")).toBeNull();
     expect(getStaticPageBySlug("../events/2026-06-01-den-na-deteto")).toBeNull();
+  });
+
+  it("rewrites canonical media.ilindenche.net URLs when NEXT_PUBLIC_S3_CDN_URL points to staging r2.dev", () => {
+    const prev = process.env.NEXT_PUBLIC_S3_CDN_URL;
+    try {
+      process.env.NEXT_PUBLIC_S3_CDN_URL = "https://pub-test123.r2.dev/";
+      expect(
+        resolveMediaCdnUrl("https://media.ilindenche.net/documents/test.pdf")
+      ).toBe("https://pub-test123.r2.dev/documents/test.pdf");
+      expect(
+        resolveMediaCdnUrl("https://kg.sofia.bg/")
+      ).toBe("https://kg.sofia.bg/");
+      expect(
+        rewriteMediaUrlsInMarkdown(
+          "Изтеглете [PDF](https://media.ilindenche.net/menus/a.pdf)"
+        )
+      ).toBe("Изтеглете [PDF](https://pub-test123.r2.dev/menus/a.pdf)");
+    } finally {
+      if (prev === undefined) {
+        delete process.env.NEXT_PUBLIC_S3_CDN_URL;
+      } else {
+        process.env.NEXT_PUBLIC_S3_CDN_URL = prev;
+      }
+    }
   });
 });
