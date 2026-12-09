@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRightIcon,
@@ -34,6 +35,20 @@ import {
   getSiteSettings,
 } from "@/lib/content";
 import { resolveMenuForUnit } from "@/lib/menu-parser";
+import type { BuildingId } from "@/lib/types";
+
+const BUILDING_PHOTOS: Readonly<
+  Record<BuildingId, { src: string; alt: string }>
+> = {
+  "building-1": {
+    src: "/images/sgrada-1.jpg",
+    alt: "Сграда 1 на ДГ № 52 „Илинденче“ на ул. „Пловдив“ № 25 със зелен двор и детски площадки",
+  },
+  "building-2": {
+    src: "/images/sgrada-2.jpg",
+    alt: "Сграда 2 на ДГ № 52 „Илинденче“ на ул. „Кукуш“ № 15 със слънчев озеленен двор и площадки за игра",
+  },
+};
 
 export const metadata: Metadata = {
   title: {
@@ -100,48 +115,37 @@ export default function HomePage() {
     <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-6 sm:px-6 sm:py-10">
       {/* 1. Yard Photo Hero with Overlapping White Welcome Card */}
       <section aria-labelledby="hero-heading" className="relative">
-        {/* Cropped Yard Architectural Banner Frame (CSS-styled courtyard canopy; zero broken offline <img>) */}
-        <div
-          className="relative min-h-[240px] overflow-hidden rounded-[24px] border border-[var(--brand)]/20 sm:min-h-[300px] sm:rounded-[28px]"
-          style={{
-            background:
-              "radial-gradient(circle at 86% 18%, rgba(243, 181, 63, 0.36) 0%, rgba(243, 181, 63, 0) 42%), radial-gradient(circle at 14% 84%, rgba(26, 99, 64, 0.45) 0%, rgba(15, 48, 39, 0) 50%), linear-gradient(135deg, #0F3027 0%, #1A6340 52%, #297B53 100%)",
-          }}
-        >
-          {/* Subtle courtyard path & canopy architectural lines */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-20"
-            style={{
-              backgroundImage:
-                "radial-gradient(rgba(255, 255, 255, 0.55) 1px, transparent 1px)",
-              backgroundSize: "24px 24px",
-            }}
+        {/* Cropped Real Yard Photo Banner Frame (sgrada-2.jpg sunlit lawn & courtyard) */}
+        <div className="relative min-h-[260px] overflow-hidden rounded-[24px] border border-[var(--brand)]/20 bg-[var(--brand-deep)] sm:min-h-[340px] sm:rounded-[28px]">
+          <Image
+            src="/images/sgrada-2.jpg"
+            alt="Зеленият двор и сградата на Общинска детска градина № 52 „Илинденче“ – София"
+            fill
+            priority
+            sizes="(max-width: 1152px) 100vw, 1152px"
+            className="object-cover object-center"
           />
+          {/* Subtle top & bottom forest scrim so institutional pills and overlapping card stay crisp */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-12 -bottom-16 hidden h-64 w-64 rounded-full border-[24px] border-white/10 sm:block"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-14 left-1/3 hidden h-48 w-48 rounded-full bg-[var(--brand-accent)]/15 blur-2xl sm:block"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0F3027]/65 via-[#0F3027]/15 to-[#0F3027]/50"
           />
 
           {/* Top high-contrast institutional highlights inside the yard frame */}
-          <div className="relative z-10 flex flex-col justify-between gap-6 p-6 pb-20 sm:flex-row sm:items-start sm:p-9 sm:pb-24">
+          <div className="relative z-10 flex flex-col justify-between gap-6 p-6 pb-24 sm:flex-row sm:items-start sm:p-9 sm:pb-28">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-deep)]/80 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-deep)]/85 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xs">
                 <TreeIcon weight="bold" className="size-3.5 text-[var(--brand-accent)]" aria-hidden="true" />
-                Зелени дворове в ж.к. Света Троица
+                Зелени дворове в район „Илинден“
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-deep)]/80 px-3.5 py-1.5 text-xs font-semibold text-white tabular-nums backdrop-blur-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-deep)]/85 px-3.5 py-1.5 text-xs font-semibold text-white tabular-nums backdrop-blur-xs">
                 <ClockIcon weight="bold" className="size-3.5 text-[var(--brand-accent)]" aria-hidden="true" />
                 07:00 – 19:00 ч. (пон. – пет.)
               </span>
             </div>
 
             <div className="hidden items-center gap-2 sm:flex">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-deep)]/80 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xs">
                 <SunIcon weight="fill" className="size-4 text-[var(--brand-accent)]" aria-hidden="true" />
                 {groups.length} групи · Ясла и Детска градина
               </span>
@@ -427,11 +431,22 @@ export default function HomePage() {
             const buildingGroupCount = groups.filter(
               (g) => g.building === building.id
             ).length;
+            const photo = BUILDING_PHOTOS[building.id];
             return (
               <Card
                 key={building.id}
-                className="flex flex-col justify-between rounded-[var(--radius-card)] border border-border bg-white ring-0 shadow-xs"
+                className="flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border border-border bg-white pt-0 ring-0 shadow-xs"
               >
+                <div className="relative aspect-[16/7] w-full overflow-hidden border-b border-border bg-[var(--brand-soft)]">
+                  <Image
+                    src={photo.src}
+                    alt={photo.alt}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 560px"
+                    className="object-cover object-center"
+                  />
+                </div>
+
                 <CardHeader className="pb-3">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <Badge
