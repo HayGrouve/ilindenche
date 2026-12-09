@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Прототип: Седмично меню — ДГ 52 „Илинденче“</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+    color: var(--foreground, #1f2937);
+    line-height: 1.45;
+  }
+
+  .proto-root {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-bottom: 8px;
+  }
+
+  /* Top variant tabs */
+  .variant-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .vtab {
+    appearance: none;
+    border: 1px solid var(--border, #d1d5db);
+    background: var(--card, #fff);
+    color: var(--foreground, #1f2937);
+    border-radius: var(--radius, 10px);
+    padding: 10px 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .vtab:hover { border-color: var(--primary, #2563eb); }
+  .vtab.active {
+    border-color: var(--primary, #2563eb);
+    background: var(--accent-surface, rgba(37,99,235,0.08));
+    box-shadow: 0 0 0 1px var(--primary, #2563eb);
+  }
+  .vtab-key {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--primary, #2563eb);
+  }
+  .vtab-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+  .vtab-meta {
+    font-size: 11px;
+    color: var(--muted-foreground, #6b7280);
+    margin-top: 2px;
+  }
+
+  /* Two-column stage: Parent preview + Editor workflow */
+  .stage {
+    display: grid;
+    grid-template-columns: 1.35fr 0.95fr;
+    gap: 14px;
+    align-items: start;
+  }
+  @media (max-width: 640px) {
+    .variant-tabs { grid-template-columns: 1fr; }
+    .stage { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--card, #fff);
+    border: 1px solid var(--border, #d1d5db);
+    border-radius: var(--radius, 12px);
+    padding: 16px;
+  }
+  .panel-kicker {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted-foreground, #6b7280);
+    margin-bottom: 10px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border, #d1d5db);
+    background: var(--secondary, #f3f4f6);
+    color: var(--secondary-foreground, #374151);
+    white-space: nowrap;
+  }
+  .badge.ok {
+    background: var(--success-surface, rgba(22,163,74,0.12));
+    color: var(--success, #15803d);
+    border-color: transparent;
+  }
+  .badge.warn {
+    background: var(--warning-surface, rgba(217,119,6,0.14));
+    color: var(--warning, #b45309);
+    border-color: transparent;
+  }
+
+  /* Segmented AgeUnit toggle */
+  .unit-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .week-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .week-sub {
+    font-size: 12px;
+    color: var(--muted-foreground, #6b7280);
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--secondary, #f3f4f6);
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid var(--border, #e5e7eb);
+  }
+  .seg button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted-foreground, #4b5563);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .seg button.active {
+    background: var(--primary, #2563eb);
+    color: var(--primary-foreground, #fff);
+  }
+
+  /* Day pills (Variant A) */
+  .day-pills {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .dpill {
+    appearance: none;
+    border: 1px solid var(--border, #d1d5db);
+    background: var(--background, transparent);
+    color: var(--foreground, #1f2937);
+    border-radius: 10px;
+    padding: 7px 4px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .dpill small {
+    display: block;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--muted-foreground, #6b7280);
+  }
+  .dpill.active {
+    background: var(--primary, #2563eb);
+    color: var(--primary-foreground, #fff);
+    border-color: var(--primary, #2563eb);
+  }
+  .dpill.active small { color: var(--primary-foreground, #fff); opacity: 0.85; }
+
+  .meal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .meal-card {
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: var(--background, transparent);
+  }
+  .meal-card.diff-highlight {
+    border-color: var(--info, #0284c7);
+    background: var(--accent-surface, rgba(2,132,199,0.08));
+  }
+  .meal-card.allergen-hit {
+    border-color: var(--warning, #d97706);
+    background: var(--warning-surface, rgba(217,119,6,0.12));
+  }
+  .meal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+  .meal-slot {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--primary, #2563eb);
+  }
+  .meal-time {
+    font-size: 11px;
+    color: var(--muted-foreground, #6b7280);
+  }
+  .meal-text {
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .meal-sub {
+    font-size: 12px;
+    color: var(--muted-foreground, #4b5563);
+    margin-top: 2px;
+  }
+  .allergens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .atag {
+    font-size: 10.5px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--secondary, #f3f4f6);
+    color: var(--muted-foreground, #4b5563);
+    border: 1px solid var(--border, #e5e7eb);
+  }
+  .atag.hit {
+    background: var(--warning, #d97706);
+    color: #fff;
+    border-color: transparent;
+    font-weight: 600;
+  }
+
+  .bread-note {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--secondary, #f3f4f6);
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border, #d1d5db);
+    background: var(--secondary, #f3f4f6);
+    color: var(--foreground, #1f2937);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn.primary {
+    background: var(--primary, #2563eb);
+    color: var(--primary-foreground, #fff);
+    border-color: transparent;
+  }
+
+  /* Variant B: PDF-first cards */
+  .pdf-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .pdf-card {
+    border: 1px solid var(--border, #d1d5db);
+    border-radius: 10px;
+    padding: 12px;
+    background: var(--background, transparent);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pdf-card.selected {
+    border-color: var(--primary, #2563eb);
+    box-shadow: 0 0 0 1px var(--primary, #2563eb);
+  }
+  .pdf-preview {
+    border: 1px dashed var(--border, #9ca3af);
+    border-radius: 10px;
+    padding: 12px;
+    background: var(--secondary, #f3f4f6);
+    font-size: 12px;
+  }
+  .mini-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.5px;
+    margin-top: 8px;
+    background: var(--card, #fff);
+  }
+  .mini-table th, .mini-table td {
+    border: 1px solid var(--border, #d1d5db);
+    padding: 4px 5px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .mini-table th { background: var(--secondary, #f3f4f6); font-weight: 700; }
+
+  /* Variant C: Allergen filter + week accordion */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+    align-items: center;
+  }
+  .fchip {
+    appearance: none;
+    border: 1px solid var(--border, #d1d5db);
+    background: var(--background, transparent);
+    color: var(--foreground, #374151);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .fchip.active {
+    background: var(--warning, #d97706);
+    color: #fff;
+    border-color: transparent;
+  }
+  .week-row {
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 10px;
+    padding: 9px 11px;
+    margin-bottom: 7px;
+    background: var(--background, transparent);
+  }
+  .week-row-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    font-weight: 700;
+    margin-bottom: 5px;
+  }
+  .week-row-meals {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    font-size: 11.5px;
+  }
+  .week-cell {
+    padding: 5px 7px;
+    border-radius: 7px;
+    background: var(--secondary, #f3f4f6);
+  }
+  .week-cell.hit {
+    background: var(--warning-surface, rgba(217,119,6,0.16));
+    outline: 1px solid var(--warning, #d97706);
+  }
+
+  /* Right panel: TinaCMS Authoring & Trade-offs */
+  .tina-box {
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 10px;
+    padding: 11px;
+    background: var(--secondary, #f3f4f6);
+    margin-bottom: 10px;
+  }
+  .tina-field {
+    background: var(--card, #fff);
+    border: 1px solid var(--border, #d1d5db);
+    border-radius: 7px;
+    padding: 7px 9px;
+    margin-top: 7px;
+    font-size: 12px;
+  }
+  .tina-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted-foreground, #6b7280);
+    text-transform: uppercase;
+  }
+  .score-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .score-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--border, #e5e7eb);
+  }
+  .score-row:last-child { border-bottom: 0; padding-bottom: 0; }
+
+  /* Floating prototype switcher bar */
+  .switcher-bar {
+    position: sticky;
+    bottom: 8px;
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--foreground, #111827);
+    color: var(--background, #ffffff);
+    padding: 7px 14px;
+    border-radius: 999px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+    font-size: 12px;
+    font-weight: 600;
+    z-index: 50;
+  }
+  .switcher-bar button {
+    appearance: none;
+    border: 0;
+    background: rgba(255,255,255,0.16);
+    color: inherit;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  .switcher-bar button:hover { background: rgba(255,255,255,0.28); }
+</style>
+</head>
+<body>
+<div class="proto-root" id="app"></div>
+
+<script>
+// PROTOTYPE (throwaway) — Three structurally different variants for WeeklyMenu (#8)
+// Real menu data from live ilindenche.net PDFs (07.12.2026 – 11.12.2026, download-180 & download-181)
+
+const MENU_DATA = {
+  weekLabel: '07.12 – 11.12.2026 г.',
+  bread: {
+    kindergarten: 'Пон. и Сряда – Пълнозърнест хляб · Вт., Четв. и Петък – Добруджа хляб',
+    nursery: 'Понеделник – Петък – Добруджа хляб'
+  },
+  days: [
+    {
+      key: 'mon', short: 'Пон', date: '07.12', full: 'Понеделник, 07.12.2026',
+      breakfast: { text: 'Макарони с масло и сирене', snack10: '10:00 · Плод био портокал', allergens: ['глутен', 'млечни'] },
+      soup: { text: 'Супа от пилешко месо', allergens: ['глутен', 'млечни', 'яйце'] },
+      main: { text: 'Ризото със зеленчуци', allergens: ['глутен'] },
+      dessert: { text: 'Плод', allergens: [] },
+      afternoon: { text: 'Сандвич с масло и халва, Айрян', allergens: ['глутен', 'млечни'] }
+    },
+    {
+      key: 'tue', short: 'Вт', date: '08.12', full: 'Вторник, 08.12.2026',
+      breakfast: { text: 'Сандвич с масло, шарена сол и маслини, Чай с лимон', snack10: '10:00 · Кисело мляко', allergens: ['глутен', 'млечни', 'яйце'] },
+      soup: { text: 'Таратор', allergens: ['глутен', 'млечни'] },
+      main: { text: 'Пуешко с булгур', allergens: ['глутен'] },
+      dessert: { text: 'Плод', allergens: [] },
+      afternoon: { text: 'Кисело мляко с бисквити', allergens: ['глутен', 'млечни'] }
+    },
+    {
+      key: 'wed', short: 'Ср', date: '09.12', full: 'Сряда, 09.12.2026',
+      breakfast: { text: 'Корнфлейкс с прясно мляко', snack10: '10:00 · Мандарина', allergens: ['глутен', 'млечни'] },
+      soup: { text: 'Супа от леща', allergens: ['глутен'] },
+      main: { text: 'Риба на фурна със задушен ориз и салата', allergens: ['глутен', 'млечни', 'риба'] },
+      dessert: { text: 'Плод', allergens: [] },
+      afternoon: { text: 'Сандвич с масло и извара, Студен чай', allergens: ['глутен', 'млечни'] }
+    },
+    {
+      key: 'thu', short: 'Чет', date: '10.12', full: 'Четвъртък, 10.12.2026',
+      breakfast: {
+        text: 'Сандвич с масло и мед, Чай с лимон',
+        nurseryText: 'Сандвич с масло и шарена сол, Чай с лимон',
+        snack10: '10:00 · Сирене',
+        allergens: ['глутен', 'млечни', 'мед'],
+        nurseryAllergens: ['глутен', 'млечни']
+      },
+      soup: { text: 'Доматена супа', allergens: ['глутен', 'млечни', 'яйце'] },
+      main: { text: 'Свинско месо със зеле на фурна', allergens: ['глутен'] },
+      dessert: { text: 'Плод', allergens: [] },
+      afternoon: { text: 'Кифла, Айрян', allergens: ['глутен', 'млечни', 'яйце'] }
+    },
+    {
+      key: 'fri', short: 'Пет', date: '11.12', full: 'Петък, 11.12.2026',
+      breakfast: { text: 'Баничка, Чай с лимон', snack10: '10:00 · Ябълка', allergens: ['глутен', 'млечни', 'яйце'] },
+      soup: { text: 'Супа от свинско месо', allergens: ['глутен', 'яйце', 'млечни'] },
+      main: { text: 'Боб яхния, Кисела краставичка', allergens: ['глутен'] },
+      dessert: { text: 'Плод', allergens: [] },
+      afternoon: { text: 'Пудинг с ванилия', allergens: ['глутен', 'млечни'] }
+    }
+  ]
+};
+
+const VARIANTS = [
+  { id: 'A', name: 'Днес в чинията', sub: 'Дневни карти + „Разлика за Ясла“ + печат' },
+  { id: 'B', name: 'Бърз PDF', sub: 'Качване за 30 сек + карти за сваляне' },
+  { id: 'C', name: 'Седмичен преглед + Алергени', sub: 'Цялата седмица + филтър по алерген' }
+];
+
+const state = {
+  variant: new URLSearchParams(location.search).get('variant') || 'A',
+  unit: 'kindergarten', // 'kindergarten' | 'nursery'
+  dayIdx: 3, // Thursday (shows real Ясла vs Детска градина diff!)
+  allergen: 'мед',
+  showPrintNote: false
+};
+if (!['A','B','C'].includes(state.variant)) state.variant = 'A';
+
+function setVariant(v) {
+  state.variant = v;
+  try {
+    const u = new URL(location.href);
+    u.searchParams.set('variant', v);
+    history.replaceState(null, '', u);
+  } catch {}
+  render();
+}
+
+function getBreakfast(day, unit) {
+  const isDiff = unit === 'nursery' && Boolean(day.breakfast.nurseryText);
+  return {
+    text: isDiff ? day.breakfast.nurseryText : day.breakfast.text,
+    snack10: day.breakfast.snack10,
+    allergens: isDiff ? day.breakfast.nurseryAllergens : day.breakfast.allergens,
+    isDiff
+  };
+}
+
+function renderVariantA() {
+  const day = MENU_DATA.days[state.dayIdx];
+  const bf = getBreakfast(day, state.unit);
+  const meals = [
+    { slot: 'Закуска', time: '08:30 + 10:00', text: bf.text, sub: bf.snack10, allergens: bf.allergens, diff: bf.isDiff },
+    { slot: 'Обяд I (Супа)', time: '12:00', text: day.soup.text, allergens: day.soup.allergens },
+    { slot: 'Обяд II (Основно)', time: '12:15', text: day.main.text, allergens: day.main.allergens },
+    { slot: 'Обяд III (Десерт)', time: '12:30', text: day.dessert.text, allergens: day.dessert.allergens },
+    { slot: 'Следобедна закуска', time: '15:30', text: day.afternoon.text, allergens: day.afternoon.allergens }
+  ];
+
+  const parentHtml = `
+    <div class="panel">
+      <div class="panel-kicker">
+        <span>Изглед за родители (мобилен)</span>
+        <span class="badge ok">WCAG 2.1 AA · HTML</span>
+      </div>
+      <div class="unit-row">
+        <div>
+          <h2 class="week-title">Седмично меню</h2>
+          <div class="week-sub">${MENU_DATA.weekLabel} · Днес: <strong>${day.full}</strong></div>
+        </div>
+        <div class="seg" role="tablist" aria-label="Звено">
+          <button class="${state.unit==='kindergarten'?'active':''}" onclick="state.unit='kindergarten';render()">Детска градина</button>
+          <button class="${state.unit==='nursery'?'active':''}" onclick="state.unit='nursery';render()">Ясла</button>
+        </div>
+      </div>
+
+      <div class="day-pills" role="tablist" aria-label="Ден от седмицата">
+        ${MENU_DATA.days.map((d, i) => `
+          <button class="dpill ${i===state.dayIdx?'active':''}" onclick="state.dayIdx=${i};render()">
+            ${d.short}<small>${d.date}</small>
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="meal-list">
+        ${meals.map(m => `
+          <div class="meal-card ${m.diff ? 'diff-highlight' : ''}">
+            <div class="meal-head">
+              <span class="meal-slot">${m.slot}${m.diff ? ' · Специално за Ясла' : ''}</span>
+              <span class="meal-time">${m.time}</span>
+            </div>
+            <div class="meal-text">${m.text}</div>
+            ${m.sub ? `<div class="meal-sub">${m.sub}</div>` : ''}
+            ${m.allergens.length ? `<div class="allergens">${m.allergens.map(a => `<span class="atag">${a}</span>`).join('')}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="bread-note">
+        <span><strong>Хляб:</strong> ${MENU_DATA.bread[state.unit]}</span>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn primary" onclick="state.showPrintNote=!state.showPrintNote;render()">Версия за печат (табло в градината)</button>
+        <button class="btn">Оригинален PDF (по желание)</button>
+      </div>
+      ${state.showPrintNote ? `<div class="bread-note" style="margin-top:8px;">Автоматично генерира чиста 1-стр. таблица за печат с подписи: <em>Мед. сестра · Готвач · Домакин · Директор</em> (без воден знак!).</div>` : ''}
+    </div>
+  `;
+
+  const editorHtml = `
+    <div class="panel">
+      <div class="panel-kicker">
+        <span>Въвеждане в TinaCMS (Учител / Директор)</span>
+        <span class="badge">~3–4 мин / седмица</span>
+      </div>
+      <div class="tina-box">
+        <div class="tina-label">1 запис за цялата седмица (без двойно въвеждане!)</div>
+        <div class="tina-field"><strong>Седмица:</strong> 07.12.2026 – 11.12.2026</div>
+        <div class="tina-field"><strong>Дни (Пон–Пет):</strong> Закуска · 10ч · Супа · Основно · Десерт · Сл. закуска + тагове алергени</div>
+        <div class="tina-field"><strong>Разлики за Ясла (по избор):</strong> само Четвъртък закуска → <em>„шарена сол“</em> (вместо мед) + хляб <em>Добруджа</em></div>
+        <div class="tina-field"><strong>PDF от кухнята (по избор):</strong> прикачи за архив / сваляне</div>
+      </div>
+      <div class="score-list">
+        <div class="score-row"><span>Четене на телефон</span><span class="badge ok">Отлично (1 клик)</span></div>
+        <div class="score-row"><span>Достъпност (WCAG AA)</span><span class="badge ok">100% HTML</span></div>
+        <div class="score-row"><span>Усилие на екипа</span><span class="badge">Средно (~3–4 мин)</span></div>
+        <div class="score-row"><span>Грешка с мед за Ясла</span><span class="badge ok">Елиминирана</span></div>
+      </div>
+    </div>
+  `;
+  return parentHtml + editorHtml;
+}
+
+function renderVariantB() {
+  const parentHtml = `
+    <div class="panel">
+      <div class="panel-kicker">
+        <span>Изглед за родители (мобилен)</span>
+        <span class="badge warn">PDF · Нуждае се от zoom</span>
+      </div>
+      <div class="unit-row">
+        <div>
+          <h2 class="week-title">Седмично меню</h2>
+          <div class="week-sub">Актуална седмица: <strong>${MENU_DATA.weekLabel}</strong></div>
+        </div>
+      </div>
+
+      <div class="pdf-grid">
+        <div class="pdf-card ${state.unit==='kindergarten'?'selected':''}">
+          <span class="badge">Детска градина (3–7 г.)</span>
+          <strong style="font-size:13.5px;">Меню 07–11.12.2026</strong>
+          <span class="week-sub">PDF · 183 KB</span>
+          <button class="btn primary" onclick="state.unit='kindergarten';render()">Отвори / Свали PDF</button>
+        </div>
+        <div class="pdf-card ${state.unit==='nursery'?'selected':''}">
+          <span class="badge">Ясла (1–3 г.)</span>
+          <strong style="font-size:13.5px;">Меню Ясла 07–11.12.2026</strong>
+          <span class="week-sub">PDF · 184 KB</span>
+          <button class="btn primary" onclick="state.unit='nursery';render()">Отвори / Свали PDF</button>
+        </div>
+      </div>
+
+      <div class="pdf-preview">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>Вграден преглед (${state.unit==='nursery'?'Ясла':'Детска градина'} · хоризонтална А4 таблица)</strong>
+          <span class="badge warn">Малък шрифт на телефон</span>
+        </div>
+        <table class="mini-table">
+          <thead><tr><th>Ден</th><th>Закуска</th><th>Обяд I</th><th>Обяд II</th><th>Сл. закуска</th></tr></thead>
+          <tbody>
+            <tr><td>Пон</td><td>Макарони с масло и сирене</td><td>Супа пилешко</td><td>Ризото зеленчуци</td><td>Сандвич с халва</td></tr>
+            <tr><td>Вт</td><td>Сандвич шарена сол</td><td>Таратор</td><td>Пуешко с булгур</td><td>Кисело мляко с бисквити</td></tr>
+            <tr><td>Ср</td><td>Корнфлейкс</td><td>Супа от леща</td><td>Риба с ориз</td><td>Сандвич с извара</td></tr>
+            <tr><td>Чет</td><td>${state.unit==='nursery'?'Сандвич шарена сол':'Сандвич с мед'}</td><td>Доматена супа</td><td>Свинско със зеле</td><td>Кифла, Айрян</td></tr>
+            <tr><td>Пет</td><td>Баничка</td><td>Супа свинско</td><td>Боб яхния</td><td>Пудинг с ванилия</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  const editorHtml = `
+    <div class="panel">
+      <div class="panel-kicker">
+        <span>Въвеждане в TinaCMS (Учител / Директор)</span>
+        <span class="badge ok">~30 сек / седмица</span>
+      </div>
+      <div class="tina-box">
+        <div class="tina-label">Минимално усилие — без преписване</div>
+        <div class="tina-field"><strong>Седмица:</strong> 07.12.2026 – 11.12.2026</div>
+        <div class="tina-field"><strong>PDF за Детска градина:</strong> [Качи файл .pdf]</div>
+        <div class="tina-field"><strong>PDF за Ясла:</strong> [Качи файл .pdf]</div>
+      </div>
+      <div class="score-list">
+        <div class="score-row"><span>Четене на телефон</span><span class="badge warn">Средно (zoom/scroll)</span></div>
+        <div class="score-row"><span>Достъпност (WCAG AA)</span><span class="badge warn">Зависи от PDF файла</span></div>
+        <div class="score-row"><span>Усилие на екипа</span><span class="badge ok">Най-бързо (~30 сек)</span></div>
+        <div class="score-row"><span>Филтър алергени</span><span class="badge warn">Няма</span></div>
+      </div>
+    </div>
+  `;
+  return parentHtml + editorHtml;
+}
+
+function renderVariantC() {
+  const allAllergens = ['мед', 'яйце', 'риба', 'млечни', 'глутен'];
+  const parentHtml = `
+    <div class="panel">
+      <div class="panel-kicker">
+        <span>Изглед за родители (цяла седмица + алергени)</span>
+        <span class="badge ok">WCAG 2.1 AA · Филтър</span>
+      </div>
+      <div class="unit-row">
+        <div>
+          <h2 class="week-title">Седмично меню · ${MENU_DATA.weekLabel}</h2>
+          <div class="week-sub">Маркирайте алерген, за да видите дните с внимание</div>
+        </div>
+        <div class="seg">
+          <button class="${state.unit==='kindergarten'?'active':''}" onclick="state.unit='kindergarten';render()">Детска градина</button>
+          <button class="${state.unit==='nursery'?'active':''}" onclick="state.unit='nursery';render()">Ясла</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <span style="font-size:11.5px;font-weight:700;color:var(--muted-foreground,#6b7280);">Маркирай алерген:</span>
+        ${allAllergens.map(a => `
+          <button class="fchip ${state.allergen===a?'active':''}" onclick="state.allergen=state.allergen==='${a}'?'':'${a}';render()">${a}</button>
+        `).join('')}
+      </div>
+
+      ${MENU_DATA.days.map(d => {
+        const bf = getBreakfast(d, state.unit);
+        const bfHit = state.allergen && bf.allergens.includes(state.allergen);
+        const lunchAll = [...d.soup.allergens, ...d.main.allergens];
+        const lunchHit = state.allergen && lunchAll.includes(state.allergen);
+        const aftHit = state.allergen && d.afternoon.allergens.includes(state.allergen);
+        const anyHit = bfHit || lunchHit || aftHit;
+        return `
+          <div class="week-row">
+            <div class="week-row-head">
+              <span>${d.short}, ${d.date}</span>
+              ${anyHit ? `<span class="badge warn">Съдържа: ${state.allergen}</span>` : (state.allergen ? `<span class="badge ok">Без ${state.allergen}</span>` : '')}
+            </div>
+            <div class="week-row-meals">
+              <div class="week-cell ${bfHit?'hit':''}"><strong>Закуска:</strong> ${bf.text}</div>
+              <div class="week-cell ${lunchHit?'hit':''}"><strong>Обяд:</strong> ${d.soup.text}; ${d.main.text}</div>
+              <div class="week-cell ${aftHit?'hit':''}" style="grid-column:span 2;"><strong>Сл. закуска:</strong> ${d.afternoon.text}</div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+
+  const editorHtml = `
+    <div class="panel">
+      <div class="panel-kicker">
+        <span>Въвеждане в TinaCMS (Структурирано / Хибрид)</span>
+        <span class="badge">~4 мин / седмица</span>
+      </div>
+      <div class="tina-box">
+        <div class="tina-label">Изисква структурирани алергени</div>
+        <div class="tina-field"><strong>Седмица + Звено:</strong> попълват се дните и алергените с чекбоксове (глутен, млечни, яйце, риба, мед)</div>
+        <div class="tina-field"><strong>По избор PDF fallback:</strong> ако една седмица екипът бърза, качва само PDF и сайтът показва Вариант Б автоматично!</div>
+      </div>
+      <div class="score-list">
+        <div class="score-row"><span>Планиране за седмицата</span><span class="badge ok">Отлично</span></div>
+        <div class="score-row"><span>За родители с алергии</span><span class="badge ok">Огромен плюс</span></div>
+        <div class="score-row"><span>Усилие на екипа</span><span class="badge">~4 мин (или 30 сек PDF fallback)</span></div>
+        <div class="score-row"><span>Плътност на телефон</span><span class="badge">По-дълъг скрол</span></div>
+      </div>
+    </div>
+  `;
+  return parentHtml + editorHtml;
+}
+
+function render() {
+  const cur = VARIANTS.find(v => v.id === state.variant);
+  const stageHtml = state.variant === 'A' ? renderVariantA() : state.variant === 'B' ? renderVariantB() : renderVariantC();
+
+  document.getElementById('app').innerHTML = `
+    <div class="variant-tabs" role="tablist" aria-label="Варианти на прототипа">
+      ${VARIANTS.map(v => `
+        <button class="vtab ${v.id===state.variant?'active':''}" onclick="setVariant('${v.id}')">
+          <div class="vtab-key">Вариант ${v.id}</div>
+          <div class="vtab-title">${v.name}</div>
+          <div class="vtab-meta">${v.sub}</div>
+        </button>
+      `).join('')}
+    </div>
+    <div class="stage">${stageHtml}</div>
+    <div class="switcher-bar" role="region" aria-label="Превключване на прототип">
+      <button aria-label="Предишен вариант" onclick="cycle(-1)">←</button>
+      <span>Вариант ${cur.id} (${cur.name})</span>
+      <button aria-label="Следващ вариант" onclick="cycle(1)">→</button>
+    </div>
+  `;
+}
+
+function cycle(dir) {
+  const idx = VARIANTS.findIndex(v => v.id === state.variant);
+  const next = VARIANTS[(idx + dir + VARIANTS.length) % VARIANTS.length].id;
+  setVariant(next);
+}
+
+window.addEventListener('keydown', (e) => {
+  if (['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)) return;
+  if (e.key === 'ArrowLeft') cycle(-1);
+  if (e.key === 'ArrowRight') cycle(1);
+});
+
+render();
+</script>
+</body>
+</html>
