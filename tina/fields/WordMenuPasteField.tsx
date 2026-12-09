@@ -5,20 +5,29 @@ import {
   parseWordMenuTable,
 } from "../../src/lib/menu-parser";
 import type { WeeklyMenuDay } from "../../src/lib/types";
+import {
+  inferWeekRangeFromDays,
+  normalizeWeeklyMenuDays,
+} from "./menu-defaults";
 
 type PasteMode = "kindergarten" | "nursery";
 
 /**
  * Custom TinaCMS field component for WeeklyMenu:
  * Lets kindergarten staff copy a 5×6 weekly menu table directly from Microsoft
- * Word and paste it here, with live Bulgarian validation and one-click
- * population of structured days, 10:00 snacks, allergens, and Ясла overrides.
+ * Word and paste it here, automatically filling the week dates/period,
+ * structured days, 10:00 snacks, allergens, and optional Ясла overrides.
  */
 const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
   const [rawText, setRawText] = React.useState<string>("");
   const [mode, setMode] = React.useState<PasteMode>("kindergarten");
   const [errors, setErrors] = React.useState<string[]>([]);
   const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
+
+  const handleModeChange = (nextMode: PasteMode) => {
+    setMode(nextMode);
+    setErrors([]);
+  };
 
   const handleTextChange = (nextValue: string) => {
     setRawText(nextValue);
@@ -46,12 +55,23 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
     }
 
     setErrors([]);
+    const normalizedDays = normalizeWeeklyMenuDays(parsed.days);
 
     if (mode === "kindergarten") {
-      form.change("days", parsed.days);
+      form.change("days", normalizedDays);
+
+      const range = inferWeekRangeFromDays(normalizedDays);
+      if (range) {
+        form.change("weekStart", range.weekStart);
+        form.change("weekEnd", range.weekEnd);
+        form.change("weekLabel", range.weekLabel);
+      }
+
       setRawText("");
       setStatusMessage(
-        "Успешно попълнихте 5 дни за Детска градина (Понеделник – Петък). Прегледайте полетата по-долу и запазете."
+        range
+          ? `Успешно попълнихте менюто за Детска градина (${range.weekLabel}). Натиснете „Save“, за да публикувате.`
+          : "Успешно попълнихте менюто за Детска градина (Понеделник – Петък). Проверете периода по-долу и натиснете „Save“, за да публикувате."
       );
       return;
     }
@@ -65,21 +85,23 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
 
     if (existingDays.length !== 5) {
       setErrors([
-        "Първо попълнете 5-те дни за Детска градина, преди да заредите разликите за Ясла.",
+        "Първо изпълнете Стъпка 1 (Детска градина), преди да добавите разликите за Ясла.",
       ]);
       setStatusMessage(null);
       return;
     }
 
-    const merged = buildNurseryOverridesFromDays(existingDays, parsed.days);
+    const merged = normalizeWeeklyMenuDays(
+      buildNurseryOverridesFromDays(existingDays, normalizedDays)
+    );
     form.change("days", merged);
     setRawText("");
 
     const diffCount = merged.filter((day) => Boolean(day.nurseryOverride)).length;
     setStatusMessage(
       diffCount > 0
-        ? `Открити и попълнени са разлики за Ясла в ${diffCount} от 5 дни. Прегледайте и запазете.`
-        : "Не са открити разлики спрямо менюто за Детска градина."
+        ? `Открити и попълнени са разлики за Ясла в ${diffCount} от 5 дни. Натиснете „Save“, за да публикувате.`
+        : "Не са открити разлики спрямо менюто за Детска градина. Натиснете „Save“, за да публикувате."
     );
   };
 
@@ -92,6 +114,10 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
   return (
     <div
       style={{
+        width: "100%",
+        maxWidth: "100%",
+        minWidth: 0,
+        boxSizing: "border-box",
         border: "1px solid #C8D9CE",
         borderRadius: "10px",
         backgroundColor: "#F6FAF7",
@@ -101,44 +127,81 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
         gap: "10px",
       }}
     >
-      <p style={{ margin: 0, fontSize: "13px", lineHeight: 1.45, color: "#132E20" }}>
-        Копирайте 5-дневната таблица (Понеделник – Петък × 6 колони) директно от
-        Word и я поставете тук. Закуската в <strong>10ч.</strong> и алергените в{" "}
-        <code>/глутен, мл. продукти/</code> се разпознават автоматично.
+      <p
+        style={{
+          margin: 0,
+          maxWidth: "100%",
+          fontSize: "13px",
+          lineHeight: 1.45,
+          color: "#132E20",
+          whiteSpace: "normal",
+          overflowWrap: "anywhere",
+          wordBreak: "break-word",
+        }}
+      >
+        Копирайте 5-дневната таблица (Понеделник – Петък) директно от Word и я
+        поставете тук. Датите, закуската в 10:00 ч. и алергените се попълват
+        автоматично.
       </p>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+      <div
+        role="group"
+        aria-label="Стъпки за поставяне на седмично меню"
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: "6px",
+          width: "100%",
+          minWidth: 0,
+        }}
+      >
         <button
           type="button"
-          onClick={() => setMode("kindergarten")}
+          aria-pressed={mode === "kindergarten"}
+          onClick={() => handleModeChange("kindergarten")}
           style={{
-            padding: "6px 12px",
-            borderRadius: "999px",
+            width: "100%",
+            maxWidth: "100%",
+            boxSizing: "border-box",
+            padding: "8px 12px",
+            borderRadius: "8px",
             border: "1px solid #1A6340",
             backgroundColor: mode === "kindergarten" ? "#1A6340" : "#FFFFFF",
             color: mode === "kindergarten" ? "#FFFFFF" : "#132E20",
-            fontSize: "12px",
+            fontSize: "12.5px",
             fontWeight: 600,
+            lineHeight: 1.35,
+            textAlign: "left",
+            whiteSpace: "normal",
+            overflowWrap: "anywhere",
             cursor: "pointer",
           }}
         >
-          Основно меню (Детска градина)
+          Стъпка 1: Детска градина (основно меню)
         </button>
         <button
           type="button"
-          onClick={() => setMode("nursery")}
+          aria-pressed={mode === "nursery"}
+          onClick={() => handleModeChange("nursery")}
           style={{
-            padding: "6px 12px",
-            borderRadius: "999px",
+            width: "100%",
+            maxWidth: "100%",
+            boxSizing: "border-box",
+            padding: "8px 12px",
+            borderRadius: "8px",
             border: "1px solid #1A6340",
             backgroundColor: mode === "nursery" ? "#1A6340" : "#FFFFFF",
             color: mode === "nursery" ? "#FFFFFF" : "#132E20",
-            fontSize: "12px",
+            fontSize: "12.5px",
             fontWeight: 600,
+            lineHeight: 1.35,
+            textAlign: "left",
+            whiteSpace: "normal",
+            overflowWrap: "anywhere",
             cursor: "pointer",
           }}
         >
-          Разлики за Ясла
+          Стъпка 2: Разлики за Ясла (по избор)
         </button>
       </div>
 
@@ -147,10 +210,13 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
         onChange={(event) => handleTextChange(event.target.value)}
         rows={6}
         placeholder={
-          "Пон 07.12\tМакарони с масло и сирене; 10ч. Плод /глутен, мл. продукти/\tСупа...\tОсновно...\tПлод\tСледобедна закуска..."
+          mode === "kindergarten"
+            ? "Поставете тук копираната от Word таблица за Детска градина (5 дни × 6 колони)..."
+            : "Поставете тук копираната от Word таблица за Ясла — ще се попълнят само разликите..."
         }
         style={{
           width: "100%",
+          maxWidth: "100%",
           boxSizing: "border-box",
           borderRadius: "8px",
           border: errors.length > 0 ? "1.5px solid #B91C1C" : "1px solid #B7CBBF",
@@ -158,7 +224,7 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
           padding: "8px 10px",
           fontSize: "12.5px",
           lineHeight: 1.45,
-          fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+          fontFamily: "inherit",
           color: "#132E20",
           resize: "vertical",
         }}
@@ -168,12 +234,18 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
         <div
           role="alert"
           style={{
+            width: "100%",
+            maxWidth: "100%",
+            boxSizing: "border-box",
             borderRadius: "8px",
             border: "1px solid #FECACA",
             backgroundColor: "#FEF2F2",
             padding: "8px 10px",
             color: "#991B1B",
             fontSize: "12.5px",
+            lineHeight: 1.4,
+            whiteSpace: "normal",
+            overflowWrap: "anywhere",
           }}
         >
           <strong style={{ display: "block", marginBottom: "4px" }}>
@@ -191,25 +263,39 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
         <div
           role="status"
           style={{
+            width: "100%",
+            maxWidth: "100%",
+            boxSizing: "border-box",
             borderRadius: "8px",
             border: "1px solid #BBF7D0",
             backgroundColor: "#F0FDF4",
             padding: "8px 10px",
             color: "#166534",
             fontSize: "12.5px",
+            lineHeight: 1.45,
             fontWeight: 500,
+            whiteSpace: "normal",
+            overflowWrap: "anywhere",
           }}
         >
           {statusMessage}
         </div>
       ) : null}
 
-      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+      <div
+        style={{
+          display: "flex",
+          gap: "8px",
+          flexWrap: "wrap",
+          maxWidth: "100%",
+        }}
+      >
         <button
           type="button"
           onClick={handleApply}
           disabled={!rawText.trim()}
           style={{
+            maxWidth: "100%",
             padding: "8px 14px",
             borderRadius: "999px",
             border: "none",
@@ -217,11 +303,13 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
             color: "#FFFFFF",
             fontSize: "13px",
             fontWeight: 600,
+            whiteSpace: "normal",
+            overflowWrap: "anywhere",
             cursor: rawText.trim() ? "pointer" : "not-allowed",
           }}
         >
           {mode === "kindergarten"
-            ? "Попълнете дните от таблицата"
+            ? "Попълнете менюто от таблицата"
             : "Приложете разликите за Ясла"}
         </button>
         {rawText ? (
@@ -229,6 +317,7 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
             type="button"
             onClick={handleClear}
             style={{
+              maxWidth: "100%",
               padding: "8px 12px",
               borderRadius: "999px",
               border: "1px solid #CBD5E1",

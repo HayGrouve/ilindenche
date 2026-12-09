@@ -54,6 +54,16 @@ export interface ResolvedWeeklyMenu {
   days: ResolvedWeeklyMenuDay[];
 }
 
+export const CANONICAL_DAY_META: Readonly<
+  Record<DayKey, { dayLabel: string; shortLabel: string }>
+> = {
+  mon: { dayLabel: "Понеделник", shortLabel: "Пон" },
+  tue: { dayLabel: "Вторник", shortLabel: "Вт" },
+  wed: { dayLabel: "Сряда", shortLabel: "Ср" },
+  thu: { dayLabel: "Четвъртък", shortLabel: "Чт" },
+  fri: { dayLabel: "Петък", shortLabel: "Пт" },
+};
+
 const CANONICAL_DAYS: ReadonlyArray<{
   dayKey: DayKey;
   dayLabel: string;
@@ -62,32 +72,27 @@ const CANONICAL_DAYS: ReadonlyArray<{
 }> = [
   {
     dayKey: "mon",
-    dayLabel: "Понеделник",
-    shortLabel: "Пон",
+    ...CANONICAL_DAY_META.mon,
     patterns: [/^пон/i, /^mon/i],
   },
   {
     dayKey: "tue",
-    dayLabel: "Вторник",
-    shortLabel: "Вт",
+    ...CANONICAL_DAY_META.tue,
     patterns: [/^вт/i, /^tue/i],
   },
   {
     dayKey: "wed",
-    dayLabel: "Сряда",
-    shortLabel: "Ср",
+    ...CANONICAL_DAY_META.wed,
     patterns: [/^ср/i, /^wed/i],
   },
   {
     dayKey: "thu",
-    dayLabel: "Четвъртък",
-    shortLabel: "Чт",
+    ...CANONICAL_DAY_META.thu,
     patterns: [/^чт/i, /^чет/i, /^thu/i],
   },
   {
     dayKey: "fri",
-    dayLabel: "Петък",
-    shortLabel: "Пт",
+    ...CANONICAL_DAY_META.fri,
     patterns: [/^пт/i, /^пет/i, /^fri/i],
   },
 ];
@@ -403,12 +408,15 @@ export function buildNurseryOverridesFromDays(
     const nuDay = nurseryDays[idx];
     const fallbackMeta = CANONICAL_DAYS[idx] ?? CANONICAL_DAYS[0];
 
+    const resolvedDayKey =
+      rawKgDay?.dayKey ?? nuDay?.dayKey ?? fallbackMeta.dayKey;
+    const canonicalMeta = CANONICAL_DAY_META[resolvedDayKey] ?? fallbackMeta;
+
     const kgDay: WeeklyMenuDay = {
-      dayKey: rawKgDay?.dayKey ?? nuDay?.dayKey ?? fallbackMeta.dayKey,
-      dayLabel: rawKgDay?.dayLabel ?? nuDay?.dayLabel ?? fallbackMeta.dayLabel,
-      shortLabel:
-        rawKgDay?.shortLabel ?? nuDay?.shortLabel ?? fallbackMeta.shortLabel,
-      date: rawKgDay?.date ?? nuDay?.date ?? fallbackMeta.shortLabel,
+      dayKey: resolvedDayKey,
+      dayLabel: canonicalMeta.dayLabel,
+      shortLabel: canonicalMeta.shortLabel,
+      date: rawKgDay?.date ?? nuDay?.date ?? canonicalMeta.shortLabel,
       breakfast: normalizeBreakfastEntry(rawKgDay?.breakfast),
       lunchFirst: normalizeMealEntry(rawKgDay?.lunchFirst),
       lunchSecond: normalizeMealEntry(rawKgDay?.lunchSecond),
@@ -632,10 +640,12 @@ export function resolveMenuForUnit(
       lunchThird.isNurseryDiff ||
       afternoonSnack.isNurseryDiff;
 
+    const canonicalMeta = CANONICAL_DAY_META[day.dayKey];
+
     return {
       dayKey: day.dayKey,
-      dayLabel: day.dayLabel,
-      shortLabel: day.shortLabel,
+      dayLabel: day.dayLabel?.trim() || canonicalMeta.dayLabel,
+      shortLabel: day.shortLabel?.trim() || canonicalMeta.shortLabel,
       date: day.date,
       breakfast,
       lunchFirst,

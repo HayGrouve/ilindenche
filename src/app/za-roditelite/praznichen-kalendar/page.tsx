@@ -10,7 +10,7 @@ export function generateMetadata(): Metadata {
   return {
     title: page?.title ?? "Празничен календар",
     description:
-      page?.seoDescription ??
+      page?.subtitle ??
       "Празничен календар, почивни дни и традиционни тържества в ДГ № 52 „Илинденче“ – София.",
     alternates: { canonical: "/za-roditelite/praznichen-kalendar" },
   };

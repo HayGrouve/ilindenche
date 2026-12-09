@@ -19,7 +19,7 @@ export function generateMetadata(): Metadata {
   return {
     title: page?.title ?? "Декларация за достъпност",
     description:
-      page?.seoDescription ??
+      page?.subtitle ??
       "Декларация за достъпност на сайта на ДГ № 52 „Илинденче“ (ilindenche.net) съгласно чл. 58в от ЗЕУ, EN 301 549 V3.2.1 (WCAG 2.1 AA) и процедурата пред МИДТ.",
     alternates: { canonical: "/deklaratsiya-za-dostapnost" },
   };

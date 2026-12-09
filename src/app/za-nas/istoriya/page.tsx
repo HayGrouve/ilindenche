@@ -10,7 +10,7 @@ export function generateMetadata(): Metadata {
   return {
     title: page?.title ?? "История",
     description:
-      page?.seoDescription ??
+      page?.subtitle ??
       "История и традиции на Общинска детска градина № 52 „Илинденче“ – София.",
     alternates: { canonical: "/za-nas/istoriya" },
   };

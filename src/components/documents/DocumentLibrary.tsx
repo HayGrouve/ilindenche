@@ -233,7 +233,6 @@ export function DocumentLibrary({
         doc.title,
         doc.description ?? "",
         doc.schoolYear ?? "",
-        doc.accessibilitySummary ?? "",
         DOCUMENT_CATEGORY_LABELS[doc.category],
       ]
         .join(" ")
@@ -647,23 +646,6 @@ export function DocumentLibrary({
                         <p className="text-sm leading-relaxed text-muted-foreground">
                           {doc.description}
                         </p>
-                      ) : null}
-
-                      {/* Accessibility summary note for wet-signed / scanned PDFs */}
-                      {doc.accessibilitySummary ? (
-                        <div className="mt-1 flex items-start gap-2 rounded-[var(--radius-sm)] border border-border bg-[var(--brand-soft)] px-3.5 py-2.5 text-xs leading-relaxed text-foreground">
-                          <InfoIcon
-                            weight="bold"
-                            className="mt-0.5 size-4 shrink-0 text-[var(--brand)]"
-                            aria-hidden="true"
-                          />
-                          <p>
-                            <span className="font-bold">
-                              Резюме за достъпност:
-                            </span>{" "}
-                            {doc.accessibilitySummary}
-                          </p>
-                        </div>
                       ) : null}
                     </div>
 

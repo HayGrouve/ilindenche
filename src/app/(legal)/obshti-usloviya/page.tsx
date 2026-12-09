@@ -10,7 +10,7 @@ export function generateMetadata(): Metadata {
   return {
     title: page?.title ?? "Общи условия",
     description:
-      page?.seoDescription ??
+      page?.subtitle ??
       "Общи условия за ползване на официалния уебсайт на Общинска детска градина № 52 „Илинденче“ – София.",
     alternates: { canonical: "/obshti-usloviya" },
   };

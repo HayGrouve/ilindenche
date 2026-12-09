@@ -14,7 +14,7 @@ export function generateMetadata(): Metadata {
   return {
     title: page?.title ?? "Дневен режим",
     description:
-      page?.seoDescription ??
+      page?.subtitle ??
       "Дневен режим и часово разписание за звено Ясла и звено Детска градина в ДГ № 52 „Илинденче“.",
     alternates: { canonical: "/za-roditelite/dneven-rezhim" },
   };

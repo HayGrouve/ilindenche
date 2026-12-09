@@ -67,7 +67,7 @@ export default async function ProjectDetailPage({
         items={[
           { label: "Начало", href: "/" },
           { label: "Проекти", href: "/proekti" },
-          { label: project.shortTitle ?? project.title },
+          { label: project.title },
         ]}
       />
 

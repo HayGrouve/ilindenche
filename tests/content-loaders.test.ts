@@ -8,6 +8,7 @@ import {
   getAllProjects,
   getAllStaticPages,
   getAllWeeklyMenus,
+  getAnnouncementBanner,
   getDocumentBySlug,
   getDocumentCategoryCounts,
   getEventBySlug,
@@ -42,14 +43,17 @@ const EXPECTED_STATIC_PAGE_SLUGS = [
 ] as const;
 
 describe("Typed filesystem content loaders & Zod seed validation", () => {
-  it("loads SiteSettings with Сграда 1, Сграда 2, and AnnouncementBanner config", () => {
+  it("loads SiteSettings with Сграда 1 & Сграда 2 and standalone AnnouncementBanner", () => {
     const settings = getSiteSettings();
     expect(settings.shortName).toContain("Илинденче");
     expect(settings.building1.address).toContain("Пловдив");
     expect(settings.building2.address).toContain("Кукуш");
     expect(settings.workingHours).toContain("07:00");
     expect(settings.workingHours).toContain("19:00");
-    expect(typeof settings.announcement.active).toBe("boolean");
+
+    const announcement = getAnnouncementBanner();
+    expect(typeof announcement.active).toBe("boolean");
+    expect(announcement.message.length).toBeGreaterThan(0);
   });
 
   it("loads the seeded 2026-12-07 WeeklyMenu plus all 4 June 2026 archived PDF menus", () => {
@@ -151,6 +155,13 @@ describe("Typed filesystem content loaders & Zod seed validation", () => {
     expect(resolveImageAlt(undefined, "Ден на детето")).toContain(
       "Ден на детето"
     );
+
+    const event = getEventBySlug("2026-06-01-den-na-deteto");
+    expect(event?.coverAlt).toContain("1 юни");
+    const project = getProjectBySlug("silen-start");
+    expect(project?.coverAlt).toContain("Силен старт");
+    const album = getAlbumBySlug("decata-ot-chetvarta-grupa-zdravec");
+    expect(album?.coverAlt).toContain("Здравец");
   });
 
   it("rejects path traversal and unsafe slugs across all get*BySlug loaders", () => {

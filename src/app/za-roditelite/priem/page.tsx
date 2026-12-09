@@ -17,7 +17,7 @@ export function generateMetadata(): Metadata {
   return {
     title: page?.title ?? "Прием",
     description:
-      page?.seoDescription ??
+      page?.subtitle ??
       "Информация за прием на деца в Ясла и Детска градина в ДГ № 52 „Илинденче“ през системата ИСОДЗ (kg.sofia.bg).",
     alternates: { canonical: "/za-roditelite/priem" },
   };

@@ -72,14 +72,6 @@ export type DayKey = (typeof DAY_KEYS)[number];
 export const PROJECT_STATUSES = ["active", "archived"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
-export const STATIC_PAGE_SECTIONS = [
-  "za-nas",
-  "za-roditelite",
-  "transparency",
-  "legal",
-] as const;
-export type StaticPageSection = (typeof STATIC_PAGE_SECTIONS)[number];
-
 // ---------------------------------------------------------------------------
 // Helper schemas
 // ---------------------------------------------------------------------------
@@ -135,11 +127,14 @@ export const allergenKeySchema = z.enum(ALLERGEN_KEYS);
 
 export const mediaPhotoSchema = z.object({
   src: z.string().min(1),
-  alt: optionalNonEmptyString,
   caption: optionalNonEmptyString,
 });
 
-export type MediaPhoto = z.infer<typeof mediaPhotoSchema>;
+export const resolvedMediaPhotoSchema = mediaPhotoSchema.extend({
+  alt: z.string().min(1),
+});
+
+export type MediaPhoto = z.infer<typeof resolvedMediaPhotoSchema>;
 
 // ---------------------------------------------------------------------------
 // 1. SiteSettings (singleton: content/settings/site.json)
@@ -178,7 +173,6 @@ export const siteSettingsSchema = z.object({
   email: z.string().email(),
   admissionsPortalUrl: safeHttpUrlSchema,
   caisEopUrl: safeHttpUrlSchema,
-  announcement: announcementConfigSchema,
   building1: buildingContactSchema,
   building2: buildingContactSchema,
   director: z.object({
@@ -257,7 +251,6 @@ export const weeklyMenuFileSchema = z.object({
   weekStart: dateStringSchema,
   weekEnd: dateStringSchema,
   weekLabel: z.string().min(1),
-  published: z.boolean().default(true),
   breadNoteKindergarten: z.string().default(""),
   breadNoteNursery: z.string().default(""),
   pdfKindergarten: optionalSafeAssetHrefSchema,
@@ -281,11 +274,12 @@ export const eventFrontmatterSchema = z.object({
   date: dateStringSchema,
   summary: z.string().min(1),
   coverImage: optionalNonEmptyString,
-  coverAlt: optionalNonEmptyString,
   gallery: z.array(mediaPhotoSchema).default([]),
 });
 
 export const eventPostSchema = eventFrontmatterSchema.extend({
+  coverAlt: z.string().min(1),
+  gallery: z.array(resolvedMediaPhotoSchema).default([]),
   slug: z.string().min(1),
   body: z.string(),
 });
@@ -306,7 +300,6 @@ export const documentFileSchema = z
     file: optionalSafeAssetHrefSchema,
     externalUrl: optionalSafeHttpUrlSchema,
     archived: z.boolean().default(false),
-    accessibilitySummary: optionalNonEmptyString,
   })
   .refine((doc) => Boolean(doc.file || doc.externalUrl), {
     message:
@@ -327,17 +320,17 @@ export type DocumentRecord = z.infer<typeof documentRecordSchema>;
 
 export const projectFrontmatterSchema = z.object({
   title: z.string().min(1),
-  shortTitle: optionalNonEmptyString,
   status: z.enum(PROJECT_STATUSES).default("active"),
   period: optionalNonEmptyString,
   fundingSource: optionalNonEmptyString,
   summary: z.string().min(1),
   coverImage: optionalNonEmptyString,
-  coverAlt: optionalNonEmptyString,
   gallery: z.array(mediaPhotoSchema).default([]),
 });
 
 export const projectSchema = projectFrontmatterSchema.extend({
+  coverAlt: z.string().min(1),
+  gallery: z.array(resolvedMediaPhotoSchema).default([]),
   slug: z.string().min(1),
   body: z.string(),
 });
@@ -364,11 +357,11 @@ export const classroomGroupFileSchema = z.object({
   motto: optionalNonEmptyString,
   description: optionalNonEmptyString,
   photo: optionalNonEmptyString,
-  photoAlt: optionalNonEmptyString,
   order: z.number().int().default(100),
 });
 
 export const classroomGroupSchema = classroomGroupFileSchema.extend({
+  photoAlt: optionalNonEmptyString,
   slug: z.string().min(1),
 });
 
@@ -383,11 +376,12 @@ export const galleryAlbumFileSchema = z.object({
   date: dateStringSchema,
   description: optionalNonEmptyString,
   coverImage: optionalNonEmptyString,
-  coverAlt: optionalNonEmptyString,
   photos: z.array(mediaPhotoSchema).default([]),
 });
 
 export const galleryAlbumSchema = galleryAlbumFileSchema.extend({
+  coverAlt: z.string().min(1),
+  photos: z.array(resolvedMediaPhotoSchema).default([]),
   slug: z.string().min(1),
 });
 
@@ -400,9 +394,7 @@ export type GalleryAlbum = z.infer<typeof galleryAlbumSchema>;
 export const staticPageFrontmatterSchema = z.object({
   title: z.string().min(1),
   subtitle: optionalNonEmptyString,
-  section: z.enum(STATIC_PAGE_SECTIONS).default("za-nas"),
   updatedAt: dateStringSchema.optional(),
-  seoDescription: optionalNonEmptyString,
 });
 
 export const staticPageSchema = staticPageFrontmatterSchema.extend({
