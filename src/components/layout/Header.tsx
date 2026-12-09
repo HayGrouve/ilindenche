@@ -95,7 +95,7 @@ function NavDropdown({
       {isOpen ? (
         <div
           id={menuId}
-          className="absolute top-full left-0 z-40 mt-2 w-80 rounded-md border border-border bg-white p-1.5 shadow-[0_12px_24px_-16px_rgba(15,48,39,0.25)]"
+          className="absolute top-full left-0 z-40 mt-2 w-80 rounded-md border border-border bg-white p-1.5"
         >
           <ul className="flex flex-col">
             {dropdown.items.map((item) => {

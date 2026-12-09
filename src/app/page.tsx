@@ -120,7 +120,7 @@ export default function HomePage() {
         className="overflow-x-clip bg-[var(--mint-strong)]"
       >
         <div
-          className={`${CONTAINER} grid grid-cols-1 items-center gap-x-12 gap-y-12 pt-10 pb-16 lg:grid-cols-12 lg:pt-16 lg:pb-24`}
+          className={`${CONTAINER} grid grid-cols-1 items-center gap-x-12 gap-y-12 pt-10 pb-16 lg:grid-cols-12 lg:pt-16 lg:pb-20`}
         >
           <div className="lg:col-span-6">
             <h1
@@ -227,12 +227,12 @@ export default function HomePage() {
               />
             </div>
 
-            <ul className="grid grid-cols-1 gap-5 lg:col-span-5 lg:gap-6">
+            <ul className="grid grid-cols-1 gap-5 sm:grid-cols-3 lg:col-span-5 lg:grid-cols-1 lg:gap-6">
               {LINK_TILES.map((item, index) => (
                 <li key={item.href} className="flex">
                   <Link
                     href={item.href}
-                    className={`flex w-full flex-col justify-between gap-6 rounded-md p-6 transition-colors lg:p-7 ${TILE_FILLS[index % TILE_FILLS.length]}`}
+                    className={`flex w-full flex-col justify-end gap-2 rounded-md p-6 transition-colors lg:p-7 ${TILE_FILLS[index % TILE_FILLS.length]}`}
                   >
                     <h3 className="type-h3 font-bold">{item.title}</h3>
                     <p>{item.description}</p>

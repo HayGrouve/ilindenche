@@ -95,12 +95,12 @@ export function TodayMenuHomeCard({
     return (
       <section aria-labelledby="today-plate-heading" className={SURFACE}>
         <div className={HEADER}>
-          <h2
+          <h3
             id="today-plate-heading"
             className="section-heading font-extrabold text-white"
           >
             Днес в чинията
-          </h2>
+          </h3>
         </div>
         <div className={BODY}>
           <p>
@@ -138,12 +138,12 @@ export function TodayMenuHomeCard({
           "flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1"
         )}
       >
-        <h2
+        <h3
           id="today-plate-heading"
           className="section-heading font-extrabold text-white"
         >
           Днес в чинията
-        </h2>
+        </h3>
         <p className="font-semibold tabular-nums">
           Седмица {activeMenu.weekLabel}
         </p>
