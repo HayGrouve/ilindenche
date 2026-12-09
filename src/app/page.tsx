@@ -18,7 +18,11 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { TodayMenuHomeCard } from "@/components/pages/TodayMenuHomeCard";
-import { formatBgLongDate, toTelHref } from "@/components/pages/format-bg";
+import {
+  formatBgLongDate,
+  getSofiaTodayInfo,
+  toTelHref,
+} from "@/components/pages/format-bg";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -55,7 +59,7 @@ export const metadata: Metadata = {
     absolute: "ДГ № 52 „Илинденче“ – София | Общинска детска градина",
   },
   description:
-    "Официален сайт на Общинска детска градина № 52 „Илинденче“ в ж.к. Света Троица, район „Илинден“, София. Седмично меню, прием през ИСОДЗ (kg.sofia.bg), бланки, събития и контакти на Сграда 1 и Сграда 2.",
+    "Официален сайт на Общинска детска градина № 52 „Илинденче“ в район „Илинден“, София. Седмично меню, прием през ИСОДЗ (kg.sofia.bg), бланки, събития и контакти на Сграда 1 и Сграда 2.",
   alternates: {
     canonical: "/",
   },
@@ -108,6 +112,7 @@ export default function HomePage() {
   const resolvedNursery = latestMenu
     ? resolveMenuForUnit(latestMenu, "nursery")
     : null;
+  const initialTodayIso = getSofiaTodayInfo().isoDate;
 
   const buildings = [settings.building1, settings.building2];
 
@@ -159,10 +164,14 @@ export default function HomePage() {
             <div className="max-w-2xl space-y-3.5">
               <Badge
                 variant="secondary"
-                className="rounded-full px-3 py-1 text-xs font-bold text-[var(--brand)]"
+                className="h-auto max-w-full rounded-2xl px-3 py-1.5 text-left text-xs leading-snug font-bold whitespace-normal text-[var(--brand)] sm:rounded-full sm:py-1"
               >
-                <LeafIcon weight="bold" className="size-3.5" aria-hidden="true" />
-                {settings.municipality}
+                <LeafIcon
+                  weight="bold"
+                  className="size-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{settings.municipality}</span>
               </Badge>
               <h1
                 id="hero-heading"
@@ -398,6 +407,7 @@ export default function HomePage() {
           <TodayMenuHomeCard
             kindergartenMenu={resolvedKindergarten}
             nurseryMenu={resolvedNursery}
+            initialTodayIso={initialTodayIso}
           />
         </div>
       </div>
@@ -413,8 +423,8 @@ export default function HomePage() {
               Нашите сгради
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              ДГ № 52 „Илинденче“ приема деца в две самостоятелни сгради в ж.к.
-              Света Троица.
+              ДГ № 52 „Илинденче“ приема деца в две самостоятелни сгради в район
+              „Илинден“.
             </p>
           </div>
           <Link
@@ -472,33 +482,32 @@ export default function HomePage() {
                 </CardHeader>
 
                 <CardContent className="space-y-3 pb-5">
-                  <dl className="space-y-2.5 text-sm">
-                    <div className="flex items-start gap-2.5">
-                      <dt className="sr-only">Адрес</dt>
+                  <ul className="space-y-2.5 text-sm">
+                    <li className="flex items-start gap-2.5">
                       <MapPinIcon
                         weight="bold"
                         className="mt-0.5 size-4 shrink-0 text-[var(--brand)]"
                         aria-hidden="true"
                       />
-                      <dd className="font-medium text-foreground">
+                      <span className="font-medium text-foreground">
+                        <span className="sr-only">Адрес: </span>
                         {building.address}
-                      </dd>
-                    </div>
-                    <div className="flex items-start gap-2.5">
-                      <dt className="sr-only">Работно време</dt>
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
                       <ClockIcon
                         weight="bold"
                         className="mt-0.5 size-4 shrink-0 text-[var(--brand)]"
                         aria-hidden="true"
                       />
-                      <dd className="text-muted-foreground tabular-nums">
+                      <span className="text-muted-foreground tabular-nums">
                         Работно време:{" "}
                         <strong className="font-semibold text-foreground">
                           {building.workingHours}
                         </strong>
-                      </dd>
-                    </div>
-                  </dl>
+                      </span>
+                    </li>
+                  </ul>
                 </CardContent>
 
                 <CardFooter className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 bg-[var(--brand-soft)]/55 px-4 py-3.5">

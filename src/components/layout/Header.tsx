@@ -70,7 +70,7 @@ function NavDropdown({
         onClick={onToggle}
         aria-expanded={isOpen}
         aria-haspopup="true"
-        aria-controls={menuId}
+        aria-controls={isOpen ? menuId : undefined}
         className={cn(
           "inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-[0.9375rem] font-medium whitespace-nowrap text-foreground transition-colors hover:bg-secondary",
           (isOpen || isGroupActive) && "bg-secondary font-semibold text-[var(--brand)]"

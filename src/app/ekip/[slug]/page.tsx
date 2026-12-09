@@ -22,6 +22,8 @@ import { getAllGroups, getGroupBySlug, getSiteSettings } from "@/lib/content";
 import { AGE_UNIT_LABELS, BUILDING_LABELS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return getAllGroups().map((group) => ({ slug: group.slug }));
 }
@@ -246,28 +248,30 @@ export default async function GroupDetailPage({
             <h2 className="text-base font-bold text-foreground">
               {building.label} · {building.district}
             </h2>
-            <dl className="space-y-2.5 text-sm">
-              <div className="flex items-start gap-2.5">
-                <dt className="sr-only">Адрес</dt>
+            <ul className="space-y-2.5 text-sm">
+              <li className="flex items-start gap-2.5">
                 <MapPinIcon
                   weight="bold"
                   className="mt-0.5 size-4 shrink-0 text-[var(--brand)]"
                   aria-hidden="true"
                 />
-                <dd className="font-medium text-foreground">{building.address}</dd>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <dt className="sr-only">Работно време</dt>
+                <span className="font-medium text-foreground">
+                  <span className="sr-only">Адрес: </span>
+                  {building.address}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
                 <ClockIcon
                   weight="bold"
                   className="mt-0.5 size-4 shrink-0 text-[var(--brand)]"
                   aria-hidden="true"
                 />
-                <dd className="text-muted-foreground tabular-nums">
+                <span className="text-muted-foreground tabular-nums">
+                  <span className="sr-only">Работно време: </span>
                   {building.workingHours}
-                </dd>
-              </div>
-            </dl>
+                </span>
+              </li>
+            </ul>
             <div className="flex flex-col gap-2.5 pt-1">
               <a
                 href={toTelHref(building.phone)}

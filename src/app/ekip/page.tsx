@@ -64,10 +64,14 @@ export default function EkipPage() {
       <header className="card-dvor p-6 shadow-xs sm:p-9">
         <Badge
           variant="secondary"
-          className="mb-3 rounded-full px-3 py-1 text-xs font-bold text-[var(--brand)]"
+          className="mb-3 h-auto max-w-full rounded-2xl px-3 py-1.5 text-left text-xs leading-snug font-bold whitespace-normal text-[var(--brand)] sm:rounded-full sm:py-1"
         >
-          <UsersThreeIcon weight="bold" className="size-3.5" aria-hidden="true" />
-          За нас · Педагогически и медицински екип
+          <UsersThreeIcon
+            weight="bold"
+            className="size-3.5 shrink-0"
+            aria-hidden="true"
+          />
+          <span>За нас · Педагогически и медицински екип</span>
         </Badge>
         <h1 className="text-3xl leading-tight font-bold tracking-tight text-foreground sm:text-4xl">
           Екип и групи
@@ -76,9 +80,11 @@ export default function EkipPage() {
           За децата в {settings.shortName} се грижи отдаден екип от учители,
           медицински сестри, помощник-възпитатели и специалисти в общо{" "}
           <strong className="font-semibold text-foreground">
-            {groups.length} групи
+            {groups.length} {groups.length === 1 ? "група" : "групи"}
           </strong>{" "}
-          ({nurseryCount} яслени и {kindergartenCount} градински), разпределени в{" "}
+          ({nurseryCount} {nurseryCount === 1 ? "яслена" : "яслени"} и{" "}
+          {kindergartenCount}{" "}
+          {kindergartenCount === 1 ? "градинска" : "градински"}), разпределени в{" "}
           <strong className="font-semibold text-foreground">Сграда 1</strong> и{" "}
           <strong className="font-semibold text-foreground">Сграда 2</strong>.
         </p>

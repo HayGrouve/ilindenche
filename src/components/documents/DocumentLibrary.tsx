@@ -6,7 +6,10 @@ import {
   ArchiveBoxIcon,
   ArrowCounterClockwiseIcon,
   ArrowSquareOutIcon,
+  FileDocIcon,
   FilePdfIcon,
+  FilePptIcon,
+  FileTextIcon,
   FilesIcon,
   InfoIcon,
   MagnifyingGlassIcon,
@@ -42,6 +45,23 @@ export interface DocumentLibraryProps {
   totalCounts: Readonly<Record<DocumentCategory, number>>;
   activeCategory: DocumentCategory | null;
   siteInfo: DocumentLibrarySiteInfo;
+}
+
+function getDocumentFileAction(fileUrl: string): {
+  label: string;
+  Icon: typeof FilePdfIcon;
+} {
+  const cleanPath = fileUrl.split(/[?#]/)[0]?.toLowerCase() ?? "";
+  if (cleanPath.endsWith(".pptx") || cleanPath.endsWith(".ppt")) {
+    return { label: "Отворете презентация", Icon: FilePptIcon };
+  }
+  if (cleanPath.endsWith(".docx") || cleanPath.endsWith(".doc")) {
+    return { label: "Отворете документ", Icon: FileDocIcon };
+  }
+  if (cleanPath.endsWith(".pdf")) {
+    return { label: "Отворете PDF", Icon: FilePdfIcon };
+  }
+  return { label: "Отворете документ", Icon: FileTextIcon };
 }
 
 function StatutoryNoteBanner({
@@ -413,7 +433,7 @@ export function DocumentLibrary({
                 </div>
               </div>
 
-              {/* „Покажи архивни“ toggle */}
+              {/* „Покажете архивни“ toggle */}
               <div className="flex shrink-0 items-center justify-between gap-3 rounded-full border border-border bg-[var(--brand-soft)]/70 px-4 py-2 md:h-11">
                 <span
                   id="show-archived-label"
@@ -424,7 +444,7 @@ export function DocumentLibrary({
                     className="size-4 text-[var(--brand)]"
                     aria-hidden="true"
                   />
-                  Покажи архивни
+                  Покажете архивни
                   {archivedCountInScope > 0 ? (
                     <span className="text-xs font-medium text-muted-foreground tabular-nums">
                       ({archivedCountInScope})
@@ -518,7 +538,7 @@ export function DocumentLibrary({
                   {normalizedQuery
                     ? "Опитайте с друга ключова дума или изчистете филтрите, за да видите всички налични документи."
                     : archivedCountInScope > 0 && !showArchived
-                      ? "В тази категория документи има само архивни записи. Включете „Покажи архивни“, за да ги разгледате."
+                      ? "В тази категория документи има само архивни записи. Включете „Покажете архивни“, за да ги разгледате."
                       : "В тази категория документи все още няма публикувани записи."}
                 </p>
               </div>
@@ -529,7 +549,7 @@ export function DocumentLibrary({
                     onClick={() => setShowArchived(true)}
                     className="h-10 rounded-full px-5 font-semibold"
                   >
-                    Покажи архивни ({archivedCountInScope})
+                    Покажете архивни ({archivedCountInScope})
                   </Button>
                 ) : null}
                 {hasActiveFilters ? (
@@ -550,18 +570,27 @@ export function DocumentLibrary({
             </section>
           ) : (
             <section
-              aria-label="Списък с документи"
+              aria-labelledby="documents-list-heading"
               className="card-dvor overflow-hidden shadow-xs"
             >
+              <h2 id="documents-list-heading" className="sr-only">
+                Списък с документи
+              </h2>
               <ul className="divide-y divide-border">
-                {filteredDocuments.map((doc) => (
-                  <li
-                    key={doc.slug}
-                    className={cn(
-                      "flex flex-col gap-4 p-5 transition-colors hover:bg-[var(--brand-soft)]/50 sm:flex-row sm:items-start sm:justify-between sm:gap-6 sm:px-6",
-                      doc.archived && "bg-[var(--brand-soft)]/35"
-                    )}
-                  >
+                {filteredDocuments.map((doc) => {
+                  const fileAction = doc.file
+                    ? getDocumentFileAction(doc.file)
+                    : null;
+                  const FileIcon = fileAction?.Icon;
+
+                  return (
+                    <li
+                      key={doc.slug}
+                      className={cn(
+                        "flex flex-col gap-4 p-5 transition-colors hover:bg-[var(--brand-soft)]/50 sm:flex-row sm:items-start sm:justify-between sm:gap-6 sm:px-6",
+                        doc.archived && "bg-[var(--brand-soft)]/35"
+                      )}
+                    >
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
                       {/* Title */}
                       <h3 className="text-base leading-snug font-bold text-foreground">
@@ -640,19 +669,19 @@ export function DocumentLibrary({
 
                     {/* High-contrast action buttons */}
                     <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end">
-                      {doc.file ? (
+                      {doc.file && fileAction && FileIcon ? (
                         <a
                           href={doc.file}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="btn-pill whitespace-nowrap text-sm"
                         >
-                          <FilePdfIcon
+                          <FileIcon
                             weight="bold"
                             className="size-4 shrink-0"
                             aria-hidden="true"
                           />
-                          Отворете PDF
+                          {fileAction.label}
                           <span className="sr-only">
                             {" "}
                             — {doc.title} (отваря се в нов прозорец)
@@ -685,7 +714,8 @@ export function DocumentLibrary({
                       ) : null}
                     </div>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </section>
           )}

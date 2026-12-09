@@ -19,38 +19,78 @@ import { getSofiaTodayInfo } from "./format-bg";
 export interface TodayMenuHomeCardProps {
   kindergartenMenu: ResolvedWeeklyMenu | null;
   nurseryMenu: ResolvedWeeklyMenu | null;
+  initialTodayIso: string;
+}
+
+function getDayKeyFromIsoDate(isoDate: string): DayKey | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!match) return null;
+  const utcDay = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+  ).getUTCDay();
+  const weekdayMap: Record<number, DayKey | undefined> = {
+    1: "mon",
+    2: "tue",
+    3: "wed",
+    4: "thu",
+    5: "fri",
+  };
+  return weekdayMap[utcDay] ?? null;
+}
+
+function resolveDayKeyForIso(
+  days: readonly { dayKey: DayKey }[],
+  isoDate: string
+): DayKey {
+  if (days.length === 0) return "mon";
+  const dayKey = getDayKeyFromIsoDate(isoDate);
+  if (dayKey && days.some((d) => d.dayKey === dayKey)) {
+    return dayKey;
+  }
+  return days[0].dayKey;
 }
 
 export function TodayMenuHomeCard({
   kindergartenMenu,
   nurseryMenu,
+  initialTodayIso,
 }: TodayMenuHomeCardProps) {
   const [unit, setUnit] = React.useState<AgeUnit>("kindergarten");
+  const [todayIso, setTodayIso] = React.useState<string>(initialTodayIso);
+  const hasManualSelection = React.useRef(false);
+
   const activeMenu = unit === "nursery" ? nurseryMenu : kindergartenMenu;
 
-  const initialDayKey = React.useMemo<DayKey>(() => {
-    const days = kindergartenMenu?.days ?? [];
-    if (days.length === 0) return "mon";
-    const { dayKey } = getSofiaTodayInfo();
-    if (dayKey && days.some((d) => d.dayKey === dayKey)) {
-      return dayKey;
-    }
-    return days[0].dayKey;
-  }, [kindergartenMenu]);
+  const [selectedDayKey, setSelectedDayKey] = React.useState<DayKey>(() =>
+    resolveDayKeyForIso(
+      kindergartenMenu?.days ?? nurseryMenu?.days ?? [],
+      initialTodayIso
+    )
+  );
 
-  const [selectedDayKey, setSelectedDayKey] = React.useState<DayKey>(initialDayKey);
-
-  // Sync with client's Sofia weekday after mount in case build time differed
+  // Sync live Europe/Sofia date after mount only when the user has not
+  // manually selected a weekday; never depend on `unit` / `activeMenu` so
+  // switching between Детска градина and Ясла preserves the chosen weekday.
   React.useEffect(() => {
-    const days = activeMenu?.days ?? [];
-    if (days.length === 0) return;
-    const { dayKey } = getSofiaTodayInfo();
-    if (dayKey && days.some((d) => d.dayKey === dayKey)) {
-      setSelectedDayKey(dayKey);
+    const liveInfo = getSofiaTodayInfo();
+    if (liveInfo.isoDate !== initialTodayIso) {
+      setTodayIso(liveInfo.isoDate);
+      if (!hasManualSelection.current) {
+        const defaultDays = kindergartenMenu?.days ?? nurseryMenu?.days ?? [];
+        setSelectedDayKey(resolveDayKeyForIso(defaultDays, liveInfo.isoDate));
+      }
     }
-  }, [activeMenu]);
+  }, [initialTodayIso, kindergartenMenu, nurseryMenu]);
 
-  const todayInfo = React.useMemo(() => getSofiaTodayInfo(), []);
+  const handleSelectDay = React.useCallback((dayKey: DayKey) => {
+    hasManualSelection.current = true;
+    setSelectedDayKey(dayKey);
+  }, []);
+
+  const todayDayKey = React.useMemo(
+    () => getDayKeyFromIsoDate(todayIso),
+    [todayIso]
+  );
 
   if (!activeMenu) {
     return (
@@ -83,15 +123,14 @@ export function TodayMenuHomeCard({
   }
 
   const isCurrentWeek =
-    todayInfo.isoDate >= activeMenu.weekStart &&
-    todayInfo.isoDate <= activeMenu.weekEnd;
+    todayIso >= activeMenu.weekStart && todayIso <= activeMenu.weekEnd;
 
   const selectedDay =
     activeMenu.days.find((d) => d.dayKey === selectedDayKey) ??
     activeMenu.days[0];
 
   const isSelectedToday =
-    isCurrentWeek && selectedDay && todayInfo.dayKey === selectedDay.dayKey;
+    isCurrentWeek && Boolean(selectedDay) && todayDayKey === selectedDay?.dayKey;
 
   return (
     <section
@@ -168,12 +207,12 @@ export function TodayMenuHomeCard({
             >
               {activeMenu.days.map((day) => {
                 const selected = selectedDay?.dayKey === day.dayKey;
-                const isToday = isCurrentWeek && todayInfo.dayKey === day.dayKey;
+                const isToday = isCurrentWeek && todayDayKey === day.dayKey;
                 return (
                   <button
                     key={day.dayKey}
                     type="button"
-                    onClick={() => setSelectedDayKey(day.dayKey)}
+                    onClick={() => handleSelectDay(day.dayKey)}
                     aria-pressed={selected}
                     className={cn(
                       "flex flex-col items-center rounded-[10px] border px-1 py-1.5 text-xs transition-colors",

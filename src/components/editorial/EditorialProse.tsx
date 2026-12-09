@@ -1,33 +1,11 @@
 import * as React from "react";
 import Link from "next/link";
+import { classifySafeHref } from "@/components/shared/url-safety";
 import { cn } from "@/lib/utils";
 
 export interface AttachedPdfLink {
   label: string;
   href: string;
-}
-
-function isSafeHref(href: string): boolean {
-  const trimmed = href.trim();
-  if (!trimmed) return false;
-  if (trimmed.startsWith("/") || trimmed.startsWith("#")) {
-    return true;
-  }
-  try {
-    const parsed = new URL(trimmed);
-    return (
-      parsed.protocol === "https:" ||
-      parsed.protocol === "http:" ||
-      parsed.protocol === "mailto:" ||
-      parsed.protocol === "tel:"
-    );
-  } catch {
-    return false;
-  }
-}
-
-function isExternalHref(href: string): boolean {
-  return /^https?:\/\//i.test(href.trim());
 }
 
 /**
@@ -42,11 +20,15 @@ export function extractAttachedPdfs(markdown: string): AttachedPdfLink[] {
   let match: RegExpExecArray | null;
   while ((match = linkRegex.exec(markdown)) !== null) {
     const label = match[1]?.trim();
-    const href = match[2]?.trim();
-    if (!label || !href || !isSafeHref(href)) continue;
-    if (/\.pdf(?:[?#].*)?$/i.test(href) && !seen.has(href)) {
-      seen.add(href);
-      results.push({ label, href });
+    const rawHref = match[2]?.trim();
+    if (!label || !rawHref) continue;
+    const classified = classifySafeHref(rawHref);
+    if (classified.kind !== "internal" && classified.kind !== "external") {
+      continue;
+    }
+    if (/\.pdf(?:[?#].*)?$/i.test(classified.href) && !seen.has(classified.href)) {
+      seen.add(classified.href);
+      results.push({ label, href: classified.href });
     }
   }
 
@@ -72,34 +54,42 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
 
     if (match[1] !== undefined && match[2] !== undefined) {
       const label = match[1];
-      const href = match[2];
-      if (isSafeHref(href)) {
-        if (isExternalHref(href)) {
-          nodes.push(
-            <a
-              key={key}
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-[var(--brand)] underline decoration-[var(--brand)]/40 underline-offset-4 transition-colors hover:decoration-[var(--brand)]"
-            >
-              {label}
-              <span className="sr-only"> (отваря се в нов прозорец)</span>
-            </a>
-          );
-        } else {
-          nodes.push(
-            <Link
-              key={key}
-              href={href}
-              className="font-medium text-[var(--brand)] underline decoration-[var(--brand)]/40 underline-offset-4 transition-colors hover:decoration-[var(--brand)]"
-            >
-              {label}
-            </Link>
-          );
-        }
+      const classified = classifySafeHref(match[2]);
+      if (classified.kind === "external") {
+        nodes.push(
+          <a
+            key={key}
+            href={classified.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-[var(--brand)] underline decoration-[var(--brand)]/40 underline-offset-4 transition-colors hover:decoration-[var(--brand)]"
+          >
+            {label}
+            <span className="sr-only"> (отваря се в нов прозорец)</span>
+          </a>
+        );
+      } else if (classified.kind === "contact" || classified.kind === "hash") {
+        nodes.push(
+          <a
+            key={key}
+            href={classified.href}
+            className="font-medium text-[var(--brand)] underline decoration-[var(--brand)]/40 underline-offset-4 transition-colors hover:decoration-[var(--brand)]"
+          >
+            {label}
+          </a>
+        );
+      } else if (classified.kind === "internal") {
+        nodes.push(
+          <Link
+            key={key}
+            href={classified.href}
+            className="font-medium text-[var(--brand)] underline decoration-[var(--brand)]/40 underline-offset-4 transition-colors hover:decoration-[var(--brand)]"
+          >
+            {label}
+          </Link>
+        );
       } else {
-        nodes.push(label);
+        nodes.push(<span key={key}>{label}</span>);
       }
     } else if (match[3] !== undefined) {
       nodes.push(

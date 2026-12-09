@@ -274,8 +274,8 @@ export function WeeklyMenuView({
                 Седмично меню
               </h1>
               <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                Изберете звеното на Вашето дете, за да видите менюто за деня и
-                цялата седмица, да отбележите алергени или да отпечатате лист за
+                Изберете звеното на Вашето дете, за да видите седмичното меню по
+                дни, да отбележите алергени или да отпечатате лист за
                 информационното табло.
               </p>
             </div>
@@ -305,7 +305,7 @@ export function WeeklyMenuView({
             <div
               role="tablist"
               aria-label="Изберете звено"
-              className="grid w-full grid-cols-2 gap-1.5 rounded-full border border-border bg-[var(--brand-soft)] p-1 sm:inline-grid sm:w-auto"
+              className="flex w-full items-stretch gap-1 rounded-full border border-border bg-[var(--brand-soft)] p-1 sm:inline-flex sm:w-auto sm:gap-1.5"
             >
               {AGE_UNIT_OPTIONS.map((option, idx) => {
                 const isSelected = unit === option.value;
@@ -326,7 +326,7 @@ export function WeeklyMenuView({
                     onClick={() => setUnit(option.value)}
                     onKeyDown={(event) => handleUnitKeyDown(event, idx)}
                     className={cn(
-                      "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm transition-all sm:px-5",
+                      "inline-flex min-h-11 flex-auto items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] transition-all sm:flex-none sm:gap-2 sm:px-5 sm:py-2 sm:text-sm",
                       isSelected
                         ? "bg-[var(--brand)] font-bold text-white shadow-xs"
                         : "bg-transparent font-semibold text-foreground hover:bg-secondary/80"
@@ -337,11 +337,11 @@ export function WeeklyMenuView({
                       className="size-4 shrink-0"
                       aria-hidden="true"
                     />
-                    <span className="truncate">
-                      {option.label}{" "}
+                    <span className="flex flex-col items-start leading-tight sm:flex-row sm:items-baseline sm:gap-1">
+                      <span className="whitespace-nowrap">{option.label}</span>
                       <span
                         className={cn(
-                          "font-normal",
+                          "text-[11px] font-normal whitespace-nowrap sm:text-sm",
                           isSelected ? "text-white/90" : "text-muted-foreground"
                         )}
                       >

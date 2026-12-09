@@ -17,7 +17,7 @@ export function generateMetadata(): Metadata {
     description:
       page?.seoDescription ??
       "Профил на купувача на ДГ № 52 „Илинденче“ и връзка към Централизираната автоматизирана информационна система за електронни обществени поръчки (ЦАИС ЕОП).",
-    alternates: { canonical: "/za-nas/profil-na-kupuvacha" },
+    alternates: { canonical: "/dokumenti/profil-na-kupuvacha" },
   };
 }
 

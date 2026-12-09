@@ -62,10 +62,14 @@ export default function KontaktiPage() {
       <header className="card-dvor p-6 shadow-xs sm:p-9">
         <Badge
           variant="secondary"
-          className="mb-3 rounded-full px-3 py-1 text-xs font-bold text-[var(--brand)]"
+          className="mb-3 h-auto max-w-full rounded-2xl px-3 py-1.5 text-left text-xs leading-snug font-bold whitespace-normal text-[var(--brand)] sm:rounded-full sm:py-1"
         >
-          <MapPinIcon weight="bold" className="size-3.5" aria-hidden="true" />
-          {settings.municipality}
+          <MapPinIcon
+            weight="bold"
+            className="size-3.5 shrink-0"
+            aria-hidden="true"
+          />
+          <span>{settings.municipality}</span>
         </Badge>
         <h1 className="text-3xl leading-tight font-bold tracking-tight text-foreground sm:text-4xl">
           Контакти
@@ -75,7 +79,7 @@ export default function KontaktiPage() {
           <strong className="font-semibold text-foreground">
             {settings.kindergartenName}
           </strong>
-          . Работим в две сгради в ж.к. Света Троица всеки делничен ден от{" "}
+          . Работим в две сгради в район „Илинден“ всеки делничен ден от{" "}
           <span className="font-semibold text-foreground tabular-nums">
             07:00 до 19:00 ч.
           </span>
@@ -143,57 +147,57 @@ export default function KontaktiPage() {
                   </p>
                 ) : null}
 
-                <dl className="space-y-3 rounded-[var(--radius-sm)] bg-[var(--brand-soft)]/70 p-4 text-sm">
-                  <div className="flex items-start gap-2.5">
+                <ul className="space-y-3 rounded-[var(--radius-sm)] bg-[var(--brand-soft)]/70 p-4 text-sm">
+                  <li className="flex items-start gap-2.5">
                     <MapPinIcon
                       weight="bold"
                       className="mt-0.5 size-4 shrink-0 text-[var(--brand)]"
                       aria-hidden="true"
                     />
                     <div>
-                      <dt className="text-xs font-bold text-muted-foreground">
+                      <p className="text-xs font-bold text-muted-foreground">
                         Адрес
-                      </dt>
-                      <dd className="font-semibold text-foreground">
+                      </p>
+                      <p className="font-semibold text-foreground">
                         {building.address}
-                      </dd>
+                      </p>
                     </div>
-                  </div>
+                  </li>
 
-                  <div className="flex items-start gap-2.5">
+                  <li className="flex items-start gap-2.5">
                     <ClockIcon
                       weight="bold"
                       className="mt-0.5 size-4 shrink-0 text-[var(--brand)]"
                       aria-hidden="true"
                     />
                     <div>
-                      <dt className="text-xs font-bold text-muted-foreground">
+                      <p className="text-xs font-bold text-muted-foreground">
                         Работно време
-                      </dt>
-                      <dd className="font-semibold text-foreground tabular-nums">
+                      </p>
+                      <p className="font-semibold text-foreground tabular-nums">
                         {building.workingHours}
-                      </dd>
+                      </p>
                     </div>
-                  </div>
+                  </li>
 
                   {building.visitingHours ? (
-                    <div className="flex items-start gap-2.5">
+                    <li className="flex items-start gap-2.5">
                       <UserCircleCheckIcon
                         weight="bold"
                         className="mt-0.5 size-4 shrink-0 text-[var(--brand)]"
                         aria-hidden="true"
                       />
                       <div>
-                        <dt className="text-xs font-bold text-muted-foreground">
+                        <p className="text-xs font-bold text-muted-foreground">
                           Приемно време
-                        </dt>
-                        <dd className="font-medium text-foreground tabular-nums">
+                        </p>
+                        <p className="font-medium text-foreground tabular-nums">
                           {building.visitingHours}
-                        </dd>
+                        </p>
                       </div>
-                    </div>
+                    </li>
                   ) : null}
-                </dl>
+                </ul>
 
                 {/* Direct click-to-call & email actions */}
                 <div className="flex flex-wrap items-center gap-2.5">

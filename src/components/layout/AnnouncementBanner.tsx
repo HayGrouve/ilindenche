@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { MegaphoneIcon, XIcon, ArrowRightIcon } from "@phosphor-icons/react";
+import { classifySafeHref } from "@/components/shared/url-safety";
 
 export interface AnnouncementBannerProps {
   /** Whether the emergency / urgent notice is active. */
@@ -27,7 +28,7 @@ export function AnnouncementBanner({
     return null;
   }
 
-  const isExternal = linkHref ? /^https?:\/\//i.test(linkHref) : false;
+  const classifiedLink = linkHref ? classifySafeHref(linkHref) : null;
 
   return (
     <div
@@ -44,27 +45,39 @@ export function AnnouncementBanner({
         <p className="min-w-0 flex-1 leading-snug">
           <strong className="font-bold">Извънредно съобщение:</strong>{" "}
           {message}
-          {linkHref ? (
+          {classifiedLink ? (
             <>
               {" "}
-              {isExternal ? (
+              {classifiedLink.kind === "external" ? (
                 <a
-                  href={linkHref}
+                  href={classifiedLink.href}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 font-bold underline decoration-foreground/50 underline-offset-2 hover:decoration-foreground"
                 >
                   {linkLabel}
                   <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                  <span className="sr-only"> (отваря се в нов прозорец)</span>
                 </a>
-              ) : (
+              ) : classifiedLink.kind === "contact" ||
+                classifiedLink.kind === "hash" ? (
+                <a
+                  href={classifiedLink.href}
+                  className="inline-flex items-center gap-1 font-bold underline decoration-foreground/50 underline-offset-2 hover:decoration-foreground"
+                >
+                  {linkLabel}
+                  <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                </a>
+              ) : classifiedLink.kind === "internal" ? (
                 <Link
-                  href={linkHref}
+                  href={classifiedLink.href}
                   className="inline-flex items-center gap-1 font-bold underline decoration-foreground/50 underline-offset-2 hover:decoration-foreground"
                 >
                   {linkLabel}
                   <ArrowRightIcon className="size-3.5" aria-hidden="true" />
                 </Link>
+              ) : (
+                <span className="font-bold">{linkLabel}</span>
               )}
             </>
           ) : null}

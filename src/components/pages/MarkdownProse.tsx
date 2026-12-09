@@ -1,6 +1,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr";
+import { classifySafeHref } from "@/components/shared/url-safety";
 import { cn } from "@/lib/utils";
 
 type MarkdownBlock =
@@ -169,15 +170,13 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
 
     if (match[1] !== undefined && match[2] !== undefined) {
       const label = match[1];
-      const href = match[2];
-      const isExternal = /^https?:\/\//i.test(href);
-      const isMailOrTel = /^(mailto:|tel:)/i.test(href);
+      const classified = classifySafeHref(match[2]);
 
-      if (isExternal) {
+      if (classified.kind === "external") {
         nodes.push(
           <a
             key={key}
-            href={href}
+            href={classified.href}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-baseline gap-1 font-semibold text-[var(--brand)] underline decoration-[var(--brand)]/45 underline-offset-4 transition-colors hover:text-[#145033] hover:decoration-[var(--brand)]"
@@ -191,26 +190,28 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
             <span className="sr-only"> (отваря се в нов прозорец)</span>
           </a>
         );
-      } else if (isMailOrTel) {
+      } else if (classified.kind === "contact" || classified.kind === "hash") {
         nodes.push(
           <a
             key={key}
-            href={href}
+            href={classified.href}
             className="font-semibold text-[var(--brand)] underline decoration-[var(--brand)]/45 underline-offset-4 transition-colors hover:text-[#145033] hover:decoration-[var(--brand)]"
           >
             {label}
           </a>
         );
-      } else {
+      } else if (classified.kind === "internal") {
         nodes.push(
           <Link
             key={key}
-            href={href}
+            href={classified.href}
             className="font-semibold text-[var(--brand)] underline decoration-[var(--brand)]/45 underline-offset-4 transition-colors hover:text-[#145033] hover:decoration-[var(--brand)]"
           >
             {label}
           </Link>
         );
+      } else {
+        nodes.push(<span key={key}>{label}</span>);
       }
     } else if (match[3] !== undefined) {
       nodes.push(

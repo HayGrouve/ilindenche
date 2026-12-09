@@ -32,7 +32,7 @@ const ABOUT_LINKS = [
   { label: "Мисия и визия", href: "/za-nas/misiya-i-viziya" },
   { label: "Екип и групи", href: "/ekip" },
   { label: "Проекти", href: "/proekti" },
-  { label: "Профил на купувача", href: "/za-nas/profil-na-kupuvacha" },
+  { label: "Профил на купувача", href: "/dokumenti/profil-na-kupuvacha" },
 ] as const;
 
 const PARENTS_LINKS = [

@@ -18,75 +18,6 @@ export interface PrintNoticeboardSheetProps {
   siteSettings: SiteSettings;
 }
 
-const PRINT_PAGE_STYLES = `
-@page {
-  size: A4 landscape;
-  margin: 10mm;
-}
-@media print {
-  html,
-  body {
-    background: #ffffff !important;
-    color: #111111 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-  body > .skip-link,
-  body > [aria-label="Извънредно съобщение"],
-  body > header,
-  body > footer {
-    display: none !important;
-  }
-  main#main-content {
-    display: block !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    max-width: none !important;
-  }
-  .menu-print-sheet {
-    display: block !important;
-    width: 100% !important;
-    color: #111111 !important;
-    background: #ffffff !important;
-    font-family: Arial, "Liberation Sans", "Noto Sans", sans-serif !important;
-    font-size: 9.5pt !important;
-    line-height: 1.3 !important;
-  }
-  .menu-print-sheet table {
-    width: 100% !important;
-    border-collapse: collapse !important;
-    table-layout: fixed !important;
-    page-break-inside: avoid !important;
-  }
-  .menu-print-sheet th,
-  .menu-print-sheet td {
-    border: 1px solid #222222 !important;
-    padding: 4.5pt 5pt !important;
-    vertical-align: top !important;
-    text-align: left !important;
-    word-break: break-word !important;
-  }
-  .menu-print-sheet thead th {
-    background: #eaeaea !important;
-    color: #111111 !important;
-    font-weight: 700 !important;
-    text-align: center !important;
-    font-size: 8.5pt !important;
-    text-transform: uppercase !important;
-  }
-  .menu-print-sheet tbody th {
-    background: #f7f7f7 !important;
-    font-weight: 700 !important;
-    width: 11% !important;
-  }
-  .menu-print-signatures {
-    page-break-inside: avoid !important;
-  }
-}
-`;
-
 function PrintMealContent({
   slot,
   snack10,
@@ -128,12 +59,10 @@ export function PrintNoticeboardSheet({
   const ageRange = resolvedMenu.unit === "nursery" ? "1–3 г." : "3–7 г.";
 
   return (
-    <>
-      <style dangerouslySetInnerHTML={{ __html: PRINT_PAGE_STYLES }} />
-      <section
-        aria-hidden="true"
-        className="menu-print-sheet hidden print:block"
-      >
+    <section
+      aria-hidden="true"
+      className="menu-print-sheet hidden print:block"
+    >
         <div className="mb-3 flex items-start justify-between gap-4 border-b border-[#222222] pb-2">
           <div className="text-[9pt] leading-snug">
             <div className="font-bold">{siteSettings.kindergartenName}</div>
@@ -230,11 +159,10 @@ export function PrintNoticeboardSheet({
           <div className="border-t border-[#111111] pt-1 text-center text-[9pt]">
             Домакин
           </div>
-          <div className="border-t border-[#111111] pt-1 text-center text-[9pt]">
-            Директор
-          </div>
+        <div className="border-t border-[#111111] pt-1 text-center text-[9pt]">
+          Директор
         </div>
-      </section>
-    </>
+      </div>
+    </section>
   );
 }
