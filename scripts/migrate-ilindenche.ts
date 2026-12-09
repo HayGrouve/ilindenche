@@ -1103,7 +1103,7 @@ interface DocumentSpec {
 }
 
 const UPLOADS_MODEL_URL = `${LIVE_ORIGIN}/uploads/${encodeURIComponent(
-  "Модел за работа със семействата и правила за адаптация на децата в периода на преход от семейната среда към условията на детска градина.pdf"
+  "Модел за работа със семействата и правила за адаптация на децата в периода на прехода от семейната среда към условията на детска градина.pdf"
 )}`;
 
 const UPLOADS_AGREEMENT_URL = `${LIVE_ORIGIN}/uploads/${encodeURIComponent(

@@ -2,5 +2,22 @@
   "title": "Децата от четвърта група „Здравец“",
   "date": "2025-04-02",
   "description": "С радост посрещнахме нашите приятели от трета група „Смехурани“! Заедно научихме повече за безопасността и правилата за движение. Учихме, играхме и се забавлявахме!",
-  "photos": []
+  "photos": [
+    {
+      "src": "https://media.ilindenche.net/albums/decata-ot-chetvarta-grupa-zdravec/01.jpg"
+    },
+    {
+      "src": "https://media.ilindenche.net/albums/decata-ot-chetvarta-grupa-zdravec/02.jpg"
+    },
+    {
+      "src": "https://media.ilindenche.net/albums/decata-ot-chetvarta-grupa-zdravec/03.jpg"
+    },
+    {
+      "src": "https://media.ilindenche.net/albums/decata-ot-chetvarta-grupa-zdravec/04.jpg"
+    },
+    {
+      "src": "https://media.ilindenche.net/albums/decata-ot-chetvarta-grupa-zdravec/05.jpg"
+    }
+  ],
+  "coverImage": "https://media.ilindenche.net/albums/decata-ot-chetvarta-grupa-zdravec/01.jpg"
 }
