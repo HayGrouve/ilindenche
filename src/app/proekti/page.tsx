@@ -53,7 +53,7 @@ function ProjectCard({ project }: { project: Project }) {
                 )}
               </span>
               <span className="text-sm font-bold text-[var(--brand)]">
-                {project.shortTitle ?? "Образователен проект"}
+                Образователен проект
               </span>
             </div>
             {project.period ? (

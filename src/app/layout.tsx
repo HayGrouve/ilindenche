@@ -3,7 +3,7 @@ import { Ubuntu } from "next/font/google";
 import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
-import { getSiteSettings } from "@/lib/content";
+import { getAnnouncementBanner } from "@/lib/content";
 import "./globals.css";
 
 const ubuntu = Ubuntu({
@@ -42,7 +42,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { announcement } = getSiteSettings();
+  const announcement = getAnnouncementBanner();
 
   return (
     <html lang="bg" className={ubuntu.variable}>

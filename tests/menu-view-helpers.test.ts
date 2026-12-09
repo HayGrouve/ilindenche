@@ -27,7 +27,6 @@ const SAMPLE_STRUCTURED_MENU: WeeklyMenu = {
   weekStart: "2026-12-07",
   weekEnd: "2026-12-11",
   weekLabel: "07.12 – 11.12.2026",
-  published: true,
   breadNoteKindergarten:
     "Пон. и Сряда – Пълнозърнест хляб; Вт., Четв. и Петък – Добруджа хляб",
   breadNoteNursery: "Пон.–Петък – Добруджа хляб",
@@ -184,7 +183,6 @@ const SAMPLE_PDF_ONLY_MENU: WeeklyMenu = {
   weekStart: "2026-11-30",
   weekEnd: "2026-12-04",
   weekLabel: "30.11 – 04.12.2026",
-  published: true,
   breadNoteKindergarten: "",
   breadNoteNursery: "",
   pdfKindergarten:

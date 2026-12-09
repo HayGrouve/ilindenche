@@ -9,6 +9,13 @@ import {
   splitBreakfastSnack,
 } from "@/lib/menu-parser";
 import type { WeeklyMenu } from "@/lib/types";
+import {
+  DEFAULT_BREAD_NOTE_KINDERGARTEN,
+  DEFAULT_BREAD_NOTE_NURSERY,
+  getDefaultWeeklyMenuItem,
+  inferWeekRangeFromDays,
+  normalizeWeeklyMenuDays,
+} from "../tina/fields/menu-defaults";
 
 const REAL_DEC_2026_HEADER =
   "Ден\tЗакуска\tОбяд I\tОбяд II\tОбяд III\tСл. закуска";
@@ -213,7 +220,6 @@ describe("resolveMenuForUnit & buildNurseryOverridesFromDays", () => {
       weekStart: "2026-12-07",
       weekEnd: "2026-12-11",
       weekLabel: "07.12 – 11.12.2026",
-      published: true,
       breadNoteKindergarten:
         "Пон. и Сряда – Пълнозърнест хляб; Вт., Четв. и Петък – Добруджа хляб",
       breadNoteNursery: "Пон.–Петък – Добруджа хляб",
@@ -296,7 +302,6 @@ describe("resolveMenuForUnit & buildNurseryOverridesFromDays", () => {
       weekStart: "2026-12-07",
       weekEnd: "2026-12-11",
       weekLabel: "07.12 – 11.12.2026",
-      published: true,
       breadNoteKindergarten: "",
       breadNoteNursery: "",
       days: merged,
@@ -351,5 +356,230 @@ describe("resolveMenuForUnit & buildNurseryOverridesFromDays", () => {
       nuParsed.days[0].breakfast.text
     );
     expect(merged[3].dayKey).toBe("thu");
+  });
+});
+
+describe("tina/fields/menu-defaults", () => {
+  describe("getDefaultWeeklyMenuItem", () => {
+    it("computes current Monday–Friday for weekdays (Mon, Wed, Fri) with standard bread notes", () => {
+      const expected = {
+        weekStart: "2026-12-07",
+        weekEnd: "2026-12-11",
+        weekLabel: "07.12 – 11.12.2026",
+        breadNoteKindergarten: DEFAULT_BREAD_NOTE_KINDERGARTEN,
+        breadNoteNursery: DEFAULT_BREAD_NOTE_NURSERY,
+      };
+
+      expect(getDefaultWeeklyMenuItem(new Date(2026, 11, 7, 9, 0))).toEqual(
+        expected
+      ); // Monday
+      expect(getDefaultWeeklyMenuItem(new Date(2026, 11, 9, 14, 30))).toEqual(
+        expected
+      ); // Wednesday
+      expect(getDefaultWeeklyMenuItem(new Date(2026, 11, 11, 18, 0))).toEqual(
+        expected
+      ); // Friday
+    });
+
+    it("handles cross-month weeks cleanly", () => {
+      expect(getDefaultWeeklyMenuItem(new Date(2026, 5, 30, 10, 0))).toEqual({
+        weekStart: "2026-06-29",
+        weekEnd: "2026-07-03",
+        weekLabel: "29.06 – 03.07.2026",
+        breadNoteKindergarten: DEFAULT_BREAD_NOTE_KINDERGARTEN,
+        breadNoteNursery: DEFAULT_BREAD_NOTE_NURSERY,
+      });
+    });
+
+    it("advances to upcoming Monday–Friday on Saturday and Sunday", () => {
+      const expected = {
+        weekStart: "2026-12-14",
+        weekEnd: "2026-12-18",
+        weekLabel: "14.12 – 18.12.2026",
+        breadNoteKindergarten: DEFAULT_BREAD_NOTE_KINDERGARTEN,
+        breadNoteNursery: DEFAULT_BREAD_NOTE_NURSERY,
+      };
+
+      expect(getDefaultWeeklyMenuItem(new Date(2026, 11, 12, 10, 0))).toEqual(
+        expected
+      ); // Saturday
+      expect(getDefaultWeeklyMenuItem(new Date(2026, 11, 13, 21, 0))).toEqual(
+        expected
+      ); // Sunday
+    });
+
+    it("uses Friday's year in weekLabel across a Dec->Jan year boundary", () => {
+      expect(getDefaultWeeklyMenuItem(new Date(2026, 11, 26, 12, 0))).toEqual({
+        weekStart: "2026-12-28",
+        weekEnd: "2027-01-01",
+        weekLabel: "28.12 – 01.01.2027",
+        breadNoteKindergarten: DEFAULT_BREAD_NOTE_KINDERGARTEN,
+        breadNoteNursery: DEFAULT_BREAD_NOTE_NURSERY,
+      });
+    });
+  });
+
+  describe("inferWeekRangeFromDays", () => {
+    it("infers same-month range from parsed Word menu days", () => {
+      const parsed = parseWordMenuTable(REAL_DEC_2026_KG_ROWS.join("\n"));
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok) return;
+
+      expect(
+        inferWeekRangeFromDays(parsed.days, new Date(2026, 11, 6, 12, 0))
+      ).toEqual({
+        weekStart: "2026-12-07",
+        weekEnd: "2026-12-11",
+        weekLabel: "07.12 – 11.12.2026",
+      });
+    });
+
+    it("infers cross-month range cleanly", () => {
+      expect(
+        inferWeekRangeFromDays(
+          [{ date: "29.06" }, { date: "30.06" }, { date: "03.07" }],
+          new Date(2026, 5, 25, 12, 0)
+        )
+      ).toEqual({
+        weekStart: "2026-06-29",
+        weekEnd: "2026-07-03",
+        weekLabel: "29.06 – 03.07.2026",
+      });
+    });
+
+    it("infers cross-year Dec->Jan weeks both before and after New Year", () => {
+      const decToJanDays = [{ date: "28.12" }, { date: "01.01" }];
+
+      expect(
+        inferWeekRangeFromDays(decToJanDays, new Date(2026, 11, 20, 12, 0))
+      ).toEqual({
+        weekStart: "2026-12-28",
+        weekEnd: "2027-01-01",
+        weekLabel: "28.12 – 01.01.2027",
+      });
+
+      expect(
+        inferWeekRangeFromDays(decToJanDays, new Date(2027, 0, 2, 12, 0))
+      ).toEqual({
+        weekStart: "2026-12-28",
+        weekEnd: "2027-01-01",
+        weekLabel: "28.12 – 01.01.2027",
+      });
+    });
+
+    it("infers next year when pasting early January dates in late December", () => {
+      expect(
+        inferWeekRangeFromDays(
+          [{ date: "04.01" }, { date: "08.01" }],
+          new Date(2026, 11, 28, 12, 0)
+        )
+      ).toEqual({
+        weekStart: "2027-01-04",
+        weekEnd: "2027-01-08",
+        weekLabel: "04.01 – 08.01.2027",
+      });
+    });
+
+    it("respects explicit 4-digit and 2-digit years regardless of referenceDate", () => {
+      const distantRef = new Date(2025, 4, 1, 12, 0);
+
+      expect(
+        inferWeekRangeFromDays(
+          [{ date: "14.12.2026" }, { date: "18.12.2026" }],
+          distantRef
+        )
+      ).toEqual({
+        weekStart: "2026-12-14",
+        weekEnd: "2026-12-18",
+        weekLabel: "14.12 – 18.12.2026",
+      });
+
+      expect(
+        inferWeekRangeFromDays(
+          [{ date: "14.12.26" }, { date: "18.12.26" }],
+          distantRef
+        )
+      ).toEqual({
+        weekStart: "2026-12-14",
+        weekEnd: "2026-12-18",
+        weekLabel: "14.12 – 18.12.2026",
+      });
+    });
+
+    it("returns null for invalid, impossible, missing, or inverted dates", () => {
+      const ref = new Date(2026, 11, 9, 12, 0);
+
+      expect(inferWeekRangeFromDays([], ref)).toBeNull();
+      expect(
+        inferWeekRangeFromDays([{ date: "31.02" }, { date: "04.03" }], ref)
+      ).toBeNull();
+      expect(
+        inferWeekRangeFromDays(
+          [{ date: "29.02.2026" }, { date: "04.03.2026" }],
+          ref
+        )
+      ).toBeNull();
+      expect(
+        inferWeekRangeFromDays([{ date: "15.13" }, { date: "19.13" }], ref)
+      ).toBeNull();
+      expect(
+        inferWeekRangeFromDays([{ date: "Пон" }, { date: "Пт" }], ref)
+      ).toBeNull();
+      expect(
+        inferWeekRangeFromDays([{ date: undefined }, { date: "18.12" }], ref)
+      ).toBeNull();
+      expect(
+        inferWeekRangeFromDays(
+          [{ date: "18.12.2026" }, { date: "14.12.2026" }],
+          ref
+        )
+      ).toBeNull();
+    });
+  });
+
+  describe("normalizeWeeklyMenuDays", () => {
+    it("fills missing and resyncs mismatched dayLabel/shortLabel from dayKey", () => {
+      const input = [
+        { dayKey: "mon", date: "14.12" },
+        {
+          dayKey: "tue",
+          dayLabel: "Понеделник",
+          shortLabel: "Пон",
+          date: "15.12",
+        },
+        { dayKey: "wed", dayLabel: "", shortLabel: "", date: "16.12" },
+        { dayKey: "thu", date: "17.12" },
+        { dayKey: "fri", dayLabel: "Стар етикет", shortLabel: "Х", date: "18.12" },
+      ];
+
+      const result = normalizeWeeklyMenuDays(input);
+      expect(result).toEqual([
+        { dayKey: "mon", dayLabel: "Понеделник", shortLabel: "Пон", date: "14.12" },
+        { dayKey: "tue", dayLabel: "Вторник", shortLabel: "Вт", date: "15.12" },
+        { dayKey: "wed", dayLabel: "Сряда", shortLabel: "Ср", date: "16.12" },
+        { dayKey: "thu", dayLabel: "Четвъртък", shortLabel: "Чт", date: "17.12" },
+        { dayKey: "fri", dayLabel: "Петък", shortLabel: "Пт", date: "18.12" },
+      ]);
+      // Does not mutate caller's input objects
+      expect(input[0]).toEqual({ dayKey: "mon", date: "14.12" });
+    });
+
+    it("handles undefined and unknown dayKeys safely", () => {
+      expect(normalizeWeeklyMenuDays(undefined)).toEqual([]);
+      expect(
+        normalizeWeeklyMenuDays(
+          null as unknown as ReadonlyArray<{ dayKey?: string }> | undefined
+        )
+      ).toEqual([]);
+      expect(
+        normalizeWeeklyMenuDays([
+          { dayKey: "sat", dayLabel: "Събота", shortLabel: "Сб" },
+          { dayLabel: "Без код" },
+        ])
+      ).toEqual([
+        { dayKey: "sat", dayLabel: "Събота", shortLabel: "Сб" },
+        { dayLabel: "Без код" },
+      ]);
+    });
   });
 });
