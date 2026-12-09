@@ -8,6 +8,7 @@ import {
   getAllProjects,
   getAllStaticPages,
   getAllWeeklyMenus,
+  getDocumentBySlug,
   getDocumentCategoryCounts,
   getEventBySlug,
   getGroupBySlug,
@@ -15,6 +16,8 @@ import {
   getProjectBySlug,
   getSiteSettings,
   getStaticPageBySlug,
+  getWeeklyMenuBySlug,
+  isSafeSlug,
   resolveImageAlt,
 } from "@/lib/content";
 import { resolveMenuForUnit } from "@/lib/menu-parser";
@@ -47,9 +50,16 @@ describe("Typed filesystem content loaders & Zod seed validation", () => {
     expect(typeof settings.announcement.active).toBe("boolean");
   });
 
-  it("loads the seeded 2026-12-07 WeeklyMenu and resolves Thursday Ясла override", () => {
+  it("loads the seeded 2026-12-07 WeeklyMenu plus all 4 June 2026 archived PDF menus", () => {
     const menus = getAllWeeklyMenus();
-    expect(menus.length).toBeGreaterThanOrEqual(1);
+    expect(menus.length).toBeGreaterThanOrEqual(5);
+    expect(menus.map((m) => m.slug)).toEqual([
+      "2026-12-07",
+      "2026-06-29",
+      "2026-06-22",
+      "2026-06-15",
+      "2026-06-08",
+    ]);
 
     const latest = getLatestWeeklyMenu();
     expect(latest).not.toBeNull();
@@ -139,5 +149,25 @@ describe("Typed filesystem content loaders & Zod seed validation", () => {
     expect(resolveImageAlt(undefined, "Ден на детето")).toContain(
       "Ден на детето"
     );
+  });
+
+  it("rejects path traversal and unsafe slugs across all get*BySlug loaders", () => {
+    expect(isSafeSlug("grupa-mecho-puh")).toBe(true);
+    expect(isSafeSlug("2026-12-07")).toBe(true);
+    expect(isSafeSlug("../settings/site")).toBe(false);
+    expect(isSafeSlug("../../package")).toBe(false);
+    expect(isSafeSlug("foo/bar")).toBe(false);
+    expect(isSafeSlug("foo\\bar")).toBe(false);
+    expect(isSafeSlug("%2e%2e%2fsettings")).toBe(false);
+    expect(isSafeSlug("")).toBe(false);
+    expect(isSafeSlug("-leading-dash")).toBe(false);
+
+    expect(getGroupBySlug("../settings/site")).toBeNull();
+    expect(getEventBySlug("../../package")).toBeNull();
+    expect(getWeeklyMenuBySlug("../settings/site")).toBeNull();
+    expect(getDocumentBySlug("../settings/site")).toBeNull();
+    expect(getProjectBySlug("../pages/priem")).toBeNull();
+    expect(getAlbumBySlug("../settings/site")).toBeNull();
+    expect(getStaticPageBySlug("../events/2026-06-01-den-na-deteto")).toBeNull();
   });
 });

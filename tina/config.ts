@@ -44,7 +44,10 @@ const dayKeyOptions = [
   { value: DAY_KEYS[4], label: "Петък" },
 ];
 
-function createMealFields(includeSnack10 = false): TinaField[] {
+function createMealFields(
+  includeSnack10 = false,
+  isOverride = false
+): TinaField[] {
   const fields: TinaField[] = [
     {
       type: "string",
@@ -61,6 +64,15 @@ function createMealFields(includeSnack10 = false): TinaField[] {
       label: "Подкрепителна закуска в 10:00 ч.",
       description: "Напр. „Плод Био Портокал“, „Ябълка“ или „Сирене“.",
     });
+    if (isOverride) {
+      fields.push({
+        type: "boolean",
+        name: "clearSnack10",
+        label: "Без подкрепителна закуска в 10:00 ч. за Ясла",
+        description:
+          "Отметнете, ако за Ясла няма подкрепителна закуска в 10:00 ч.",
+      });
+    }
   }
 
   fields.push({
@@ -70,6 +82,16 @@ function createMealFields(includeSnack10 = false): TinaField[] {
     list: true,
     options: allergenFieldOptions,
   });
+
+  if (isOverride) {
+    fields.push({
+      type: "boolean",
+      name: "clearAllergens",
+      label: "Без алергени за Ясла",
+      description:
+        "Отметнете, ако ястието за Ясла не съдържа алергени (премахва наследените от Детска градина).",
+    });
+  }
 
   return fields;
 }
@@ -146,11 +168,14 @@ function createBuildingContactFields(
   };
 }
 
-function createGalleryField(uploadFolder: string): TinaField {
+function createGalleryField(
+  uploadFolder: string,
+  label = "Снимки към събитието"
+): TinaField {
   return {
     type: "object",
     name: "gallery",
-    label: "Снимки към публикацията",
+    label,
     description: GDPR_PHOTO_CONSENT_NOTE,
     list: true,
     ui: {
@@ -282,7 +307,7 @@ export default defineConfig({
               {
                 type: "boolean",
                 name: "active",
-                label: "Показвай извънредното съобщение",
+                label: "Показване на извънредното съобщение",
               },
               {
                 type: "string",
@@ -422,7 +447,7 @@ export default defineConfig({
             description:
               "Кратко описание на снимката. Ако остане празно, ще се използва заглавието на събитието.",
           },
-          createGalleryField("events"),
+          createGalleryField("events", "Снимки към събитието"),
           {
             type: "rich-text",
             name: "body",
@@ -474,7 +499,7 @@ export default defineConfig({
             type: "datetime",
             name: "weekStart",
             label: "Понеделник (начална дата)",
-            description: "Използва се за име на файла (YYYY-MM-DD).",
+            description: "Използва се за име на документа (ГГГГ-ММ-ДД).",
             required: true,
             ui: {
               dateFormat: "DD.MM.YYYY",
@@ -586,31 +611,31 @@ export default defineConfig({
                     type: "object",
                     name: "breakfast",
                     label: "Закуска – разлика за Ясла",
-                    fields: createMealFields(true),
+                    fields: createMealFields(true, true),
                   },
                   {
                     type: "object",
                     name: "lunchFirst",
                     label: "Обяд I – разлика за Ясла",
-                    fields: createMealFields(false),
+                    fields: createMealFields(false, true),
                   },
                   {
                     type: "object",
                     name: "lunchSecond",
                     label: "Обяд II – разлика за Ясла",
-                    fields: createMealFields(false),
+                    fields: createMealFields(false, true),
                   },
                   {
                     type: "object",
                     name: "lunchThird",
                     label: "Обяд III – разлика за Ясла",
-                    fields: createMealFields(false),
+                    fields: createMealFields(false, true),
                   },
                   {
                     type: "object",
                     name: "afternoonSnack",
                     label: "Следобедна закуска – разлика за Ясла",
-                    fields: createMealFields(false),
+                    fields: createMealFields(false, true),
                   },
                 ],
               },
@@ -619,17 +644,17 @@ export default defineConfig({
           {
             type: "image",
             name: "pdfKindergarten",
-            label: "PDF файл – Детска градина (по избор / резервен вариант)",
+            label: "PDF документ – Детска градина (по избор / резервен вариант)",
             description:
-              "Използвайте, ако желаете да прикачите подписания PDF файл или нямате време да въведете таблицата.",
+              "Използвайте, ако желаете да добавите подписания PDF документ или нямате време да въведете таблицата.",
             accept: "pdf",
             uploadDir: () => "menus",
           },
           {
             type: "image",
             name: "pdfNursery",
-            label: "PDF файл – Ясла (по избор / резервен вариант)",
-            description: "Официален PDF файл за звено Ясла.",
+            label: "PDF документ – Ясла (по избор / резервен вариант)",
+            description: "Официален PDF документ за звено Ясла.",
             accept: "pdf",
             uploadDir: () => "menus",
           },
@@ -690,9 +715,9 @@ export default defineConfig({
           {
             type: "image",
             name: "file",
-            label: "Прикачен PDF документ",
+            label: "PDF документ",
             description:
-              "Качете PDF файл. Качва се директно без преоразмеряване.",
+              "Качете официалния PDF документ. Качва се директно без преоразмеряване.",
             accept: "pdf",
             uploadDir: () => "documents",
           },
@@ -792,7 +817,7 @@ export default defineConfig({
             name: "coverAlt",
             label: "Описание на водещата снимка (alt)",
           },
-          createGalleryField("projects"),
+          createGalleryField("projects", "Снимки към проекта"),
           {
             type: "rich-text",
             name: "body",

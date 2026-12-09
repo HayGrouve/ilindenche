@@ -11,9 +11,9 @@ export interface RedirectOptions {
 }
 
 /**
- * Legacy routes that map to the exact same canonical path once Next.js strips
- * the trailing slash (trailingSlash: false). Listed here for audit completeness
- * so we never create self-redirect loops (e.g. /ekip -> /ekip).
+ * Legacy routes that map to the exact same canonical path once the trailing
+ * slash (and legacy `?cf=` query param on `/kontakti/`) is normalized.
+ * Listed here for 69-URL crawl audit completeness.
  */
 export const CANONICAL_PASSTHROUGH_LEGACY_URLS = [
   "/",
@@ -29,6 +29,29 @@ export const CANONICAL_PASSTHROUGH_LEGACY_URLS = [
   "/obshti-usloviya/",
   "/politika-za-lichni-danni/",
 ] as const;
+
+/**
+ * Explicit direct 1-hop HTTP 301 redirects for legacy trailing-slash routes
+ * (used with `skipTrailingSlashRedirect: true` in `next.config.ts` so no
+ * legacy URL ever bounces through a 308).
+ */
+export const TRAILING_SLASH_LEGACY_REDIRECT_MAP: ReadonlyArray<
+  readonly [source: string, destination: string]
+> = [
+  // Tier 1 directory-like routes that also change canonical path
+  ["/za-nas/", "/za-nas/koi-sme-nie"],
+  ["/programa/", "/za-roditelite/dneven-rezhim"],
+  ["/za-roditelite/", "/za-roditelite/priem"],
+  ["/gallery/", "/galeriya"],
+
+  // Canonical legacy trailing-slash pages
+  ["/dokumenti/", "/dokumenti"],
+  ["/proekti/", "/proekti"],
+  ["/sabitiya/", "/sabitiya"],
+  ["/ekip/", "/ekip"],
+  ["/obshti-usloviya/", "/obshti-usloviya"],
+  ["/politika-za-lichni-danni/", "/politika-za-lichni-danni"],
+];
 
 /**
  * Tier 1 — Exact legacy page URLs (from the 69 crawled URLs in site-audit.md)
@@ -72,13 +95,22 @@ export const TIER_1_PAGE_REDIRECT_MAP: ReadonlyArray<
   ["/za-roditelite/sedmichno-menyu.html", "/sedmichno-menyu"],
   ["/za-roditelite/sedmicno%20menu.html", "/sedmichno-menyu"],
   ["/za-roditelite/sedmicno menu.html", "/sedmichno-menyu"],
-  ["/za-roditelite/praznichen-kalendar.html", "/za-roditelite/praznichen-kalendar"],
-  ["/za-roditelite/praznicen-calendar.html", "/za-roditelite/praznichen-kalendar"],
+  [
+    "/za-roditelite/praznichen-kalendar.html",
+    "/za-roditelite/praznichen-kalendar",
+  ],
+  [
+    "/za-roditelite/praznicen-calendar.html",
+    "/za-roditelite/praznichen-kalendar",
+  ],
   [
     "/za-roditelite/dopalnitelni-deynosti.html",
     "/dokumenti/dopalnitelni-obrazovatelni-deynosti",
   ],
-  ["/za-roditelite/roditelski-sreshti.html", "/za-roditelite/roditelski-sreshti"],
+  [
+    "/za-roditelite/roditelski-sreshti.html",
+    "/za-roditelite/roditelski-sreshti",
+  ],
   [
     "/za-roditelite/dokumenti-pri-postapvane.html",
     "/za-roditelite/dokumenti-pri-postapvane",
@@ -218,9 +250,9 @@ export const TIER_2_DOWNLOAD_MAP: ReadonlyArray<
   [181, "/menus/2026-12-07-yasla.pdf"],
 ];
 
-const UPLOADS_MODEL_FILENAME =
+export const UPLOADS_MODEL_FILENAME =
   "Модел за работа със семействата и правила за адаптация на децата в периода на преход от семейната среда към условията на детска градина.pdf";
-const UPLOADS_AGREEMENT_FILENAME =
+export const UPLOADS_AGREEMENT_FILENAME =
   "Споразумение за възпитание, социализиране, обучение и отглеждане на дете ДГ № 52 ИЛИНДЕНЧЕ(3)(1).pdf";
 
 /**
@@ -231,37 +263,44 @@ function escapePathToRegexpLiteral(pathname: string): string {
 }
 
 /**
- * Percent-encodes a pathname segment including parentheses so both encoded and
- * decoded Cyrillic `/uploads/*.pdf` requests match cleanly.
+ * Generates all path-to-regexp `source` variants a browser, crawler, or HTTP
+ * client may send for a Cyrillic `/uploads/*.pdf` filename:
+ * 1. Decoded UTF-8 Cyrillic (escaped literal parens)
+ * 2. RFC 3986 / WHATWG `encodeURI` (percent-encoded Cyrillic, literal `,` and escaped literal `(` `)`)
+ * 3. `encodeURIComponent` (percent-encoded Cyrillic & `%2C`, escaped literal `(` `)`)
+ * 4. `encodeURI` with `%28`/`%29`
+ * 5. `encodeURIComponent` with `%28`/`%29`
  */
-function encodeUploadPath(filename: string): string {
-  return `/uploads/${encodeURIComponent(filename)
-    .replace(/\(/g, "%28")
-    .replace(/\)/g, "%29")}`;
+function buildUploadSourceVariants(filename: string): string[] {
+  const candidates = [
+    escapePathToRegexpLiteral(`/uploads/${filename}`),
+    escapePathToRegexpLiteral(`/uploads/${encodeURI(filename)}`),
+    escapePathToRegexpLiteral(`/uploads/${encodeURIComponent(filename)}`),
+    `/uploads/${encodeURI(filename)
+      .replace(/\(/g, "%28")
+      .replace(/\)/g, "%29")}`,
+    `/uploads/${encodeURIComponent(filename)
+      .replace(/\(/g, "%28")
+      .replace(/\)/g, "%29")}`,
+  ];
+  return [...new Set(candidates)];
 }
 
 /**
- * Tier 2B — Both direct Cyrillic `/uploads/*.pdf` paths (decoded + encoded forms).
+ * Tier 2B — Both direct Cyrillic `/uploads/*.pdf` paths across decoded,
+ * RFC 3986 literal-parentheses, and fully percent-encoded forms.
  */
 export const TIER_2_UPLOAD_MAP: ReadonlyArray<
   readonly [source: string, r2Path: string]
 > = [
-  [
-    escapePathToRegexpLiteral(`/uploads/${UPLOADS_MODEL_FILENAME}`),
-    "/documents/model-rabota-semeystvata-adaptatsiya.pdf",
-  ],
-  [
-    encodeUploadPath(UPLOADS_MODEL_FILENAME),
-    "/documents/model-rabota-semeystvata-adaptatsiya.pdf",
-  ],
-  [
-    escapePathToRegexpLiteral(`/uploads/${UPLOADS_AGREEMENT_FILENAME}`),
-    "/documents/sporazumenie-vazpitanie-obuchenie-dg-52.pdf",
-  ],
-  [
-    encodeUploadPath(UPLOADS_AGREEMENT_FILENAME),
-    "/documents/sporazumenie-vazpitanie-obuchenie-dg-52.pdf",
-  ],
+  ...buildUploadSourceVariants(UPLOADS_MODEL_FILENAME).map(
+    (source) =>
+      [source, "/documents/model-rabota-semeystvata-adaptatsiya.pdf"] as const
+  ),
+  ...buildUploadSourceVariants(UPLOADS_AGREEMENT_FILENAME).map(
+    (source) =>
+      [source, "/documents/sporazumenie-vazpitanie-obuchenie-dg-52.pdf"] as const
+  ),
 ];
 
 /**
@@ -274,16 +313,43 @@ export const TIER_3_WILDCARD_REDIRECT_MAP: ReadonlyArray<
   ["/sabitiya/:slug*.html", "/sabitiya"],
   ["/gallery/:slug*.html", "/galeriya"],
   ["/download-:id", "/dokumenti"],
+  ["/download-:id/", "/dokumenti"],
 ];
+
+/**
+ * Strips legacy `?cf=` query parameters from `/kontakti` and `/kontakti/`
+ * with a direct 1-hop HTTP 301 redirect to `/kontakti` (Next.js `redirects()`
+ * always forwards incoming query params, so `src/middleware.ts` invokes this
+ * helper to strip `?cf=` cleanly without creating a redirect loop).
+ */
+export function resolveLegacyQueryStripRedirect(
+  pathname: string,
+  searchParams: URLSearchParams
+): { destination: string; statusCode: 301 } | null {
+  if (
+    (pathname === "/kontakti" || pathname === "/kontakti/") &&
+    searchParams.has("cf")
+  ) {
+    const cleaned = new URLSearchParams(searchParams);
+    cleaned.delete("cf");
+    const qs = cleaned.toString();
+    return {
+      destination: qs ? `/kontakti?${qs}` : "/kontakti",
+      statusCode: 301,
+    };
+  }
+  return null;
+}
 
 /**
  * Pure 4-tier HTTP 301 redirect generator for `next.config.ts`.
  *
  * Order:
  * 1. Tier 4 — Host canonicalization (`www.ilindenche.net` -> `https://ilindenche.net/:path*`)
- * 2. Tier 1 — Exact legacy page URLs (all 69 crawled URLs accounted for)
- * 3. Tier 2 — Exact `/download-{id}` (35 IDs) & `/uploads/*.pdf` -> R2 CDN
+ * 2. Tier 1 — Exact legacy page URLs + explicit trailing-slash legacy redirects
+ * 3. Tier 2 — Exact `/download-{id}` & `/download-{id}/` (35 IDs) & `/uploads/*.pdf` -> R2 CDN
  * 4. Tier 3 — Wildcard catch-alls for unknown legacy `.html` / `/download-*` URLs
+ * 5. Fallback trailing-slash normalization (`/:path+/` -> `/:path+`, 301) for any other path
  */
 export function getLegacyRedirects(options: RedirectOptions = {}): Redirect[] {
   const mediaCdnUrl = (
@@ -320,12 +386,36 @@ export function getLegacyRedirects(options: RedirectOptions = {}): Redirect[] {
     })
   );
 
-  const tier2DownloadRedirects: Redirect[] = TIER_2_DOWNLOAD_MAP.map(
-    ([downloadId, r2Path]) => ({
-      source: `/download-${downloadId}`,
-      destination: `${mediaCdnUrl}${r2Path}`,
+  const trailingSlashLegacyRedirects: Redirect[] = [
+    ...TRAILING_SLASH_LEGACY_REDIRECT_MAP.map(([source, destination]) => ({
+      source,
+      destination,
       statusCode: 301,
-    })
+    })),
+    // `/kontakti/` without `?cf=` gets a direct 301 here;
+    // `/kontakti/?cf=1` and `/kontakti?cf=1` fall through to `src/middleware.ts`
+    // so `?cf=` is stripped in a single 1-hop 301 to `/kontakti`.
+    {
+      source: "/kontakti/",
+      missing: [{ type: "query", key: "cf" }],
+      destination: "/kontakti",
+      statusCode: 301,
+    },
+  ];
+
+  const tier2DownloadRedirects: Redirect[] = TIER_2_DOWNLOAD_MAP.flatMap(
+    ([downloadId, r2Path]) => [
+      {
+        source: `/download-${downloadId}`,
+        destination: `${mediaCdnUrl}${r2Path}`,
+        statusCode: 301,
+      },
+      {
+        source: `/download-${downloadId}/`,
+        destination: `${mediaCdnUrl}${r2Path}`,
+        statusCode: 301,
+      },
+    ]
   );
 
   const tier2UploadRedirects: Redirect[] = TIER_2_UPLOAD_MAP.map(
@@ -344,11 +434,22 @@ export function getLegacyRedirects(options: RedirectOptions = {}): Redirect[] {
     })
   );
 
+  const trailingSlashFallbackRedirect: Redirect[] = [
+    {
+      source: "/:path+/",
+      missing: [{ type: "query", key: "cf" }],
+      destination: "/:path+",
+      statusCode: 301,
+    },
+  ];
+
   return [
     ...tier4HostRedirects,
     ...tier1PageRedirects,
+    ...trailingSlashLegacyRedirects,
     ...tier2DownloadRedirects,
     ...tier2UploadRedirects,
     ...tier3WildcardRedirects,
+    ...trailingSlashFallbackRedirect,
   ];
 }

@@ -254,4 +254,102 @@ describe("resolveMenuForUnit & buildNurseryOverridesFromDays", () => {
     expect(nuResolved.days[3].lunchFirst.isNurseryDiff).toBe(false);
     expect(nuResolved.days[3].hasNurseryDiff).toBe(true);
   });
+
+  it("supports Nursery clearing all allergens (e.g. мед removed -> allergens: []) and clearing snack10", () => {
+    const kgParsed = parseWordMenuTable(REAL_DEC_2026_KG_ROWS.join("\n"));
+    expect(kgParsed.ok).toBe(true);
+    if (!kgParsed.ok) return;
+
+    // Modify Thursday Kindergarten breakfast to have ONLY honey allergen, and Nursery removes honey + removes snack10
+    const kgDays = kgParsed.days.map((d, idx) =>
+      idx === 3
+        ? {
+            ...d,
+            breakfast: {
+              text: "Билков чай с мед",
+              snack10: "Сирене",
+              allergens: ["honey" as const],
+            },
+          }
+        : d
+    );
+
+    const nuDays = kgDays.map((d, idx) =>
+      idx === 3
+        ? {
+            ...d,
+            breakfast: {
+              text: "Билков чай с мед",
+              allergens: [],
+            },
+          }
+        : d
+    );
+
+    const merged = buildNurseryOverridesFromDays(kgDays, nuDays);
+    expect(merged[3].nurseryOverride?.breakfast?.clearAllergens).toBe(true);
+    expect(merged[3].nurseryOverride?.breakfast?.allergens).toEqual([]);
+    expect(merged[3].nurseryOverride?.breakfast?.clearSnack10).toBe(true);
+
+    const menu: WeeklyMenu = {
+      slug: "2026-12-07",
+      weekStart: "2026-12-07",
+      weekEnd: "2026-12-11",
+      weekLabel: "07.12 – 11.12.2026",
+      published: true,
+      breadNoteKindergarten: "",
+      breadNoteNursery: "",
+      days: merged,
+    };
+
+    const nuResolved = resolveMenuForUnit(menu, "nursery");
+    expect(nuResolved.days[3].breakfast.allergens).toEqual([]);
+    expect(nuResolved.days[3].breakfast.snack10).toBeUndefined();
+    expect(nuResolved.days[3].breakfast.isNurseryDiff).toBe(true);
+
+    // Also verify explicit allergens: [] override (without clearAllergens flag) clears Kindergarten allergens
+    const manualMenu: WeeklyMenu = {
+      ...menu,
+      days: kgDays.map((d, idx) =>
+        idx === 3
+          ? {
+              ...d,
+              nurseryOverride: {
+                breakfast: {
+                  allergens: [],
+                },
+              },
+            }
+          : d
+      ),
+    };
+    const manualResolved = resolveMenuForUnit(manualMenu, "nursery");
+    expect(manualResolved.days[3].breakfast.allergens).toEqual([]);
+    expect(manualResolved.days[3].breakfast.isNurseryDiff).toBe(true);
+  });
+
+  it("does not throw when diffing against partial/empty live TinaCMS existingDays", () => {
+    const nuParsed = parseWordMenuTable(REAL_DEC_2026_NU_ROWS.join("\n"));
+    expect(nuParsed.ok).toBe(true);
+    if (!nuParsed.ok) return;
+
+    const partialLiveDays = [
+      {},
+      { dayKey: "tue" as const, breakfast: { text: "Попара" } },
+      { dayKey: "wed" as const, breakfast: undefined, lunchFirst: undefined },
+      null,
+      undefined,
+    ];
+
+    expect(() =>
+      buildNurseryOverridesFromDays(partialLiveDays, nuParsed.days)
+    ).not.toThrow();
+
+    const merged = buildNurseryOverridesFromDays(partialLiveDays, nuParsed.days);
+    expect(merged).toHaveLength(5);
+    expect(merged[0].nurseryOverride?.breakfast?.text).toBe(
+      nuParsed.days[0].breakfast.text
+    );
+    expect(merged[3].dayKey).toBe("thu");
+  });
 });

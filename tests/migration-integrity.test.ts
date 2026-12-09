@@ -242,9 +242,12 @@ describe("Wave 3A Migration & Redirect-Destination Parity", () => {
     // No duplicate URLs
     expect(urls.size).toBe(entries.length);
 
-    // Core static pages
+    // Core static pages (homepage emitted without trailing slash to match canonical)
+    expect(urls.has(DEFAULT_SITE_URL)).toBe(true);
+    expect(urls.has(`${DEFAULT_SITE_URL}/`)).toBe(false);
+
     for (const corePath of [
-      "/",
+      "",
       "/sedmichno-menyu",
       "/sabitiya",
       "/dokumenti",

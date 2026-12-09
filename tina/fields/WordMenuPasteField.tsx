@@ -14,17 +14,14 @@ type PasteMode = "kindergarten" | "nursery";
  * Word and paste it here, with live Bulgarian validation and one-click
  * population of structured days, 10:00 snacks, allergens, and Ясла overrides.
  */
-const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form, input }) => {
-  const [rawText, setRawText] = React.useState<string>(
-    typeof input.value === "string" ? input.value : ""
-  );
+const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
+  const [rawText, setRawText] = React.useState<string>("");
   const [mode, setMode] = React.useState<PasteMode>("kindergarten");
   const [errors, setErrors] = React.useState<string[]>([]);
   const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
 
   const handleTextChange = (nextValue: string) => {
     setRawText(nextValue);
-    input.onChange(nextValue);
     setStatusMessage(null);
 
     if (!nextValue.trim()) {
@@ -52,6 +49,7 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form, input }) => {
 
     if (mode === "kindergarten") {
       form.change("days", parsed.days);
+      setRawText("");
       setStatusMessage(
         "Успешно попълнихте 5 дни за Детска градина (Понеделник – Петък). Прегледайте полетата по-долу и запазете."
       );
@@ -75,6 +73,7 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form, input }) => {
 
     const merged = buildNurseryOverridesFromDays(existingDays, parsed.days);
     form.change("days", merged);
+    setRawText("");
 
     const diffCount = merged.filter((day) => Boolean(day.nurseryOverride)).length;
     setStatusMessage(
@@ -86,7 +85,6 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form, input }) => {
 
   const handleClear = () => {
     setRawText("");
-    input.onChange("");
     setErrors([]);
     setStatusMessage(null);
   };
@@ -223,8 +221,8 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form, input }) => {
           }}
         >
           {mode === "kindergarten"
-            ? "Попълни дните от таблицата"
-            : "Приложи разликите за Ясла"}
+            ? "Попълнете дните от таблицата"
+            : "Приложете разликите за Ясла"}
         </button>
         {rawText ? (
           <button
@@ -241,7 +239,7 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form, input }) => {
               cursor: "pointer",
             }}
           >
-            Изчисти полето
+            Изчистете полето
           </button>
         ) : null}
       </div>

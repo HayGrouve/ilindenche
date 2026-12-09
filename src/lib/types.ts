@@ -192,12 +192,14 @@ export type BreakfastEntry = z.infer<typeof breakfastEntrySchema>;
 export const mealOverrideSchema = z.object({
   text: optionalNonEmptyString,
   allergens: z.array(allergenKeySchema).optional(),
+  clearAllergens: z.boolean().optional(),
 });
 
 export type MealOverride = z.infer<typeof mealOverrideSchema>;
 
 export const breakfastOverrideSchema = mealOverrideSchema.extend({
   snack10: optionalNonEmptyString,
+  clearSnack10: z.boolean().optional(),
 });
 
 export type BreakfastOverride = z.infer<typeof breakfastOverrideSchema>;
@@ -289,7 +291,7 @@ export const documentFileSchema = z
   })
   .refine((doc) => Boolean(doc.file || doc.externalUrl), {
     message:
-      "Документът трябва да има прикачен файл (file) или външен адрес (externalUrl)",
+      "Документът трябва да има качен документ (file) или външен адрес (externalUrl)",
   });
 
 export const documentRecordSchema = documentFileSchema.and(
