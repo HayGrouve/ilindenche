@@ -2,9 +2,12 @@ import { TinaCloudS3MediaStore } from "next-tinacms-s3";
 import type { Client, Media, MediaUploadOptions } from "tinacms";
 import { slugifyBg } from "../../src/lib/slugify-bg";
 
-const MAX_IMAGE_WIDTH = 1600;
+export const MAX_IMAGE_DIMENSION = 1600;
 const WEBP_QUALITY = 0.84;
 const JPEG_QUALITY = 0.85;
+
+const EXIF_STRIP_ERROR_MESSAGE =
+  "Неуспешна обработка на снимката за премахване на метаданни (EXIF). Моля, опитайте отново с друг файл.";
 
 const RASTER_IMAGE_MIME_TYPES = new Set([
   "image/jpeg",
@@ -12,6 +15,8 @@ const RASTER_IMAGE_MIME_TYPES = new Set([
   "image/png",
   "image/webp",
 ]);
+
+const RASTER_IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp"]);
 
 const S3_ERROR_RE = /<Error>.*<Code>(.+)<\/Code>.*<Message>(.+)<\/Message>.*/;
 
@@ -38,7 +43,10 @@ function splitFilename(filename: string): { stem: string; ext: string } {
 
 function createShortSuffix(): string {
   const timePart = Date.now().toString(36).slice(-4);
-  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.getRandomValues === "function"
+  ) {
     const bytes = new Uint8Array(3);
     crypto.getRandomValues(bytes);
     const randPart = Array.from(bytes, (b) => b.toString(36).padStart(2, "0"))
@@ -70,8 +78,36 @@ function isPdfFile(file: File): boolean {
   );
 }
 
-function isResizableRasterImage(file: File): boolean {
-  return RASTER_IMAGE_MIME_TYPES.has(file.type.toLowerCase());
+/**
+ * Detects raster images by BOTH MIME type AND file extension so drag-and-drop
+ * uploads with an empty `file.type` never bypass `<canvas>` EXIF stripping.
+ */
+export function isResizableRasterImage(file: Pick<File, "type" | "name">): boolean {
+  const mime = (file.type || "").trim().toLowerCase();
+  if (RASTER_IMAGE_MIME_TYPES.has(mime)) {
+    return true;
+  }
+  const { ext } = splitFilename(file.name);
+  return RASTER_IMAGE_EXTENSIONS.has(ext);
+}
+
+/**
+ * Constrains BOTH width and height so landscape and portrait photos alike fit
+ * within `MAX_IMAGE_DIMENSION` on their longest edge.
+ */
+export function calculateConstrainedDimensions(
+  width: number,
+  height: number,
+  maxDimension = MAX_IMAGE_DIMENSION
+): { width: number; height: number } {
+  const safeWidth = Math.max(1, width);
+  const safeHeight = Math.max(1, height);
+  const longestEdge = Math.max(safeWidth, safeHeight);
+  const scale = longestEdge > maxDimension ? maxDimension / longestEdge : 1;
+  return {
+    width: Math.max(1, Math.round(safeWidth * scale)),
+    height: Math.max(1, Math.round(safeHeight * scale)),
+  };
 }
 
 function canvasToBlob(
@@ -94,24 +130,25 @@ function loadHtmlImage(file: File): Promise<HTMLImageElement> {
     };
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      reject(new Error("Неуспешно зареждане на изображението за обработка."));
+      reject(new Error(EXIF_STRIP_ERROR_MESSAGE));
     };
     img.src = objectUrl;
   });
 }
 
 /**
- * Redraws a raster image onto an HTML `<canvas>` at max width 1600px.
- * Redrawing automatically strips EXIF/GPS metadata (GDPR protection for
- * children's photos) and outputs WebP with automatic JPEG fallback.
+ * Redraws a raster image onto an HTML `<canvas>` constrained to max 1600px on
+ * the longest edge (both landscape and portrait). Redrawing automatically
+ * strips EXIF/GPS metadata (GDPR protection for children's photos) and outputs
+ * WebP with automatic JPEG fallback. Throws a clear Bulgarian error instead of
+ * ever silently uploading an unstripped raw file.
  */
-async function preprocessRasterImage(file: File): Promise<{
+export async function preprocessRasterImage(file: File): Promise<{
   file: File;
   extension: string;
 }> {
   if (typeof document === "undefined") {
-    const { ext } = splitFilename(file.name);
-    return { file, extension: ext || "jpg" };
+    throw new Error(EXIF_STRIP_ERROR_MESSAGE);
   }
 
   let width: number;
@@ -120,11 +157,15 @@ async function preprocessRasterImage(file: File): Promise<{
   let closeBitmap: (() => void) | undefined;
 
   if (typeof createImageBitmap === "function") {
-    const bitmap = await createImageBitmap(file);
-    width = bitmap.width;
-    height = bitmap.height;
-    drawSource = bitmap;
-    closeBitmap = () => bitmap.close();
+    try {
+      const bitmap = await createImageBitmap(file);
+      width = bitmap.width;
+      height = bitmap.height;
+      drawSource = bitmap;
+      closeBitmap = () => bitmap.close();
+    } catch {
+      throw new Error(EXIF_STRIP_ERROR_MESSAGE);
+    }
   } else {
     const img = await loadHtmlImage(file);
     width = img.naturalWidth || img.width;
@@ -133,9 +174,8 @@ async function preprocessRasterImage(file: File): Promise<{
   }
 
   try {
-    const scale = width > MAX_IMAGE_WIDTH ? MAX_IMAGE_WIDTH / width : 1;
-    const targetWidth = Math.max(1, Math.round(width * scale));
-    const targetHeight = Math.max(1, Math.round(height * scale));
+    const { width: targetWidth, height: targetHeight } =
+      calculateConstrainedDimensions(width, height, MAX_IMAGE_DIMENSION);
 
     const canvas = document.createElement("canvas");
     canvas.width = targetWidth;
@@ -143,8 +183,7 @@ async function preprocessRasterImage(file: File): Promise<{
 
     const ctx = canvas.getContext("2d");
     if (!ctx) {
-      const { ext } = splitFilename(file.name);
-      return { file, extension: ext || "jpg" };
+      throw new Error(EXIF_STRIP_ERROR_MESSAGE);
     }
 
     ctx.drawImage(drawSource, 0, 0, targetWidth, targetHeight);
@@ -167,8 +206,7 @@ async function preprocessRasterImage(file: File): Promise<{
       return { file: processed, extension: "jpg" };
     }
 
-    const { ext } = splitFilename(file.name);
-    return { file, extension: ext || "jpg" };
+    throw new Error(EXIF_STRIP_ERROR_MESSAGE);
   } finally {
     closeBitmap?.();
   }
@@ -177,8 +215,9 @@ async function preprocessRasterImage(file: File): Promise<{
 /**
  * Custom TinaCMS Cloudflare R2 Media Store for ДГ № 52 „Илинденче“.
  *
- * - Resizes raster images (JPEG/PNG/WebP) to ≤1600px WebP (JPEG fallback) in
- *   the browser via `<canvas>`, stripping EXIF/GPS metadata automatically.
+ * - Resizes raster images (JPEG/PNG/WebP, landscape and portrait) to ≤1600px
+ *   on the longest edge as WebP (JPEG fallback) in the browser via `<canvas>`,
+ *   stripping EXIF/GPS metadata automatically (fails closed if processing fails).
  * - Passes PDFs (`application/pdf`) through untouched.
  * - Generates ASCII-transliterated, collision-safe filenames.
  * - Removes the hardcoded 2-second artificial sleep from upstream `S3MediaStore`.

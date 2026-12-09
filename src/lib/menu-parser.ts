@@ -341,36 +341,123 @@ export function parseWordMenuTable(tsv: string): ParseWordMenuResult {
   return { ok: true, days };
 }
 
+type PartialMealLike = {
+  text?: string | null;
+  allergens?: readonly AllergenKey[] | null;
+};
+
+type PartialBreakfastLike = PartialMealLike & {
+  snack10?: string | null;
+};
+
+type PartialWeeklyMenuDay = Omit<
+  Partial<WeeklyMenuDay>,
+  "breakfast" | "lunchFirst" | "lunchSecond" | "lunchThird" | "afternoonSnack"
+> & {
+  breakfast?: PartialBreakfastLike | null;
+  lunchFirst?: PartialMealLike | null;
+  lunchSecond?: PartialMealLike | null;
+  lunchThird?: PartialMealLike | null;
+  afternoonSnack?: PartialMealLike | null;
+};
+
+function normalizeAllergens(
+  allergens: readonly AllergenKey[] | null | undefined
+): AllergenKey[] {
+  return Array.isArray(allergens) ? [...allergens] : [];
+}
+
+function normalizeMealEntry(entry: PartialMealLike | null | undefined): MealEntry {
+  return {
+    text: typeof entry?.text === "string" ? entry.text : "",
+    allergens: normalizeAllergens(entry?.allergens),
+  };
+}
+
+function normalizeBreakfastEntry(
+  entry: PartialBreakfastLike | null | undefined
+): BreakfastEntry {
+  const snack10 =
+    typeof entry?.snack10 === "string" && entry.snack10.trim().length > 0
+      ? entry.snack10.trim()
+      : undefined;
+  return {
+    text: typeof entry?.text === "string" ? entry.text : "",
+    ...(snack10 ? { snack10 } : {}),
+    allergens: normalizeAllergens(entry?.allergens),
+  };
+}
+
 /**
  * Computes `nurseryOverride` diffs between a base Kindergarten day list and a
  * parsed Nursery day list, so editors can also paste the Nursery table directly.
+ *
+ * Resilient to partially-filled or empty live TinaCMS form objects (`undefined`
+ * meal slots or `allergens`), and preserves explicit allergen/snack10 clearing.
  */
 export function buildNurseryOverridesFromDays(
-  kindergartenDays: WeeklyMenuDay[],
-  nurseryDays: WeeklyMenuDay[]
+  kindergartenDays: ReadonlyArray<PartialWeeklyMenuDay | null | undefined>,
+  nurseryDays: readonly WeeklyMenuDay[]
 ): WeeklyMenuDay[] {
-  return kindergartenDays.map((kgDay, idx) => {
+  return kindergartenDays.map((rawKgDay, idx) => {
     const nuDay = nurseryDays[idx];
+    const fallbackMeta = CANONICAL_DAYS[idx] ?? CANONICAL_DAYS[0];
+
+    const kgDay: WeeklyMenuDay = {
+      dayKey: rawKgDay?.dayKey ?? nuDay?.dayKey ?? fallbackMeta.dayKey,
+      dayLabel: rawKgDay?.dayLabel ?? nuDay?.dayLabel ?? fallbackMeta.dayLabel,
+      shortLabel:
+        rawKgDay?.shortLabel ?? nuDay?.shortLabel ?? fallbackMeta.shortLabel,
+      date: rawKgDay?.date ?? nuDay?.date ?? fallbackMeta.shortLabel,
+      breakfast: normalizeBreakfastEntry(rawKgDay?.breakfast),
+      lunchFirst: normalizeMealEntry(rawKgDay?.lunchFirst),
+      lunchSecond: normalizeMealEntry(rawKgDay?.lunchSecond),
+      lunchThird: normalizeMealEntry(rawKgDay?.lunchThird),
+      afternoonSnack: normalizeMealEntry(rawKgDay?.afternoonSnack),
+      ...(rawKgDay?.nurseryOverride
+        ? { nurseryOverride: rawKgDay.nurseryOverride }
+        : {}),
+    };
+
     if (!nuDay) return kgDay;
 
     const override: NonNullable<WeeklyMenuDay["nurseryOverride"]> = {};
 
-    const breakfastChanged =
-      nuDay.breakfast.text !== kgDay.breakfast.text ||
-      (nuDay.breakfast.snack10 ?? "") !== (kgDay.breakfast.snack10 ?? "") ||
-      !sameAllergens(nuDay.breakfast.allergens, kgDay.breakfast.allergens);
+    const kgBreakfastText = kgDay.breakfast.text;
+    const nuBreakfastText = nuDay.breakfast?.text ?? "";
+    const kgSnack10 = kgDay.breakfast.snack10 ?? "";
+    const nuSnack10 = nuDay.breakfast?.snack10 ?? "";
+    const kgBreakfastAllergens = normalizeAllergens(kgDay.breakfast.allergens);
+    const nuBreakfastAllergens = normalizeAllergens(nuDay.breakfast?.allergens);
 
-    if (breakfastChanged) {
+    const breakfastTextChanged = nuBreakfastText !== kgBreakfastText;
+    const breakfastSnackChanged = nuSnack10 !== kgSnack10;
+    const breakfastAllergensChanged = !sameAllergens(
+      nuBreakfastAllergens,
+      kgBreakfastAllergens
+    );
+
+    if (
+      breakfastTextChanged ||
+      breakfastSnackChanged ||
+      breakfastAllergensChanged
+    ) {
+      const clearsAllergens =
+        breakfastAllergensChanged &&
+        kgBreakfastAllergens.length > 0 &&
+        nuBreakfastAllergens.length === 0;
+      const clearsSnack10 =
+        breakfastSnackChanged && kgSnack10.length > 0 && nuSnack10.length === 0;
+
       override.breakfast = {
-        text:
-          nuDay.breakfast.text !== kgDay.breakfast.text
-            ? nuDay.breakfast.text
-            : undefined,
+        text: breakfastTextChanged ? nuBreakfastText : undefined,
         snack10:
-          (nuDay.breakfast.snack10 ?? "") !== (kgDay.breakfast.snack10 ?? "")
+          breakfastSnackChanged && !clearsSnack10
             ? nuDay.breakfast.snack10
             : undefined,
-        allergens: nuDay.breakfast.allergens,
+        allergens: nuBreakfastAllergens,
+        ...(clearsAllergens ? { clearAllergens: true } : {}),
+        ...(clearsSnack10 ? { clearSnack10: true } : {}),
       };
     }
 
@@ -382,13 +469,23 @@ export function buildNurseryOverridesFromDays(
     ] as const;
 
     for (const key of mealKeys) {
-      if (
-        nuDay[key].text !== kgDay[key].text ||
-        !sameAllergens(nuDay[key].allergens, kgDay[key].allergens)
-      ) {
+      const kgMeal = kgDay[key];
+      const nuMeal = normalizeMealEntry(nuDay[key]);
+      const textChanged = nuMeal.text !== kgMeal.text;
+      const allergensChanged = !sameAllergens(
+        nuMeal.allergens,
+        kgMeal.allergens
+      );
+
+      if (textChanged || allergensChanged) {
+        const clearsAllergens =
+          allergensChanged &&
+          kgMeal.allergens.length > 0 &&
+          nuMeal.allergens.length === 0;
         override[key] = {
-          text: nuDay[key].text,
-          allergens: nuDay[key].allergens,
+          text: nuMeal.text,
+          allergens: nuMeal.allergens,
+          ...(clearsAllergens ? { clearAllergens: true } : {}),
         };
       }
     }
@@ -400,24 +497,41 @@ export function buildNurseryOverridesFromDays(
   });
 }
 
-function sameAllergens(a: readonly AllergenKey[], b: readonly AllergenKey[]): boolean {
-  if (a.length !== b.length) return false;
-  return a.every((item, idx) => item === b[idx]);
+function sameAllergens(
+  a: readonly AllergenKey[] | null | undefined,
+  b: readonly AllergenKey[] | null | undefined
+): boolean {
+  const listA = Array.isArray(a) ? a : [];
+  const listB = Array.isArray(b) ? b : [];
+  if (listA.length !== listB.length) return false;
+  return listA.every((item, idx) => item === listB[idx]);
 }
 
-function hasMealOverride(override: MealOverride | undefined): boolean {
+function hasMealOverride(
+  base: MealEntry | undefined,
+  override: MealOverride | undefined
+): boolean {
   if (!override) return false;
-  return Boolean(
-    (override.text && override.text.trim().length > 0) ||
-      (override.allergens && override.allergens.length > 0)
-  );
+  if (override.text && override.text.trim().length > 0) return true;
+  if (override.clearAllergens) return true;
+  if (Array.isArray(override.allergens)) {
+    const baseAllergens = normalizeAllergens(base?.allergens);
+    if (override.allergens.length > 0) return true;
+    // Explicit empty array clears non-empty Kindergarten allergens
+    if (baseAllergens.length > 0) return true;
+  }
+  return false;
 }
 
-function hasBreakfastOverride(override: BreakfastOverride | undefined): boolean {
+function hasBreakfastOverride(
+  base: BreakfastEntry | undefined,
+  override: BreakfastOverride | undefined
+): boolean {
   if (!override) return false;
   return Boolean(
-    hasMealOverride(override) ||
-      (override.snack10 && override.snack10.trim().length > 0)
+    hasMealOverride(base, override) ||
+      (override.snack10 && override.snack10.trim().length > 0) ||
+      (override.clearSnack10 && Boolean(base?.snack10))
   );
 }
 
@@ -426,17 +540,26 @@ function resolveMealSlot(
   override: MealOverride | undefined,
   unit: AgeUnit
 ): ResolvedMealSlot {
-  if (unit !== "nursery" || !hasMealOverride(override)) {
+  const baseText = base?.text ?? "";
+  const baseAllergens = normalizeAllergens(base?.allergens);
+
+  if (unit !== "nursery" || !hasMealOverride(base, override)) {
     return {
-      text: base.text,
-      allergens: base.allergens,
+      text: baseText,
+      allergens: baseAllergens,
       isNurseryDiff: false,
     };
   }
 
+  const allergens = override?.clearAllergens
+    ? []
+    : Array.isArray(override?.allergens)
+      ? [...override.allergens]
+      : baseAllergens;
+
   return {
-    text: override?.text?.trim() ? override.text.trim() : base.text,
-    allergens: override?.allergens ?? base.allergens,
+    text: override?.text?.trim() ? override.text.trim() : baseText,
+    allergens,
     isNurseryDiff: true,
   };
 }
@@ -446,23 +569,35 @@ function resolveBreakfastSlot(
   override: BreakfastOverride | undefined,
   unit: AgeUnit
 ): ResolvedBreakfastSlot {
-  if (unit !== "nursery" || !hasBreakfastOverride(override)) {
+  const baseText = base?.text ?? "";
+  const baseAllergens = normalizeAllergens(base?.allergens);
+  const baseSnack10 = base?.snack10;
+
+  if (unit !== "nursery" || !hasBreakfastOverride(base, override)) {
     return {
-      text: base.text,
-      ...(base.snack10 ? { snack10: base.snack10 } : {}),
-      allergens: base.allergens,
+      text: baseText,
+      ...(baseSnack10 ? { snack10: baseSnack10 } : {}),
+      allergens: baseAllergens,
       isNurseryDiff: false,
     };
   }
 
-  const snack10 = override?.snack10?.trim()
-    ? override.snack10.trim()
-    : base.snack10;
+  const snack10 = override?.clearSnack10
+    ? undefined
+    : override?.snack10?.trim()
+      ? override.snack10.trim()
+      : baseSnack10;
+
+  const allergens = override?.clearAllergens
+    ? []
+    : Array.isArray(override?.allergens)
+      ? [...override.allergens]
+      : baseAllergens;
 
   return {
-    text: override?.text?.trim() ? override.text.trim() : base.text,
+    text: override?.text?.trim() ? override.text.trim() : baseText,
     ...(snack10 ? { snack10 } : {}),
-    allergens: override?.allergens ?? base.allergens,
+    allergens,
     isNurseryDiff: true,
   };
 }

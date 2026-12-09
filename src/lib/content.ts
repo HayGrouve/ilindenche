@@ -33,6 +33,22 @@ import {
 } from "./types";
 
 const CONTENT_ROOT = path.join(process.cwd(), "content");
+const SAFE_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
+
+/**
+ * Validates that a content slug contains only lowercase ASCII alphanumerics
+ * and hyphens, strictly rejecting path traversal sequences (`..`, `/`, `\`, `%`).
+ */
+export function isSafeSlug(slug: string): boolean {
+  return (
+    typeof slug === "string" &&
+    SAFE_SLUG_RE.test(slug) &&
+    !slug.includes("..") &&
+    !slug.includes("/") &&
+    !slug.includes("\\") &&
+    !slug.includes("%")
+  );
+}
 
 /**
  * Provides a WCAG 1.1.1 compliant Bulgarian `alt` fallback when an editor
@@ -121,6 +137,9 @@ export function getLatestWeeklyMenu(): WeeklyMenu | null {
 }
 
 export function getWeeklyMenuBySlug(slug: string): WeeklyMenu | null {
+  if (!isSafeSlug(slug)) {
+    return null;
+  }
   const filePath = path.join(CONTENT_ROOT, "menus", `${slug}.json`);
   if (!fs.existsSync(filePath)) {
     return null;
@@ -166,6 +185,9 @@ export function getLatestEvents(limit = 4): EventPost[] {
 }
 
 export function getEventBySlug(slug: string): EventPost | null {
+  if (!isSafeSlug(slug)) {
+    return null;
+  }
   const dirPath = path.join(CONTENT_ROOT, "events");
   for (const ext of [".mdx", ".md"]) {
     const filePath = path.join(dirPath, `${slug}${ext}`);
@@ -211,6 +233,9 @@ export function getAllDocuments(options?: {
 }
 
 export function getDocumentBySlug(slug: string): DocumentRecord | null {
+  if (!isSafeSlug(slug)) {
+    return null;
+  }
   const filePath = path.join(CONTENT_ROOT, "documents", `${slug}.json`);
   if (!fs.existsSync(filePath)) {
     return null;
@@ -275,6 +300,9 @@ export function getAllProjects(status?: ProjectStatus): Project[] {
 }
 
 export function getProjectBySlug(slug: string): Project | null {
+  if (!isSafeSlug(slug)) {
+    return null;
+  }
   const dirPath = path.join(CONTENT_ROOT, "projects");
   for (const ext of [".mdx", ".md"]) {
     const filePath = path.join(dirPath, `${slug}${ext}`);
@@ -323,6 +351,9 @@ export function getAllGroups(filter?: {
 }
 
 export function getGroupBySlug(slug: string): ClassroomGroup | null {
+  if (!isSafeSlug(slug)) {
+    return null;
+  }
   const filePath = path.join(CONTENT_ROOT, "groups", `${slug}.json`);
   if (!fs.existsSync(filePath)) {
     return null;
@@ -365,6 +396,9 @@ export function getAllAlbums(): GalleryAlbum[] {
 }
 
 export function getAlbumBySlug(slug: string): GalleryAlbum | null {
+  if (!isSafeSlug(slug)) {
+    return null;
+  }
   const filePath = path.join(CONTENT_ROOT, "albums", `${slug}.json`);
   if (!fs.existsSync(filePath)) {
     return null;
@@ -409,6 +443,9 @@ export function getAllStaticPages(): StaticPage[] {
 }
 
 export function getStaticPageBySlug(slug: string): StaticPage | null {
+  if (!isSafeSlug(slug)) {
+    return null;
+  }
   const dirPath = path.join(CONTENT_ROOT, "pages");
   for (const ext of [".mdx", ".md"]) {
     const filePath = path.join(dirPath, `${slug}${ext}`);
