@@ -1,0 +1,414 @@
+import { z } from "zod";
+
+// ---------------------------------------------------------------------------
+// Shared Domain Enums & Labels (aligned with GLOSSARY.md)
+// ---------------------------------------------------------------------------
+
+export const ALLERGEN_KEYS = [
+  "gluten",
+  "dairy",
+  "egg",
+  "fish",
+  "honey",
+  "nuts",
+] as const;
+
+export type AllergenKey = (typeof ALLERGEN_KEYS)[number];
+
+export const ALLERGEN_LABELS: Readonly<Record<AllergenKey, string>> = {
+  gluten: "глутен",
+  dairy: "млечни",
+  egg: "яйце",
+  fish: "риба",
+  honey: "мед",
+  nuts: "ядки",
+};
+
+export const AGE_UNITS = ["kindergarten", "nursery"] as const;
+export type AgeUnit = (typeof AGE_UNITS)[number];
+
+export const AGE_UNIT_LABELS: Readonly<Record<AgeUnit, string>> = {
+  kindergarten: "Детска градина",
+  nursery: "Ясла",
+};
+
+export const BUILDINGS = ["building-1", "building-2"] as const;
+export type BuildingId = (typeof BUILDINGS)[number];
+
+export const BUILDING_LABELS: Readonly<Record<BuildingId, string>> = {
+  "building-1": "Сграда 1",
+  "building-2": "Сграда 2",
+};
+
+export const DOCUMENT_CATEGORIES = [
+  "administrativni",
+  "blanki",
+  "byudzhet-i-otcheti",
+  "obshtestven-savet",
+  "dopalnitelni-obrazovatelni-deynosti",
+  "dokumenti-pri-postapvane",
+  "profil-na-kupuvacha",
+  "dostap-do-informatsiya",
+] as const;
+
+export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
+
+export const DOCUMENT_CATEGORY_LABELS: Readonly<
+  Record<DocumentCategory, string>
+> = {
+  administrativni: "Административни",
+  blanki: "Бланки",
+  "byudzhet-i-otcheti": "Бюджет и отчети",
+  "obshtestven-savet": "Обществен съвет",
+  "dopalnitelni-obrazovatelni-deynosti": "Допълнителни образователни дейности",
+  "dokumenti-pri-postapvane": "Документи при постъпване",
+  "profil-na-kupuvacha": "Профил на купувача",
+  "dostap-do-informatsiya": "Достъп до информация (ЗДОИ)",
+};
+
+export const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri"] as const;
+export type DayKey = (typeof DAY_KEYS)[number];
+
+export const PROJECT_STATUSES = ["active", "archived"] as const;
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+
+export const STATIC_PAGE_SECTIONS = [
+  "za-nas",
+  "za-roditelite",
+  "transparency",
+  "legal",
+] as const;
+export type StaticPageSection = (typeof STATIC_PAGE_SECTIONS)[number];
+
+// ---------------------------------------------------------------------------
+// Helper schemas
+// ---------------------------------------------------------------------------
+
+const optionalNonEmptyString = z
+  .string()
+  .optional()
+  .transform((value) => {
+    if (value === undefined) return undefined;
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : undefined;
+  });
+
+const safeHttpUrlSchema = z
+  .string()
+  .url()
+  .refine((value) => /^https?:\/\//i.test(value.trim()), {
+    message: "Адресът трябва да започва с https:// или http://",
+  });
+
+const optionalSafeAssetHrefSchema = optionalNonEmptyString.refine(
+  (value) =>
+    value === undefined ||
+    /^https?:\/\//i.test(value) ||
+    (value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\")),
+  {
+    message: "Адресът на документа трябва да е https://, http:// или локален път /...",
+  }
+);
+
+const optionalSafeHttpUrlSchema = optionalNonEmptyString.refine(
+  (value) => value === undefined || /^https?:\/\//i.test(value),
+  {
+    message: "Външният адрес трябва да започва с https:// или http://",
+  }
+);
+
+const dateStringSchema = z
+  .union([z.string(), z.date()])
+  .transform((value) => {
+    if (value instanceof Date) {
+      return value.toISOString().slice(0, 10);
+    }
+    const trimmed = value.trim();
+    const match = /^(\d{4}-\d{2}-\d{2})/.exec(trimmed);
+    return match ? match[1] : trimmed;
+  })
+  .refine((value) => /^\d{4}-\d{2}-\d{2}$/.test(value), {
+    message: "Датата трябва да е във формат YYYY-MM-DD",
+  });
+
+export const allergenKeySchema = z.enum(ALLERGEN_KEYS);
+
+export const mediaPhotoSchema = z.object({
+  src: z.string().min(1),
+  alt: optionalNonEmptyString,
+  caption: optionalNonEmptyString,
+});
+
+export type MediaPhoto = z.infer<typeof mediaPhotoSchema>;
+
+// ---------------------------------------------------------------------------
+// 1. SiteSettings (singleton: content/settings/site.json)
+// ---------------------------------------------------------------------------
+
+export const buildingContactSchema = z.object({
+  id: z.enum(BUILDINGS),
+  label: z.string().min(1),
+  address: z.string().min(1),
+  district: z.string().min(1),
+  phone: z.string().min(1),
+  email: z.string().email(),
+  workingHours: z.string().min(1),
+  visitingHours: optionalNonEmptyString,
+  mapsUrl: safeHttpUrlSchema,
+  notes: optionalNonEmptyString,
+});
+
+export type BuildingContact = z.infer<typeof buildingContactSchema>;
+
+export const announcementConfigSchema = z.object({
+  active: z.boolean().default(false),
+  message: z.string().default(""),
+  linkHref: optionalNonEmptyString,
+  linkLabel: optionalNonEmptyString,
+});
+
+export type AnnouncementConfig = z.infer<typeof announcementConfigSchema>;
+
+export const siteSettingsSchema = z.object({
+  kindergartenName: z.string().min(1),
+  shortName: z.string().min(1),
+  eik: z.string().min(1),
+  municipality: z.string().min(1),
+  workingHours: z.string().min(1),
+  email: z.string().email(),
+  admissionsPortalUrl: safeHttpUrlSchema,
+  caisEopUrl: safeHttpUrlSchema,
+  announcement: announcementConfigSchema,
+  building1: buildingContactSchema,
+  building2: buildingContactSchema,
+  director: z.object({
+    name: z.string().min(1),
+    title: z.string().default("Директор"),
+    visitingHours: z.string().min(1),
+    phone: optionalNonEmptyString,
+  }),
+  dpo: z.object({
+    name: z.string().min(1),
+    email: z.string().email(),
+    phone: optionalNonEmptyString,
+  }),
+});
+
+export type SiteSettings = z.infer<typeof siteSettingsSchema>;
+
+// ---------------------------------------------------------------------------
+// 2. WeeklyMenu (content/menus/YYYY-MM-DD.json)
+// ---------------------------------------------------------------------------
+
+export const mealEntrySchema = z.object({
+  text: z.string().default(""),
+  allergens: z.array(allergenKeySchema).default([]),
+});
+
+export type MealEntry = z.infer<typeof mealEntrySchema>;
+
+export const breakfastEntrySchema = mealEntrySchema.extend({
+  snack10: optionalNonEmptyString,
+});
+
+export type BreakfastEntry = z.infer<typeof breakfastEntrySchema>;
+
+export const mealOverrideSchema = z.object({
+  text: optionalNonEmptyString,
+  allergens: z.array(allergenKeySchema).optional(),
+  clearAllergens: z.boolean().optional(),
+});
+
+export type MealOverride = z.infer<typeof mealOverrideSchema>;
+
+export const breakfastOverrideSchema = mealOverrideSchema.extend({
+  snack10: optionalNonEmptyString,
+  clearSnack10: z.boolean().optional(),
+});
+
+export type BreakfastOverride = z.infer<typeof breakfastOverrideSchema>;
+
+export const nurseryOverrideSchema = z.object({
+  breakfast: breakfastOverrideSchema.optional(),
+  lunchFirst: mealOverrideSchema.optional(),
+  lunchSecond: mealOverrideSchema.optional(),
+  lunchThird: mealOverrideSchema.optional(),
+  afternoonSnack: mealOverrideSchema.optional(),
+});
+
+export type NurseryOverride = z.infer<typeof nurseryOverrideSchema>;
+
+export const weeklyMenuDaySchema = z.object({
+  dayKey: z.enum(DAY_KEYS),
+  dayLabel: z.string().min(1),
+  shortLabel: z.string().min(1),
+  date: z.string().min(1),
+  breakfast: breakfastEntrySchema,
+  lunchFirst: mealEntrySchema,
+  lunchSecond: mealEntrySchema,
+  lunchThird: mealEntrySchema,
+  afternoonSnack: mealEntrySchema,
+  nurseryOverride: nurseryOverrideSchema.optional(),
+});
+
+export type WeeklyMenuDay = z.infer<typeof weeklyMenuDaySchema>;
+
+export const weeklyMenuFileSchema = z.object({
+  weekStart: dateStringSchema,
+  weekEnd: dateStringSchema,
+  weekLabel: z.string().min(1),
+  published: z.boolean().default(true),
+  breadNoteKindergarten: z.string().default(""),
+  breadNoteNursery: z.string().default(""),
+  pdfKindergarten: optionalSafeAssetHrefSchema,
+  pdfNursery: optionalSafeAssetHrefSchema,
+  wordPasteHelper: optionalNonEmptyString,
+  days: z.array(weeklyMenuDaySchema).default([]),
+});
+
+export const weeklyMenuSchema = weeklyMenuFileSchema.extend({
+  slug: z.string().min(1),
+});
+
+export type WeeklyMenu = z.infer<typeof weeklyMenuSchema>;
+
+// ---------------------------------------------------------------------------
+// 3. EventPost (content/events/YYYY-MM-DD-latin-slug.mdx)
+// ---------------------------------------------------------------------------
+
+export const eventFrontmatterSchema = z.object({
+  title: z.string().min(1),
+  date: dateStringSchema,
+  summary: z.string().min(1),
+  coverImage: optionalNonEmptyString,
+  coverAlt: optionalNonEmptyString,
+  featured: z.boolean().default(false),
+  gallery: z.array(mediaPhotoSchema).default([]),
+});
+
+export const eventPostSchema = eventFrontmatterSchema.extend({
+  slug: z.string().min(1),
+  body: z.string(),
+});
+
+export type EventPost = z.infer<typeof eventPostSchema>;
+
+// ---------------------------------------------------------------------------
+// 4. Document (content/documents/*.json)
+// ---------------------------------------------------------------------------
+
+export const documentFileSchema = z
+  .object({
+    title: z.string().min(1),
+    category: z.enum(DOCUMENT_CATEGORIES),
+    publishedDate: dateStringSchema,
+    schoolYear: optionalNonEmptyString,
+    description: optionalNonEmptyString,
+    file: optionalSafeAssetHrefSchema,
+    externalUrl: optionalSafeHttpUrlSchema,
+    archived: z.boolean().default(false),
+    accessibilitySummary: optionalNonEmptyString,
+  })
+  .refine((doc) => Boolean(doc.file || doc.externalUrl), {
+    message:
+      "Документът трябва да има качен документ (file) или външен адрес (externalUrl)",
+  });
+
+export const documentRecordSchema = documentFileSchema.and(
+  z.object({
+    slug: z.string().min(1),
+  })
+);
+
+export type DocumentRecord = z.infer<typeof documentRecordSchema>;
+
+// ---------------------------------------------------------------------------
+// 5. Project (content/projects/*.mdx)
+// ---------------------------------------------------------------------------
+
+export const projectFrontmatterSchema = z.object({
+  title: z.string().min(1),
+  shortTitle: optionalNonEmptyString,
+  status: z.enum(PROJECT_STATUSES).default("active"),
+  period: optionalNonEmptyString,
+  fundingSource: optionalNonEmptyString,
+  summary: z.string().min(1),
+  coverImage: optionalNonEmptyString,
+  coverAlt: optionalNonEmptyString,
+  gallery: z.array(mediaPhotoSchema).default([]),
+});
+
+export const projectSchema = projectFrontmatterSchema.extend({
+  slug: z.string().min(1),
+  body: z.string(),
+});
+
+export type Project = z.infer<typeof projectSchema>;
+
+// ---------------------------------------------------------------------------
+// 6. ClassroomGroup (content/groups/*.json)
+// ---------------------------------------------------------------------------
+
+export const groupTeacherSchema = z.object({
+  name: z.string().min(1),
+  role: z.string().min(1),
+});
+
+export type GroupTeacher = z.infer<typeof groupTeacherSchema>;
+
+export const classroomGroupFileSchema = z.object({
+  name: z.string().min(1),
+  ageUnit: z.enum(AGE_UNITS),
+  ageGroupLabel: optionalNonEmptyString,
+  building: z.enum(BUILDINGS),
+  teachers: z.array(groupTeacherSchema).default([]),
+  motto: optionalNonEmptyString,
+  description: optionalNonEmptyString,
+  photo: optionalNonEmptyString,
+  photoAlt: optionalNonEmptyString,
+  order: z.number().int().default(100),
+});
+
+export const classroomGroupSchema = classroomGroupFileSchema.extend({
+  slug: z.string().min(1),
+});
+
+export type ClassroomGroup = z.infer<typeof classroomGroupSchema>;
+
+// ---------------------------------------------------------------------------
+// 7. GalleryAlbum (content/albums/*.json)
+// ---------------------------------------------------------------------------
+
+export const galleryAlbumFileSchema = z.object({
+  title: z.string().min(1),
+  date: dateStringSchema,
+  description: optionalNonEmptyString,
+  coverImage: optionalNonEmptyString,
+  coverAlt: optionalNonEmptyString,
+  photos: z.array(mediaPhotoSchema).default([]),
+});
+
+export const galleryAlbumSchema = galleryAlbumFileSchema.extend({
+  slug: z.string().min(1),
+});
+
+export type GalleryAlbum = z.infer<typeof galleryAlbumSchema>;
+
+// ---------------------------------------------------------------------------
+// 8. StaticPage (content/pages/*.mdx)
+// ---------------------------------------------------------------------------
+
+export const staticPageFrontmatterSchema = z.object({
+  title: z.string().min(1),
+  subtitle: optionalNonEmptyString,
+  section: z.enum(STATIC_PAGE_SECTIONS).default("za-nas"),
+  updatedAt: dateStringSchema.optional(),
+  seoDescription: optionalNonEmptyString,
+});
+
+export const staticPageSchema = staticPageFrontmatterSchema.extend({
+  slug: z.string().min(1),
+  body: z.string(),
+});
+
+export type StaticPage = z.infer<typeof staticPageSchema>;

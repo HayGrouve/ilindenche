@@ -1,0 +1,153 @@
+{
+  "weekStart": "2026-12-07",
+  "weekEnd": "2026-12-11",
+  "weekLabel": "07.12 – 11.12.2026",
+  "published": true,
+  "breadNoteKindergarten": "Пон. и Сряда – Пълнозърнест хляб; Вт., Четв. и Петък – Добруджа хляб",
+  "breadNoteNursery": "Пон.–Петък – Добруджа хляб",
+  "pdfKindergarten": "https://media.ilindenche.net/menus/2026-12-07-detska-gradina.pdf",
+  "pdfNursery": "https://media.ilindenche.net/menus/2026-12-07-yasla.pdf",
+  "days": [
+    {
+      "dayKey": "mon",
+      "dayLabel": "Понеделник",
+      "shortLabel": "Пон",
+      "date": "07.12",
+      "breakfast": {
+        "text": "Макарони с масло и сирене",
+        "snack10": "Плод Био Портокал",
+        "allergens": ["gluten", "dairy"]
+      },
+      "lunchFirst": {
+        "text": "Супа от пилешко месо",
+        "allergens": ["gluten", "dairy", "egg"]
+      },
+      "lunchSecond": {
+        "text": "Ризото със зеленчуци",
+        "allergens": ["gluten"]
+      },
+      "lunchThird": {
+        "text": "Плод",
+        "allergens": []
+      },
+      "afternoonSnack": {
+        "text": "Сандвич с масло и халва, Айрян",
+        "allergens": ["gluten", "dairy"]
+      }
+    },
+    {
+      "dayKey": "tue",
+      "dayLabel": "Вторник",
+      "shortLabel": "Вт",
+      "date": "08.12",
+      "breakfast": {
+        "text": "Сандвич с масло, шарена сол и маслини, Чай с лимон",
+        "snack10": "Кисело мляко",
+        "allergens": ["gluten", "dairy", "egg"]
+      },
+      "lunchFirst": {
+        "text": "Таратор",
+        "allergens": ["gluten", "dairy"]
+      },
+      "lunchSecond": {
+        "text": "Пуешко с булгур",
+        "allergens": ["gluten"]
+      },
+      "lunchThird": {
+        "text": "Плод",
+        "allergens": []
+      },
+      "afternoonSnack": {
+        "text": "Кисело мляко с бисквити",
+        "allergens": ["gluten", "dairy"]
+      }
+    },
+    {
+      "dayKey": "wed",
+      "dayLabel": "Сряда",
+      "shortLabel": "Ср",
+      "date": "09.12",
+      "breakfast": {
+        "text": "Корнфлейкс с прясно мляко",
+        "snack10": "Мандарина",
+        "allergens": ["gluten", "dairy"]
+      },
+      "lunchFirst": {
+        "text": "Супа от леща",
+        "allergens": ["gluten"]
+      },
+      "lunchSecond": {
+        "text": "Риба на фурна със задушен ориз и салата",
+        "allergens": ["gluten", "dairy", "fish"]
+      },
+      "lunchThird": {
+        "text": "Плод",
+        "allergens": []
+      },
+      "afternoonSnack": {
+        "text": "Сандвич с масло и извара, Студен чай",
+        "allergens": ["gluten", "dairy"]
+      }
+    },
+    {
+      "dayKey": "thu",
+      "dayLabel": "Четвъртък",
+      "shortLabel": "Чт",
+      "date": "10.12",
+      "breakfast": {
+        "text": "Сандвич с масло и мед, Чай с лимон",
+        "snack10": "Сирене",
+        "allergens": ["gluten", "dairy", "honey"]
+      },
+      "lunchFirst": {
+        "text": "Доматена супа",
+        "allergens": ["gluten", "dairy", "egg"]
+      },
+      "lunchSecond": {
+        "text": "Свинско месо със зеле на фурна",
+        "allergens": ["gluten"]
+      },
+      "lunchThird": {
+        "text": "Плод",
+        "allergens": []
+      },
+      "afternoonSnack": {
+        "text": "Кифла, Айрян",
+        "allergens": ["gluten", "dairy", "egg"]
+      },
+      "nurseryOverride": {
+        "breakfast": {
+          "text": "Сандвич с масло и шарена сол, Чай с лимон",
+          "allergens": ["gluten", "dairy"]
+        }
+      }
+    },
+    {
+      "dayKey": "fri",
+      "dayLabel": "Петък",
+      "shortLabel": "Пт",
+      "date": "11.12",
+      "breakfast": {
+        "text": "Баничка, Чай с лимон",
+        "snack10": "Ябълка",
+        "allergens": ["gluten", "dairy", "egg"]
+      },
+      "lunchFirst": {
+        "text": "Супа от свинско месо",
+        "allergens": ["gluten", "dairy", "egg"]
+      },
+      "lunchSecond": {
+        "text": "Боб яхния, Кисела краставичка",
+        "allergens": ["gluten"]
+      },
+      "lunchThird": {
+        "text": "Плод",
+        "allergens": []
+      },
+      "afternoonSnack": {
+        "text": "Пудинг с ванилия",
+        "allergens": ["gluten", "dairy"]
+      }
+    }
+  ]
+}

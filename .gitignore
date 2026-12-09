@@ -5,3 +5,9 @@ node_modules/
 .output/
 .vercel/
 dist/
+out/
+coverage/
+tsconfig.tsbuildinfo
+next-env.d.ts
+public/admin/
+tina/__generated__/
