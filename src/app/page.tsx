@@ -368,14 +368,6 @@ export default function HomePage() {
                               {formatBgLongDate(event.date)}
                             </time>
                           </span>
-                          {event.featured ? (
-                            <Badge
-                              variant="outline"
-                              className="rounded-full border-[var(--brand)]/30 bg-[var(--brand-soft)] text-[11px] font-bold text-[var(--brand)]"
-                            >
-                              Акцент
-                            </Badge>
-                          ) : null}
                         </div>
 
                         <h3 className="text-lg leading-snug font-bold text-foreground transition-colors group-hover:text-[var(--brand)]">

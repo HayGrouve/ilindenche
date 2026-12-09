@@ -429,11 +429,6 @@ export default defineConfig({
             required: true,
           },
           {
-            type: "boolean",
-            name: "featured",
-            label: "Акцент на началната страница",
-          },
-          {
             type: "image",
             name: "coverImage",
             label: "Водеща снимка",
