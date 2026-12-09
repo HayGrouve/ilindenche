@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Илинденче: визуални посоки</title>
+<!--
+  Throwaway prototype for issue #9 "Design visual direction and key page layouts".
+  Plan: three structurally different visual directions for ilindenche.net, each with a
+  homepage and the /dokumenti library, switchable via cards, bottom pill, arrow keys and ?variant=a|b|c (&page=docs).
+  Self-contained: no external CSS/JS. Only the public collage photo from ilindenche.net is loaded as an <img>.
+  LOGO SLOT: every direction renders logoMark() below. Replace that one function with the final logo SVG/IMG.
+-->
+<style>
+/* ---------- Prototype chrome (outer controls). No background on html/body/wrapper. ---------- */
+.proto{
+  --pc-card:var(--card,#ffffff);
+  --pc-fg:var(--foreground,#18181b);
+  --pc-muted:var(--muted-foreground,#5b5b66);
+  --pc-sec:var(--secondary,#f1f1f3);
+  --pc-border:var(--border,#dcdce1);
+  --pc-primary:var(--primary,#18181b);
+  --pc-on-primary:var(--primary-foreground,#ffffff);
+  --pc-radius:var(--radius,10px);
+  font-family:var(--font-sans,system-ui,"Segoe UI",Ubuntu,"Noto Sans",sans-serif);
+  color:var(--pc-fg);
+  font-size:14px;line-height:1.45;
+}
+.proto *,.proto *::before,.proto *::after{box-sizing:border-box}
+.p-head{margin:0 0 12px}
+.p-head h1{font-size:17px;margin:0 0 4px;font-weight:650;letter-spacing:-.01em}
+.p-head p{margin:0;color:var(--pc-muted);font-size:13px}
+.p-head b{color:var(--pc-fg);font-weight:600}
+.p-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.p-card{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:10px 11px;
+  background:var(--pc-card);border:1px solid var(--pc-border);border-radius:var(--pc-radius);min-width:0}
+.p-card:hover{border-color:var(--pc-muted)}
+.p-card:focus-visible{outline:2px solid var(--pc-primary);outline-offset:2px}
+.p-card[aria-pressed="true"]{border-color:var(--pc-primary);box-shadow:inset 0 0 0 1px var(--pc-primary)}
+.p-card-top{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.p-card-name{font-weight:650;font-size:13.5px}
+.p-card-key{font-size:11px;color:var(--pc-muted);font-variant-numeric:tabular-nums}
+.p-card-desc{font-size:12px;color:var(--pc-muted);line-height:1.35}
+.p-sw{display:flex;gap:3px}
+.p-sw i{display:block;width:18px;height:12px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.p-tag{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:999px;background:var(--pc-primary);color:var(--pc-on-primary);white-space:nowrap}
+.p-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.p-seg{display:inline-flex;padding:3px;background:var(--pc-sec);border:1px solid var(--pc-border);border-radius:calc(var(--pc-radius) + 2px)}
+.p-seg button{all:unset;cursor:pointer;padding:5px 11px;border-radius:var(--pc-radius);font-size:12.5px;font-weight:550;color:var(--pc-muted);white-space:nowrap}
+.p-seg button[aria-pressed="true"]{background:var(--pc-card);color:var(--pc-fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.p-seg button:focus-visible{outline:2px solid var(--pc-primary)}
+.p-switch{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;user-select:none}
+.p-switch input{position:absolute;opacity:0;pointer-events:none}
+.p-switch .tr{width:32px;height:18px;border-radius:999px;background:var(--pc-border);position:relative;transition:background .15s}
+.p-switch .tr::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.p-switch input:checked + .tr{background:var(--pc-primary)}
+.p-switch input:checked + .tr::after{transform:translateX(14px)}
+.p-switch input:focus-visible + .tr{outline:2px solid var(--pc-primary);outline-offset:2px}
+.p-frame{border:1px solid var(--pc-border);border-radius:var(--pc-radius);overflow:hidden;background:var(--pc-card)}
+.p-url{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--pc-border);background:var(--pc-sec);font-size:12px;color:var(--pc-muted)}
+.p-url .dots{display:flex;gap:4px}.p-url .dots i{width:8px;height:8px;border-radius:50%;background:var(--pc-border)}
+.p-url .addr{flex:1;min-width:0;background:var(--pc-card);border:1px solid var(--pc-border);border-radius:999px;padding:2px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.p-pillrow{display:flex;justify-content:center;margin:12px 0 16px}
+.p-pill{display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:var(--pc-primary);color:var(--pc-on-primary);box-shadow:0 4px 14px rgba(0,0,0,.14)}
+.p-pill button{all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;display:grid;place-items:center}
+.p-pill button:hover{background:rgba(255,255,255,.14)}
+.p-pill button:focus-visible{outline:2px solid var(--pc-on-primary)}
+.p-pill svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.p-pill .lbl{padding:0 8px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.p-spec{background:var(--pc-card);border:1px solid var(--pc-border);border-radius:var(--pc-radius);padding:14px}
+.p-spec h2{font-size:14px;margin:0 0 2px;font-weight:650}
+.p-spec .why{margin:0 0 12px;color:var(--pc-muted);font-size:12.5px;max-width:70ch}
+.p-spec-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}
+.p-spec h3{font-size:11.5px;font-weight:600;color:var(--pc-muted);margin:0 0 6px}
+.p-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.p-tbl td{padding:4px 6px 4px 0;vertical-align:middle;border-bottom:1px solid var(--pc-sec)}
+.p-tbl tr:last-child td{border-bottom:0}
+.p-tbl .sw{width:22px}.p-tbl .sw i{display:block;width:18px;height:18px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+.p-tbl code{white-space:nowrap}
+.p-tbl code,.p-mono{font-family:ui-monospace,"Ubuntu Mono","DejaVu Sans Mono",monospace;font-size:11.5px}
+.p-tbl .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.p-aa{display:inline-block;font-size:10.5px;font-weight:700;padding:0 5px;border-radius:4px;background:#e6f4ea;color:#14532d}
+.p-aa.fail{background:#fde8e8;color:#8a1c1c}
+.p-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 8px 4px 4px;border:1px solid var(--pc-border);border-radius:6px;font-size:12px}
+.p-spec-sub{display:grid;gap:12px}
+.p-type{padding:8px 10px;border:1px solid var(--pc-border);border-radius:6px}
+.p-type .smp{font-size:20px;line-height:1.2;margin:0 0 2px}
+.p-rad{display:flex;flex-wrap:wrap;gap:8px}
+.p-rad div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--pc-muted)}
+.p-rad span{display:block;width:42px;height:28px;border:2px solid var(--pc-fg)}
+.p-note{margin:12px 0 0;font-size:12px;color:var(--pc-muted)}
+@media (max-width:640px){
+  .p-cards{grid-template-columns:1fr}
+  .p-card-desc{display:none}
+  .p-spec-grid{grid-template-columns:1fr}
+}
+
+/* ---------- Website viewport: shared mechanics ---------- */
+.site .a-link,.site .b-link,.site .c-link{white-space:nowrap}
+.site{container-type:inline-size;container-name:site;background:var(--s-bg);color:var(--s-ink);font-family:var(--s-font);
+  font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.site *,.site *::before,.site *::after{box-sizing:border-box}
+.site h1,.site h2,.site h3,.site p,.site ul,.site ol,.site figure{margin:0}
+.site ul{list-style:none;padding:0}
+.site a{color:inherit;text-decoration:none}
+.site button{font:inherit;color:inherit}
+.site img{display:block;max-width:none}
+.site :focus-visible{outline:3px solid var(--s-focus);outline-offset:2px}
+.site .wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+.site .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.site .ico{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.site .ph{position:relative;overflow:hidden;background:var(--s-photo-bg)}
+.site .ph img{position:absolute;top:0;left:0;height:auto}
+.site .menubtn{display:none}
+.site .navlist{display:flex;align-items:center;flex-wrap:nowrap}
+.site .navlist a{white-space:nowrap;display:block}
+.site .tnum{font-variant-numeric:tabular-nums}
+@container site (max-width:690px){
+  .site .wrap{padding:0 16px}
+  .site .menubtn{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  .site nav .navlist{display:none}
+  .site nav.open .navlist{display:flex;flex-direction:column;align-items:stretch}
+}
+@media (prefers-reduced-motion:reduce){.site *{transition:none!important}}
+
+/* =======================================================================
+   A. „Табло“ - civic clarity. Cobalt + white, sharp 4px, grotesk, two-tier header.
+   ======================================================================= */
+.v-a{--s-bg:#FFFFFF;--s-ink:#13203A;--s-muted:#4B5870;--s-surface:#EEF2F8;--s-line:#C9D2E0;--s-primary:#1747A6;--s-on-primary:#FFFFFF;
+  --s-alert:#A0141E;--s-focus:#1747A6;--s-photo-bg:#C9D2E0;--s-r:4px;
+  --s-font:"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",Arial,sans-serif;font-size:15px}
+.v-a .a-banner{background:var(--s-alert);color:#fff}
+.v-a .a-banner .wrap{display:flex;align-items:center;gap:10px;padding-top:9px;padding-bottom:9px;font-size:14px}
+.v-a .a-banner p{flex:1;min-width:0}
+.v-a .a-banner b{font-weight:700}
+.v-a .x{all:unset;cursor:pointer;display:grid;place-items:center;width:32px;height:32px;border-radius:var(--s-r)}
+.v-a .x:hover{background:rgba(255,255,255,.15)}
+.v-a .x:focus-visible{outline:3px solid #fff}
+.v-a .a-util{background:var(--s-surface);font-size:12.5px;color:var(--s-muted)}
+.v-a .a-util .wrap{display:flex;justify-content:space-between;gap:12px;padding-top:5px;padding-bottom:5px}
+.v-a .a-head-in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;padding-bottom:14px}
+.v-a .a-brand{display:flex;align-items:center;gap:12px}
+.v-a .a-brand strong{display:block;font-size:19px;line-height:1.2;letter-spacing:-.01em}
+.v-a .a-brand small{display:block;font-size:13px;color:var(--s-muted)}
+.v-a .menubtn{border:1px solid var(--s-line);background:#fff;border-radius:var(--s-r);padding:7px 12px;font-weight:600;font-size:14px}
+.v-a .a-nav{background:var(--s-primary);color:var(--s-on-primary)}
+.v-a .a-nav .navlist{justify-content:space-between}
+.v-a .a-nav a{padding:12px 4px 10px;font-size:15px;font-weight:600;border-bottom:3px solid transparent}
+.v-a .a-nav a:hover{border-bottom-color:rgba(255,255,255,.55)}
+.v-a .a-nav a[aria-current="page"]{border-bottom-color:#fff}
+.v-a .a-nav a:focus-visible{outline-color:#fff;outline-offset:-3px}
+.v-a .a-hero{padding:28px 0 32px;border-bottom:1px solid var(--s-line)}
+.v-a .a-hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.v-a .a-hero h1{font-size:30px;line-height:1.15;letter-spacing:-.02em;font-weight:700;margin-bottom:10px}
+.v-a .a-hero p{color:var(--s-muted);font-size:16px;max-width:42ch;margin-bottom:18px}
+.v-a .a-hero .ph{border-radius:var(--s-r)}
+.v-a .a-hero figcaption{font-size:13px;color:var(--s-muted);margin-top:6px}
+.v-a .a-quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.v-a .a-tile{display:flex;flex-direction:column;gap:6px;padding:14px;min-height:150px;border:1px solid var(--s-line);border-top:4px solid var(--s-primary);
+  border-radius:var(--s-r);background:#fff;transition:background .15s}
+.v-a .a-tile:hover{background:var(--s-surface)}
+.v-a .a-tile .ico{width:26px;height:26px;color:var(--s-primary)}
+.v-a .a-tile strong{font-size:16px;line-height:1.25}
+.v-a .a-tile span{font-size:13.5px;color:var(--s-muted);line-height:1.4}
+.v-a .a-tile em{margin-top:auto;font-style:normal;font-size:13.5px;font-weight:600;color:var(--s-primary);display:flex;align-items:center;gap:4px}
+.v-a .a-tile.is-main{background:var(--s-primary);color:#fff;border-color:var(--s-primary)}
+.v-a .a-tile.is-main .ico,.v-a .a-tile.is-main span,.v-a .a-tile.is-main em{color:#fff}
+.v-a .a-tile.is-main:hover{background:#123C8E}
+.v-a .a-sec{padding:28px 0}
+.v-a .a-sec + .a-sec{border-top:1px solid var(--s-line)}
+.v-a .a-h2row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.v-a h2{font-size:21px;line-height:1.25;letter-spacing:-.01em}
+.v-a .a-link{color:var(--s-primary);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:4px;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.v-a .a-bld{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--s-line);border-radius:var(--s-r)}
+.v-a .a-bld > div{padding:16px}
+.v-a .a-bld > div + div{border-left:1px solid var(--s-line)}
+.v-a .a-bld h3{font-size:16px;margin-bottom:4px}
+.v-a .a-bld p{color:var(--s-muted);font-size:14px;display:flex;gap:8px;align-items:flex-start;margin-bottom:6px}
+.v-a .a-bld .ico{width:18px;height:18px;margin-top:2px;color:var(--s-primary)}
+.v-a .a-ev{display:grid;gap:0}
+.v-a .a-ev li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;padding:14px 0}
+.v-a .a-ev li + li{border-top:1px solid var(--s-line)}
+.v-a .a-date{border:1px solid var(--s-line);border-radius:var(--s-r);text-align:center;padding:6px 0;line-height:1.1}
+.v-a .a-date b{display:block;font-size:22px}
+.v-a .a-date small{font-size:12px;color:var(--s-muted)}
+.v-a .a-ev h3{font-size:16.5px;line-height:1.3;margin-bottom:4px}
+.v-a .a-ev h3 a:hover{text-decoration:underline}
+.v-a .a-ev p{font-size:14px;color:var(--s-muted)}
+.v-a .a-transp{background:var(--s-surface)}
+.v-a .a-transp .wrap{padding-top:20px;padding-bottom:22px;display:grid;gap:10px}
+.v-a .a-transp h2{font-size:17px}
+.v-a .a-transp ul{display:flex;flex-wrap:wrap;gap:8px}
+.v-a .a-transp a{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;background:#fff;border:1px solid var(--s-line);border-radius:var(--s-r);font-size:14px;font-weight:600;color:var(--s-primary)}
+.v-a .a-transp a:hover{border-color:var(--s-primary)}
+.v-a .a-transp .ico{width:16px;height:16px}
+.v-a .a-foot{border-top:4px solid var(--s-primary);background:var(--s-surface);padding:26px 0 18px;font-size:14px}
+.v-a .a-foot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.v-a .a-foot h2{font-size:14px;font-weight:700;margin-bottom:8px}
+.v-a .a-foot li{margin-bottom:6px;line-height:1.35}
+.v-a .a-foot a{color:var(--s-ink);text-decoration:underline;text-decoration-color:var(--s-line);text-underline-offset:3px}
+.v-a .a-foot a:hover{text-decoration-color:var(--s-ink)}
+.v-a .a-foot-base{margin-top:18px;padding-top:12px;border-top:1px solid var(--s-line);font-size:13px;color:var(--s-muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+/* A docs */
+.v-a .a-crumb{font-size:13px;color:var(--s-muted);padding-top:14px}
+.v-a .a-crumb a{color:var(--s-primary);text-decoration:underline;text-underline-offset:2px}
+.v-a .a-docs{padding-top:8px;padding-bottom:32px}
+.v-a .a-docs h1{font-size:28px;letter-spacing:-.02em;line-height:1.2;margin-bottom:4px}
+.v-a .a-lead{color:var(--s-muted);margin-bottom:18px}
+.v-a .a-docs-grid{display:grid;grid-template-columns:180px minmax(0,1fr);gap:24px;align-items:start}
+.v-a .a-side h2{font-size:13px;font-weight:700;margin-bottom:6px}
+.v-a .a-side ul{border:1px solid var(--s-line);border-radius:var(--s-r)}
+.v-a .a-side li + li{border-top:1px solid var(--s-line)}
+.v-a .a-side button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;justify-content:space-between;gap:8px;padding:8px 10px;font-size:13.5px;line-height:1.3}
+.v-a .a-side button:hover{background:var(--s-surface)}
+.v-a .a-side button:focus-visible{outline:3px solid var(--s-focus);outline-offset:-3px}
+.v-a .a-side button[aria-pressed="true"]{background:var(--s-primary);color:#fff;font-weight:600}
+.v-a .a-side button span:last-child{font-variant-numeric:tabular-nums}
+.v-a label.a-lbl{display:block;font-size:13.5px;font-weight:600;margin-bottom:6px}
+.v-a .a-search{display:flex;align-items:center;gap:8px;border:1px solid #6B7790;border-radius:var(--s-r);padding:0 10px;background:#fff}
+.v-a .a-search:focus-within{outline:3px solid var(--s-focus);outline-offset:1px}
+.v-a .a-search input{all:unset;flex:1;min-width:0;padding:10px 0;font-size:15px;color:var(--s-ink)}
+.v-a .a-search input::placeholder{color:var(--s-muted)}
+.v-a .a-search .ico{color:var(--s-muted)}
+.v-a .a-count{font-size:13px;color:var(--s-muted);margin:10px 0 4px}
+.v-a .a-rows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--s-line)}
+.v-a .a-rows strong{display:block;font-size:15px;line-height:1.35;font-weight:600}
+.v-a .a-rows small{display:block;font-size:13px;color:var(--s-muted);margin-top:2px}
+.v-a .a-fmt{margin-left:8px;font-size:11.5px;font-weight:700;color:var(--s-ink);background:var(--s-surface);border:1px solid var(--s-line);border-radius:var(--s-r);padding:2px 6px;white-space:nowrap}
+.v-a .a-dl{display:inline-flex;align-items:center;gap:6px;background:var(--s-primary);color:#fff;border-radius:var(--s-r);padding:7px 11px;font-size:13.5px;font-weight:600;white-space:nowrap}
+.v-a .a-dl:hover{background:#123C8E}
+.v-a .a-dl .ico{width:16px;height:16px}
+.v-a .a-empty{padding:28px 16px;text-align:center;border:1px dashed var(--s-line);border-radius:var(--s-r);margin-top:10px;color:var(--s-muted)}
+.v-a .a-empty button{margin-top:10px;border:1px solid var(--s-primary);background:#fff;color:var(--s-primary);border-radius:var(--s-r);padding:7px 12px;font-weight:600;cursor:pointer}
+@container site (max-width:690px){
+  .v-a .a-util .wrap span:last-child{display:none}
+  .v-a .a-brand strong{font-size:17px}
+  .v-a .a-nav .navlist{padding:4px 0 8px}
+  .v-a .a-nav a{padding:10px 2px;border-bottom:1px solid rgba(255,255,255,.2)}
+  .v-a .a-nav a[aria-current="page"]{border-bottom-color:rgba(255,255,255,.2);text-decoration:underline;text-underline-offset:4px}
+  .v-a .a-nav:not(.open){display:none}
+  .v-a .a-hero-grid,.v-a .a-docs-grid{grid-template-columns:1fr}
+  .v-a .a-hero h1{font-size:25px}
+  .v-a .a-tile{min-height:0}
+  .v-a .a-bld{grid-template-columns:1fr}
+  .v-a .a-bld > div + div{border-left:0;border-top:1px solid var(--s-line)}
+  .v-a .a-foot-grid{grid-template-columns:1fr 1fr}
+  .v-a .a-side ul{display:flex;flex-wrap:wrap;gap:6px;border:0}
+  .v-a .a-side li + li{border-top:0}
+  .v-a .a-rows li{grid-template-columns:1fr;gap:8px}
+  .v-a .a-dl{justify-self:start}
+  .v-a .a-side button{border:1px solid var(--s-line);border-radius:var(--s-r);width:auto;padding:6px 9px;font-size:13px}
+}
+
+/* =======================================================================
+   B. „Двор“ - photo-led and warm. Linden green + marigold, soft 20px cards, pill buttons, humanist sans.
+   ======================================================================= */
+.v-b{--s-bg:#F2F7F3;--s-ink:#132E20;--s-muted:#44604F;--s-surface:#FFFFFF;--s-line:#D3E3D8;--s-primary:#1A6340;--s-on-primary:#FFFFFF;
+  --s-sun:#F3B53F;--s-deep:#0F3D27;--s-focus:#1A6340;--s-photo-bg:#BFD6C6;--s-r:20px;--s-r-sm:12px;
+  --s-font:Ubuntu,"Trebuchet MS","Noto Sans","DejaVu Sans",sans-serif;font-size:15.5px}
+.v-b .b-banner{padding-top:12px}
+.v-b .b-banner .in{display:flex;align-items:center;gap:12px;background:var(--s-sun);color:var(--s-ink);border-radius:var(--s-r-sm);padding:10px 10px 10px 14px;font-size:14.5px}
+.v-b .b-banner p{flex:1;min-width:0}
+.v-b .b-banner .ico{color:var(--s-ink)}
+.v-b .x{all:unset;cursor:pointer;display:grid;place-items:center;width:32px;height:32px;border-radius:999px}
+.v-b .x:hover{background:rgba(19,46,32,.1)}
+.v-b .x:focus-visible{outline:3px solid var(--s-ink)}
+.v-b .b-head-in{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:14px;padding-bottom:14px}
+.v-b .b-brand{display:flex;align-items:center;gap:9px;flex:none}
+.v-b .b-word small{display:block;font-size:11.5px;color:var(--s-muted);line-height:1.1}
+.v-b .b-word strong{display:block;font-size:19px;line-height:1.1;font-weight:700;color:var(--s-primary)}
+.v-b .b-head nav .navlist{gap:2px}
+.v-b .b-head nav a{padding:7px 9px;border-radius:999px;font-size:14.5px;font-weight:500}
+.v-b .b-head nav a:hover{background:#E1EEE5}
+.v-b .b-head nav a[aria-current="page"]{background:var(--s-primary);color:#fff}
+.v-b .menubtn{border:0;background:var(--s-primary);color:#fff;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px}
+.v-b .b-hero{padding:4px 0 8px}
+.v-b .b-hero .ph{border-radius:var(--s-r)}
+.v-b .b-hero-card{position:relative;margin:-88px 0 0 24px;max-width:430px;background:#fff;border-radius:var(--s-r);padding:22px 24px 24px;
+  box-shadow:0 18px 40px -18px rgba(15,61,39,.35)}
+.v-b .b-hero h1{font-size:28px;line-height:1.15;letter-spacing:-.015em;margin-bottom:10px;font-weight:700}
+.v-b .b-hero p{color:var(--s-muted);font-size:15.5px;margin-bottom:16px}
+.v-b .b-btn{display:inline-flex;align-items:center;gap:8px;background:var(--s-primary);color:#fff;border-radius:999px;padding:10px 18px;font-weight:600;font-size:15px;transition:transform .12s}
+.v-b .b-btn:hover{background:#155234}
+.v-b .b-btn:active{transform:translateY(1px)}
+.v-b .b-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:28px}
+.v-b .b-q{display:flex;flex-direction:column;gap:10px;padding:16px;background:#fff;border-radius:var(--s-r);min-height:142px;border:1px solid var(--s-line);transition:transform .15s,border-color .15s}
+.v-b .b-q:hover{border-color:var(--s-primary);transform:translateY(-2px)}
+.v-b .b-q i{display:grid;place-items:center;width:40px;height:40px;border-radius:999px;background:#E1EEE5;color:var(--s-primary)}
+.v-b .b-q strong{font-size:15.5px;line-height:1.25}
+.v-b .b-q span{font-size:13.5px;color:var(--s-muted);line-height:1.35;margin-top:auto}
+.v-b .b-q.is-sun{background:var(--s-sun);border-color:var(--s-sun)}
+.v-b .b-q.is-sun i{background:rgba(255,255,255,.55);color:var(--s-ink)}
+.v-b .b-q.is-sun span{color:var(--s-ink)}
+.v-b .b-sec{padding:36px 0 0}
+.v-b h2{font-size:23px;line-height:1.2;letter-spacing:-.01em;font-weight:700}
+.v-b .b-h2row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.v-b .b-link{color:var(--s-primary);font-weight:600;font-size:14.5px;display:inline-flex;align-items:center;gap:4px}
+.v-b .b-link:hover{text-decoration:underline}
+.v-b .b-bento{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px}
+.v-b .b-ev{background:#fff;border-radius:var(--s-r);overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--s-line)}
+.v-b .b-ev .cover{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--s-muted);font-size:13px;background:
+  repeating-linear-gradient(135deg,#E1EEE5 0 14px,#EAF3EC 14px 28px);aspect-ratio:16/9}
+.v-b .b-ev.is-small .cover{background:repeating-linear-gradient(135deg,#FBE7BD 0 14px,#FDF0D3 14px 28px);color:#5A4413}
+.v-b .b-ev .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.v-b .b-ev time{font-size:13px;color:var(--s-muted);font-weight:500}
+.v-b .b-ev h3{font-size:18px;line-height:1.3}
+.v-b .b-ev.is-small h3{font-size:16px}
+.v-b .b-ev p{font-size:14px;color:var(--s-muted)}
+.v-b .b-ev a.more{margin-top:auto;padding-top:6px}
+.v-b .b-blds{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.v-b .b-bld{background:#fff;border-radius:var(--s-r);overflow:hidden;border:1px solid var(--s-line)}
+.v-b .b-bld .body{padding:14px 18px 18px}
+.v-b .b-bld h3{font-size:18px;color:var(--s-primary);margin-bottom:4px}
+.v-b .b-bld p{font-size:14.5px;display:flex;gap:8px;align-items:flex-start;margin-top:6px}
+.v-b .b-bld p .ico{width:18px;height:18px;margin-top:2px;color:var(--s-primary)}
+.v-b .b-foot{margin-top:44px;background:var(--s-deep);color:#fff;padding:30px 0 20px;font-size:14px;border-radius:28px 28px 0 0}
+.v-b .b-foot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.v-b .b-foot h2{font-size:14.5px;margin-bottom:10px;color:var(--s-sun)}
+.v-b .b-foot li{margin-bottom:7px;line-height:1.35}
+.v-b .b-foot a{color:#fff}
+.v-b .b-foot a:hover{text-decoration:underline}
+.v-b .b-foot :focus-visible{outline-color:var(--s-sun)}
+.v-b .b-foot-base{margin-top:20px;padding-top:14px;border-top:1px solid rgba(255,255,255,.22);font-size:13px;color:#C4DCCD;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+/* B docs */
+.v-b .b-dhero{margin-top:6px;background:var(--s-primary);color:#fff;border-radius:var(--s-r);padding:24px}
+.v-b .b-dhero h1{font-size:28px;line-height:1.15;margin-bottom:6px}
+.v-b .b-dhero p{color:#E3F0E8;margin-bottom:16px;max-width:52ch}
+.v-b .b-dhero label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.v-b .b-search{display:flex;align-items:center;gap:10px;background:#fff;color:var(--s-ink);border-radius:999px;padding:0 8px 0 16px}
+.v-b .b-search:focus-within{outline:3px solid var(--s-sun);outline-offset:2px}
+.v-b .b-search input{all:unset;flex:1;min-width:0;padding:12px 0;font-size:16px}
+.v-b .b-search input::placeholder{color:var(--s-muted)}
+.v-b .b-search .ico{color:var(--s-muted)}
+.v-b .b-chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+.v-b .b-chips button{cursor:pointer;border:1px solid var(--s-line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:500}
+.v-b .b-chips button:hover{border-color:var(--s-primary)}
+.v-b .b-chips button[aria-pressed="true"]{background:var(--s-ink);border-color:var(--s-ink);color:#fff}
+.v-b .b-chips button span{opacity:.8;margin-left:4px;font-variant-numeric:tabular-nums}
+.v-b .b-count{font-size:13.5px;color:var(--s-muted);margin:6px 0 12px}
+.v-b .b-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:4px}
+.v-b .b-doc{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;background:#fff;border:1px solid var(--s-line);border-radius:var(--s-r);padding:16px}
+.v-b .b-doc i{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--s-r-sm);background:#E1EEE5;color:var(--s-primary);font-style:normal}
+.v-b .b-doc strong{display:block;font-size:15px;line-height:1.35;margin-bottom:6px}
+.v-b .b-doc .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--s-muted)}
+.v-b .b-doc .cat{background:var(--s-bg);border-radius:999px;padding:2px 8px;color:var(--s-ink)}
+.v-b .b-doc .dl{margin-top:10px;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--s-primary);color:var(--s-primary);border-radius:999px;padding:5px 12px;font-size:13.5px;font-weight:600}
+.v-b .b-doc .dl:hover{background:var(--s-primary);color:#fff}
+.v-b .b-doc .dl .ico{width:16px;height:16px}
+.v-b .b-empty{grid-column:1/-1;text-align:center;background:#fff;border-radius:var(--s-r);padding:30px 16px;color:var(--s-muted)}
+.v-b .b-empty button{margin-top:10px;cursor:pointer;border:0;background:var(--s-primary);color:#fff;border-radius:999px;padding:8px 16px;font-weight:600}
+@container site (max-width:780px){
+  .v-b .wrap{padding:0 18px}
+  .v-b .b-head-in{gap:6px}
+  .v-b .b-brand{gap:7px}
+  .v-b .b-brand .logo-slot,.v-b .b-brand .logo-slot svg{width:36px!important;height:36px!important}
+  .v-b .b-word strong{font-size:17.5px}
+  .v-b .b-head nav .navlist{gap:0}
+  .v-b .b-head nav a{padding:6px 7px;font-size:14px}
+}
+@container site (max-width:690px){
+  .v-b .b-head-in{flex-wrap:wrap}
+  .v-b .b-head nav{order:3;width:100%}
+  .v-b .b-head nav.open .navlist{background:#fff;border-radius:var(--s-r-sm);padding:6px;gap:2px}
+  .v-b .b-head nav a{padding:10px 12px}
+  .v-b .b-hero-card{margin:-40px 10px 0;padding:18px}
+  .v-b .b-hero h1{font-size:23px}
+  .v-b .b-quick{grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+  .v-b .b-q{min-height:0;padding:14px}
+  .v-b .b-bento,.v-b .b-blds,.v-b .b-cards{grid-template-columns:1fr}
+  .v-b .b-foot-grid{grid-template-columns:1fr 1fr}
+  .v-b .b-dhero{padding:18px}
+  .v-b .b-dhero h1{font-size:24px}
+}
+
+/* =======================================================================
+   C. „Летопис“ - chronicle / register. Ink on white, raspberry pop, 0 radius, serif display, masthead.
+   ======================================================================= */
+.v-c{--s-bg:#FFFFFF;--s-ink:#16171B;--s-muted:#4D5059;--s-surface:#F1F2F4;--s-line:#D4D6DB;--s-primary:#AD1150;--s-on-primary:#FFFFFF;
+  --s-focus:#AD1150;--s-photo-bg:#D4D6DB;--s-r:0px;
+  --s-font:"Ubuntu Sans","Segoe UI","Noto Sans","Helvetica Neue",Arial,sans-serif;
+  --s-serif:Georgia,"Noto Serif","DejaVu Serif","Times New Roman",serif;font-size:15px}
+.v-c .serif,.v-c h1,.v-c h2,.v-c h3{font-family:var(--s-serif);font-weight:700}
+.v-c .c-banner{background:var(--s-ink);color:#fff}
+.v-c .c-banner .wrap{display:flex;align-items:center;gap:12px;padding-top:8px;padding-bottom:8px;font-size:14px}
+.v-c .c-banner p{flex:1;min-width:0}
+.v-c .c-banner b{color:#fff;background:var(--s-primary);padding:1px 7px;margin-right:8px;font-size:12.5px;font-weight:700}
+.v-c .x{all:unset;cursor:pointer;display:grid;place-items:center;width:32px;height:32px}
+.v-c .x:hover{background:rgba(255,255,255,.15)}
+.v-c .x:focus-visible{outline:3px solid #fff}
+.v-c .c-mast{display:flex;align-items:center;justify-content:center;gap:14px;padding:20px 0 14px;position:relative}
+.v-c .c-brand{display:flex;align-items:center;gap:14px}
+.v-c .c-brand strong{display:block;font-family:var(--s-serif);font-size:38px;line-height:1;letter-spacing:-.01em}
+.v-c .c-brand small{display:block;font-size:13px;color:var(--s-muted);margin-top:4px}
+.v-c .menubtn{position:absolute;right:0;top:50%;transform:translateY(-50%);border:1.5px solid var(--s-ink);background:#fff;padding:6px 12px;font-weight:600;font-size:14px}
+.v-c .c-nav{border-top:3px solid var(--s-ink);border-bottom:1px solid var(--s-ink)}
+.v-c .c-nav .navlist{justify-content:center;gap:0}
+.v-c .c-nav li + li{border-left:1px solid var(--s-line)}
+.v-c .c-nav a{padding:9px 16px;font-size:14.5px;font-weight:600}
+.v-c .c-nav a:hover{color:var(--s-primary)}
+.v-c .c-nav a[aria-current="page"]{color:var(--s-primary);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.v-c .c-front{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:0;padding:22px 0 26px;border-bottom:1px solid var(--s-ink)}
+.v-c .c-lead{padding-right:22px;border-right:1px solid var(--s-line)}
+.v-c .c-lead h1{font-size:31px;line-height:1.12;letter-spacing:-.015em;margin:14px 0 8px}
+.v-c .c-lead p{font-size:16px;color:var(--s-muted);max-width:46ch}
+.v-c .c-lead figcaption{font-size:12.5px;color:var(--s-muted);margin-top:6px}
+.v-c .c-side{padding-left:22px}
+.v-c .c-side h2{font-size:19px;padding-bottom:8px;border-bottom:3px solid var(--s-primary);margin-bottom:2px}
+.v-c .c-side li a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--s-line)}
+.v-c .c-side li a strong{font-size:15.5px;line-height:1.25}
+.v-c .c-side li a span{grid-column:1;font-size:13px;color:var(--s-muted);line-height:1.35}
+.v-c .c-side li a .ico{grid-column:2;grid-row:1/3;color:var(--s-primary)}
+.v-c .c-side li a:hover strong{color:var(--s-primary);text-decoration:underline;text-underline-offset:3px}
+.v-c .c-sec{padding:24px 0 26px;border-bottom:1px solid var(--s-ink)}
+.v-c .c-h2row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.v-c h2{font-size:23px;line-height:1.2}
+.v-c .c-link{font-size:14px;font-weight:600;color:var(--s-primary);text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:4px}
+.v-c .c-ev{display:grid;grid-template-columns:1fr 1fr}
+.v-c .c-ev article{padding-right:22px}
+.v-c .c-ev article + article{padding:0 0 0 22px;border-left:1px solid var(--s-line)}
+.v-c .c-ev time{display:block;font-size:13px;font-weight:600;color:var(--s-primary);margin-bottom:6px;font-variant-numeric:tabular-nums}
+.v-c .c-ev h3{font-size:19px;line-height:1.25;margin-bottom:8px}
+.v-c .c-ev h3 a:hover{text-decoration:underline}
+.v-c .c-ev p{font-size:14.5px;color:var(--s-muted)}
+.v-c .c-addr{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.v-c .c-addr div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px}
+.v-c .c-addr .n{grid-row:1/4;font-family:var(--s-serif);font-size:58px;line-height:.9;color:var(--s-primary);font-weight:700}
+.v-c .c-addr h3{font-size:17px}
+.v-c .c-addr p{font-size:14.5px;color:var(--s-muted)}
+.v-c .c-foot{padding:26px 0 18px;font-size:14px;border-top:3px solid var(--s-ink);margin-top:28px}
+.v-c .c-foot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.v-c .c-foot-grid > div{padding:0 14px}
+.v-c .c-foot-grid > div:first-child{padding-left:0}
+.v-c .c-foot-grid > div + div{border-left:1px solid var(--s-line)}
+.v-c .c-foot h2{font-size:16px;margin-bottom:10px}
+.v-c .c-foot li{margin-bottom:7px;line-height:1.35}
+.v-c .c-foot a:hover{color:var(--s-primary);text-decoration:underline}
+.v-c .c-foot-base{margin-top:20px;padding-top:12px;border-top:1px solid var(--s-ink);font-size:13px;color:var(--s-muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@container site (max-width:780px){.v-c .c-nav a{padding:9px 12px}}
+/* C docs */
+.v-c .c-dtop{padding:22px 0 0}
+.v-c .c-dtop h1{font-size:40px;line-height:1;letter-spacing:-.02em;margin-bottom:8px}
+.v-c .c-dtop p{color:var(--s-muted);max-width:56ch}
+.v-c .c-tools{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px;align-items:end;margin-top:18px;padding-bottom:14px;border-bottom:3px solid var(--s-ink)}
+.v-c .c-tabs{display:flex;flex-wrap:wrap;gap:2px 14px}
+.v-c .c-tabs button{all:unset;cursor:pointer;font-size:14px;font-weight:600;padding:4px 0;border-bottom:2px solid transparent;color:var(--s-muted)}
+.v-c .c-tabs button:hover{color:var(--s-ink)}
+.v-c .c-tabs button:focus-visible{outline:3px solid var(--s-focus)}
+.v-c .c-tabs button[aria-pressed="true"]{color:var(--s-primary);border-bottom-color:var(--s-primary)}
+.v-c .c-tabs button span{font-variant-numeric:tabular-nums;font-weight:400}
+.v-c .c-tools label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+.v-c .c-search{display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--s-ink)}
+.v-c .c-search:focus-within{outline:3px solid var(--s-focus);outline-offset:3px}
+.v-c .c-search input{all:unset;flex:1;min-width:0;padding:7px 0;font-size:15px}
+.v-c .c-search input::placeholder{color:var(--s-muted)}
+.v-c .c-count{font-size:13px;color:var(--s-muted);padding:10px 0 0}
+.v-c .c-group{padding-top:16px}
+.v-c .c-group h2{font-size:19px;padding-bottom:6px;border-bottom:1px solid var(--s-ink)}
+.v-c .c-reg li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:14px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--s-line)}
+.v-c .c-reg time{font-size:13.5px;color:var(--s-muted);font-variant-numeric:tabular-nums}
+.v-c .c-reg strong{font-weight:500;font-size:15px;line-height:1.4}
+.v-c .c-reg a.dl{font-size:13.5px;font-weight:600;color:var(--s-primary);text-decoration:underline;text-underline-offset:3px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.v-c .c-reg a.dl .ico{width:15px;height:15px}
+.v-c .c-empty{padding:30px 0;color:var(--s-muted)}
+.v-c .c-empty button{margin-left:6px;all:unset;cursor:pointer;color:var(--s-primary);font-weight:600;text-decoration:underline}
+@container site (max-width:690px){
+  .v-c .c-mast{justify-content:flex-start;padding:14px 0 12px}
+  .v-c .c-brand{gap:10px}
+  .v-c .c-brand strong{font-size:27px}
+  .v-c .c-brand small{font-size:12px}
+  .v-c .c-nav{border-bottom:0}
+  .v-c .c-nav li + li{border-left:0;border-top:1px solid var(--s-line)}
+  .v-c .c-nav a{padding:10px 0}
+  .v-c .c-nav:not(.open){border-top-width:1px}
+  .v-c .c-front{grid-template-columns:1fr}
+  .v-c .c-lead{padding:0 0 18px;border-right:0;border-bottom:1px solid var(--s-line)}
+  .v-c .c-lead h1{font-size:25px}
+  .v-c .c-side{padding:16px 0 0}
+  .v-c .c-ev,.v-c .c-addr{grid-template-columns:1fr}
+  .v-c .c-ev article{padding:0}
+  .v-c .c-ev article + article{padding:16px 0 0;margin-top:16px;border-left:0;border-top:1px solid var(--s-line)}
+  .v-c .c-foot-grid{grid-template-columns:1fr 1fr;gap:18px 0}
+  .v-c .c-foot-grid > div:nth-child(3){padding-left:0;border-left:0}
+  .v-c .c-dtop h1{font-size:31px}
+  .v-c .c-tools{grid-template-columns:1fr}
+  .v-c .c-reg li{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
+  .v-c .c-reg time{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<div class="proto" id="proto">
+  <header class="p-head">
+    <h1>ДГ № 52 „Илинденче“: три визуални посоки</h1>
+    <p><b>Design read:</b> публичен сайт на общинска детска градина за родители, бъдещи семейства и общински проверяващи; доверие преди декорация, топъл официален тон „Вие“, светла тема, WCAG 2.1 AA.</p>
+  </header>
+
+  <div class="p-cards" id="cards" role="group" aria-label="Визуални посоки"></div>
+
+  <div class="p-bar">
+    <div class="p-seg" role="group" aria-label="Страница">
+      <button type="button" data-page="home">Начална страница</button>
+      <button type="button" data-page="docs">Вътрешна: Документи</button>
+    </div>
+    <label class="p-switch"><input type="checkbox" id="bannerToggle" checked><span class="tr" aria-hidden="true"></span>Извънредно съобщение</label>
+  </div>
+
+  <div class="p-frame">
+    <div class="p-url" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span class="addr" id="addr">ilindenche.net/</span></div>
+    <div class="site" id="site"></div>
+  </div>
+
+  <div class="p-pillrow">
+    <div class="p-pill" role="group" aria-label="Смяна на посоката">
+      <button type="button" id="prev" aria-label="Предишна посока"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <span class="lbl" id="pillLabel" aria-live="polite"></span>
+      <button type="button" id="next" aria-label="Следваща посока"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
+  </div>
+
+  <section class="p-spec" id="spec" aria-label="Спецификация на посоката"></section>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- Data ---------- */
+var ORDER = ["a","b","c"];
+var V = {
+  a:{ key:"A", name:"Табло", tagline:"Гражданска яснота: кобалт, остри ъгли, двуредов хедър, плочки за родители в героя.",
+      why:"За проверяващи и родители, които търсят конкретен документ бързо. Структура като на общински портал, но с топлота от снимката и ясни бързи действия.",
+      tokens:[["--bg","#FFFFFF","Фон"],["--surface","#EEF2F8","Повърхност"],["--ink","#13203A","Основен текст"],["--muted","#4B5870","Вторичен текст"],["--primary","#1747A6","Акцент, навигация, бутони"],["--alert","#A0141E","Извънредно съобщение"],["--line","#C9D2E0","Разделители (декоративни)"]],
+      pairs:[["#13203A","#FFFFFF","Текст върху фон"],["#4B5870","#FFFFFF","Вторичен текст върху фон"],["#4B5870","#EEF2F8","Вторичен текст върху повърхност"],["#1747A6","#EEF2F8","Връзка върху повърхност"],["#FFFFFF","#1747A6","Бутон / навигация"],["#FFFFFF","#A0141E","Извънредно съобщение"]],
+      font:{display:"\"Segoe UI\", Roboto, \"Noto Sans\", \"DejaVu Sans\", Arial", body:"същият стек, таблични цифри за дати", sample:"Ясла и детска градина", css:"\"Segoe UI\",Roboto,\"Noto Sans\",\"DejaVu Sans\",Arial,sans-serif"},
+      radius:[["--radius","4px","всичко: плочки, бутони, полета"]] },
+  b:{ key:"B", name:"Двор", tagline:"Снимката води: голям кадър от двора, карта върху него, топло липово зелено и невен.",
+      why:"За родители и бъдещи семейства, които избират градина. Реалната снимка и меките форми носят топлина, а контрастът остава строг.",
+      tokens:[["--bg","#F2F7F3","Фон (мента)"],["--surface","#FFFFFF","Карти"],["--ink","#132E20","Основен текст"],["--muted","#44604F","Вторичен текст"],["--primary","#1A6340","Акцент, бутони"],["--sun","#F3B53F","Невен: съобщение, акцентна плочка"],["--deep","#0F3D27","Футър"]],
+      pairs:[["#132E20","#F2F7F3","Текст върху фон"],["#44604F","#F2F7F3","Вторичен текст върху фон"],["#44604F","#FFFFFF","Вторичен текст върху карта"],["#FFFFFF","#1A6340","Бутон"],["#132E20","#F3B53F","Текст върху невен"],["#F3B53F","#0F3D27","Заглавия във футъра"],["#C4DCCD","#0F3D27","Вторичен текст във футъра"]],
+      font:{display:"Ubuntu, \"Trebuchet MS\", \"Noto Sans\", \"DejaVu Sans\"", body:"същият хуманистичен стек", sample:"Детска градина с два двора", css:"Ubuntu,\"Trebuchet MS\",\"Noto Sans\",\"DejaVu Sans\",sans-serif"},
+      radius:[["--radius-card","20px","карти, снимки"],["--radius-sm","12px","съобщение, икони"],["--radius-pill","999px","бутони, чипове, търсене"]] },
+  c:{ key:"C", name:"Летопис", tagline:"Хроника и регистър: мастило върху бяло, малинов акцент, серифен мастхед и колони.",
+      why:"Градината като общностна хроника. Документите изглеждат като официален регистър с дати, което помага на проверяващите; събитията се четат като вестник.",
+      tokens:[["--bg","#FFFFFF","Фон"],["--surface","#F1F2F4","Повърхност"],["--ink","#16171B","Текст и линии"],["--muted","#4D5059","Вторичен текст"],["--primary","#AD1150","Малинов акцент, връзки"],["--line","#D4D6DB","Тънки линии (декоративни)"]],
+      pairs:[["#16171B","#FFFFFF","Текст върху фон"],["#4D5059","#FFFFFF","Вторичен текст върху фон"],["#AD1150","#FFFFFF","Връзка / акцент"],["#4D5059","#F1F2F4","Вторичен текст върху повърхност"],["#FFFFFF","#16171B","Съобщение (лента)"],["#FFFFFF","#AD1150","Етикет върху акцент"]],
+      font:{display:"Georgia, \"Noto Serif\", \"DejaVu Serif\" (заглавия)", body:"\"Ubuntu Sans\", \"Segoe UI\", \"Noto Sans\" (текст)", sample:"Илинденче", css:"Georgia,\"Noto Serif\",\"DejaVu Serif\",serif"},
+      radius:[["--radius","0px","всичко; йерархия чрез линии 1px / 3px"]] }
+};
+
+var NAV = ["За нас","За родителите","Седмично меню","Документи","Събития","Контакти"];
+var EVENTS = [
+  {iso:"2026-10-30", d:"30", m:"окт.", full:"30 октомври 2026", title:"Честване на 1 ноември - Ден на народните будители",
+   ex:"Децата от всички групи подготвиха стихове, песни и рисунки в чест на българските будители."},
+  {iso:"2026-10-21", d:"21", m:"окт.", full:"21 октомври 2026", title:"Творческа работилница в група „Делфин“ - Месец на тиквата",
+   ex:"Децата изработиха фенери и картини от тикви, а родителите се включиха в украсата на занималнята."}
+];
+var B1 = {name:"Сграда 1", addr:"ж.к. Света Троица, ул. „Пловдив“ № 25", short:"ул. „Пловдив“ № 25"};
+var B2 = {name:"Сграда 2", addr:"ул. „Кукуш“ № 15", short:"ул. „Кукуш“ № 15"};
+var HOURS = "Понеделник - петък, 07:00-19:00";
+var CATS = ["Административни","Бланки","Бюджет и отчети","Обществен съвет","Допълнителни образователни дейности","Документи при постъпване","Профил на купувача"];
+var DOCS = [
+  ["Правилник за дейността на ДГ № 52 „Илинденче“, учебна 2026/2027 г.","Административни","15.09.2026","PDF","412 KB"],
+  ["Годишен план за дейността на детската градина 2026/2027","Административни","15.09.2026","PDF","1,1 MB"],
+  ["Бланка за отсъствие по уважителни причини","Бланки","02.09.2026","DOCX","38 KB"],
+  ["Декларация за отсъствие по семейни причини","Бланки","02.09.2026","DOCX","41 KB"],
+  ["Заявление за издаване на удостоверение за преместване","Бланки","02.09.2026","PDF","96 KB"],
+  ["Отчет за касовото изпълнение на бюджета към 30.09.2026 г.","Бюджет и отчети","15.10.2026","PDF","284 KB"],
+  ["Утвърден бюджет за 2026 г.","Бюджет и отчети","27.02.2026","PDF","318 KB"],
+  ["Протокол от заседание на Обществения съвет, 08.10.2026 г.","Обществен съвет","12.10.2026","PDF","205 KB"],
+  ["Правилник за дейността на Обществения съвет","Обществен съвет","20.01.2026","PDF","176 KB"],
+  ["Допълнителни образователни дейности 2026/2027: график и такси","Допълнителни образователни дейности","01.10.2026","PDF","158 KB"],
+  ["Необходими документи при постъпване в ясла и детска градина","Документи при постъпване","01.06.2026","PDF","122 KB"],
+  ["Декларация за информираност и съгласие за обработка на лични данни","Документи при постъпване","01.06.2026","PDF","88 KB"],
+  ["Обява за обществена поръчка: доставка на хранителни продукти за 2027 г.","Профил на купувача","18.11.2026","PDF","540 KB"]
+].map(function(r){return {t:r[0],c:r[1],d:r[2],f:r[3],s:r[4]};});
+
+var FOOT = [
+  ["За градината",["За нас","Екип","Групи","Сграда 1 и Сграда 2","Събития","Галерия"]],
+  ["За родителите",["Седмично меню","Прием / kg.sofia.bg","Бланки","Дневен режим","Такси","Контакти"]],
+  ["Прозрачност",["Бюджет и отчети","Обществен съвет","Профил на купувача","Достъп до информация / ЗДОИ"]],
+  ["Правна информация",["Декларация за достъпност","Политика за лични данни","Общи условия","Карта на сайта"]]
+];
+
+/* Photo regions inside the 1280x720 collage, chosen to avoid the baked-in captions. */
+var IMG = "https://ilindenche.net/images/us-bg-1.jpg";
+var R = {
+  s2wide:{x:70,y:362,w:570,h:296,alt:"Сграда 2 и дворът с пясъчник и катерушки"},
+  s2yard:{x:652,y:362,w:628,h:296,alt:"Зелената поляна и площадките в двора на Сграда 2"},
+  s1bld:{x:300,y:98,w:327,h:218,alt:"Сграда 1 на ул. „Пловдив“ № 25"},
+  s2bld:{x:110,y:405,w:405,h:270,alt:"Сграда 2 на ул. „Кукуш“ № 15"}
+};
+function photo(k, ratio){
+  var r = R[k], ar = ratio || (r.w + "/" + r.h);
+  return '<div class="ph" style="aspect-ratio:' + ar + '"><img src="' + IMG + '" alt="' + r.alt + '" loading="lazy" style="width:' +
+    (1280 / r.w * 100).toFixed(3) + '%;transform:translate(-' + (r.x / 1280 * 100).toFixed(3) + '%,-' + (r.y / 720 * 100).toFixed(3) + '%)"></div>';
+}
+
+/* ---------- Icons (simple stroke glyphs) ---------- */
+var P = {
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  bowl:'<path d="M3 11h18a9 9 0 0 1-18 0zM8 4c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3M16 4c0 1.5 1 1.5 1 3"/>',
+  house:'<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+  form:'<path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M8 12h8M8 16h5"/>',
+  pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  file:'<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  alert:'<path d="M12 3l9.5 17h-19zM12 10v4M12 17.2v.1"/>',
+  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  img:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/>'
+};
+function ico(n, cls){ return '<svg class="ico' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>'; }
+
+/* LOGO SLOT: swap this one function for the final logo (SVG or <img>). */
+function logoMark(size, ring, fill, text){
+  return '<span class="logo-slot" data-slot="logo" style="display:inline-grid;flex:none;width:' + size + 'px;height:' + size + 'px">' +
+    '<svg viewBox="0 0 48 48" width="' + size + '" height="' + size + '" role="img" aria-label="Лого на ДГ № 52 „Илинденче“ (временно)">' +
+    '<circle cx="24" cy="24" r="22.5" fill="' + fill + '" stroke="' + ring + '" stroke-width="3"/>' +
+    '<text x="24" y="30.5" text-anchor="middle" font-family="Georgia,DejaVu Serif,serif" font-weight="700" font-size="17" fill="' + text + '">52</text></svg></span>';
+}
+
+/* ---------- State ---------- */
+var S = { v:"b", page:"home", q:"", cat:"all", banner:true, menu:false };
+try {
+  var sp = new URLSearchParams(location.search), pv = (sp.get("variant") || "").toLowerCase();
+  if ({"1":"a","2":"b","3":"c"}[pv]) pv = {"1":"a","2":"b","3":"c"}[pv];
+  if (ORDER.indexOf(pv) > -1) S.v = pv;
+  if (sp.get("page") === "docs" || sp.get("page") === "dokumenti") S.page = "docs";
+} catch(e){}
+
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function lc(s){ try { return s.toLocaleLowerCase("bg"); } catch(e){ return s.toLowerCase(); } }
+function filtered(){
+  var q = lc(S.q.trim());
+  return DOCS.filter(function(d){ return (S.cat === "all" || d.c === S.cat) && (!q || lc(d.t + " " + d.c).indexOf(q) > -1); });
+}
+function countIn(cat){ return cat === "all" ? DOCS.length : DOCS.filter(function(d){ return d.c === cat; }).length; }
+function docWord(n){ return n === 1 ? "документ" : "документа"; }
+
+function navList(cls){
+  return '<ul class="navlist ' + (cls || "") + '">' + NAV.map(function(n){
+    var cur = (n === "Документи" && S.page === "docs");
+    return '<li><a href="#" data-nav="' + n + '"' + (cur ? ' aria-current="page"' : "") + '>' + n + '</a></li>';
+  }).join("") + '</ul>';
+}
+function menuBtn(){ return '<button type="button" class="menubtn" data-menu aria-expanded="' + S.menu + '" aria-controls="sitenav">' + ico(S.menu ? "x" : "menu") + 'Меню</button>'; }
+var BANNER_TXT = 'Уважаеми родители, на 31 декември 2026 г. двете сгради работят до 13:00 ч.';
+
+var QUICK = [
+  {k:"menu", t:"Седмично меню", d:"Менюто за тази седмица за Ясла и Детска градина", i:"bowl"},
+  {k:"admit", t:"Прием / kg.sofia.bg", d:"Кандидатстване през системата на Столична община", i:"house", ext:true},
+  {k:"forms", t:"Бланки за отсъствие", d:"Изтеглете и попълнете бланката", i:"form"},
+  {k:"contact", t:"Контакти: Сграда 1 и Сграда 2", d:"Адреси и работно време на двете сгради", i:"pin"}
+];
+function qHref(q){ return q.ext ? 'href="https://kg.sofia.bg" target="_blank" rel="noopener"' : 'href="#"' + (q.k === "forms" ? ' data-go="docs" data-cat-go="Бланки"' : ""); }
+function extSr(q){ return q.ext ? '<span class="sr"> (отваря се в нов прозорец)</span>' : ""; }
+
+function footer(v){
+  var p = v;
+  return '<footer class="' + p + '-foot"><div class="wrap"><div class="' + p + '-foot-grid">' + FOOT.map(function(col){
+    return '<div><h2>' + col[0] + '</h2><ul>' + col[1].map(function(l){
+      var go = (l === "Бланки" || l === "Бюджет и отчети" || l === "Обществен съвет" || l === "Профил на купувача") ? ' data-go="docs" data-cat-go="' + l + '"' : "";
+      return '<li><a href="#"' + go + '>' + l + '</a></li>';
+    }).join("") + '</ul></div>';
+  }).join("") + '</div><div class="' + p + '-foot-base"><span>ДГ № 52 „Илинденче“, Столична община</span><span>Сайтът не използва бисквитки.</span></div></div></footer>';
+}
+
+/* ======================= Direction A: Табло ======================= */
+function aHeader(){
+  return (S.banner ? '<div class="a-banner" role="region" aria-label="Извънредно съобщение"><div class="wrap">' + ico("alert") + '<p><b>Извънредно съобщение.</b> ' + BANNER_TXT + '</p><button type="button" class="x" data-dismiss aria-label="Затворете съобщението">' + ico("x") + '</button></div></div>' : "") +
+    '<div class="a-util"><div class="wrap"><span>Общинска детска градина, Столична община</span><span class="tnum">Сграда 1 и Сграда 2, 07:00-19:00</span></div></div>' +
+    '<header><div class="wrap a-head-in"><a class="a-brand" href="#" data-go="home">' + logoMark(46, "#1747A6", "#FFFFFF", "#1747A6") +
+    '<span><strong>ДГ № 52 „Илинденче“</strong><small>ж.к. Света Троица, София</small></span></a>' + menuBtn() + '</div>' +
+    '<nav class="a-nav' + (S.menu ? " open" : "") + '" id="sitenav" aria-label="Основна навигация"><div class="wrap">' + navList() + '</div></nav></header>';
+}
+function aHome(){
+  return '<main><section class="a-hero"><div class="wrap a-hero-grid"><div>' +
+    '<h1>Ясла и детска градина в две сгради в Света Троица</h1>' +
+    '<p>Седмичното меню, бланките, официалните документи и контактите на двете сгради са събрани тук.</p>' +
+    '<figure>' + photo("s1bld", "16/9") + '<figcaption>Сграда 1, ул. „Пловдив“ № 25</figcaption></figure></div>' +
+    '<div><h2 class="sr">Бързи действия за родители</h2><ul class="a-quick">' + QUICK.map(function(q, i){
+      return '<li style="display:flex"><a class="a-tile' + (i === 0 ? " is-main" : "") + '" style="flex:1" ' + qHref(q) + '>' + ico(q.i) +
+        '<strong>' + q.t + '</strong><span>' + q.d + '</span><em>' + (q.ext ? "Отворете сайта " + ico("ext") : "Отворете " + ico("arrow")) + '</em>' + extSr(q) + '</a></li>';
+    }).join("") + '</ul></div></div></section>' +
+    '<section class="a-sec"><div class="wrap"><div class="a-h2row"><h2>Сгради и работно време</h2></div><div class="a-bld">' +
+    [B1, B2].map(function(b){ return '<div><h3>' + b.name + '</h3><p>' + ico("pin") + b.addr + '</p><p class="tnum">' + ico("clock") + HOURS + '</p><a class="a-link" href="#">Вижте на картата ' + ico("arrow") + '</a></div>'; }).join("") +
+    '</div></div></section>' +
+    '<section class="a-sec"><div class="wrap"><div class="a-h2row"><h2>Събития</h2><a class="a-link" href="#">Всички събития ' + ico("arrow") + '</a></div><ul class="a-ev">' +
+    EVENTS.map(function(e){ return '<li><time class="a-date tnum" datetime="' + e.iso + '"><b>' + e.d + '</b><small>' + e.m + '</small></time><div><h3><a href="#">' + e.title + '</a></h3><p>' + e.ex + '</p></div></li>'; }).join("") +
+    '</ul></div></section>' +
+    '<section class="a-transp"><div class="wrap"><h2>Прозрачност</h2><ul>' +
+    ["Бюджет и отчети","Обществен съвет","Профил на купувача","Достъп до информация / ЗДОИ"].map(function(l){ return '<li><a href="#"' + (l.indexOf("ЗДОИ") < 0 ? ' data-go="docs" data-cat-go="' + l + '"' : "") + '>' + ico("file") + l + '</a></li>'; }).join("") +
+    '</ul></div></section></main>';
+}
+function aRows(list){
+  if (!list.length) return '<div class="a-empty"><p>Няма документи, които отговарят на търсенето.</p><button type="button" data-clear>Изчистете филтрите</button></div>';
+  return '<ul class="a-rows">' + list.map(function(d){
+    return '<li><div><strong>' + esc(d.t) + '</strong><small class="tnum">' + d.c + ', ' + d.d + '<span class="a-fmt">' + d.f + ', ' + d.s + '</span></small></div>' +
+      '<a class="a-dl" href="#">' + ico("dl") + 'Изтегляне<span class="sr"> ' + esc(d.t) + '</span></a></li>';
+  }).join("") + '</ul>';
+}
+function aDocs(){
+  return '<main><div class="wrap a-crumb"><a href="#" data-go="home">Начало</a> / Документи</div><section class="wrap a-docs">' +
+    '<h1>Документи</h1><p class="a-lead">Официални документи, бланки и отчети на ДГ № 52 „Илинденче“.</p><div class="a-docs-grid">' +
+    '<aside class="a-side"><h2>Категории</h2><ul>' + ["all"].concat(CATS).map(function(c){
+      return '<li><button type="button" data-cat="' + c + '" aria-pressed="' + (S.cat === c) + '"><span>' + (c === "all" ? "Всички" : c) + '</span><span>' + countIn(c) + '</span></button></li>';
+    }).join("") + '</ul></aside><div>' +
+    '<label class="a-lbl" for="q">Търсене в документите</label><div class="a-search">' + ico("search") + '<input id="q" type="search" autocomplete="off" placeholder="напр. бланка, бюджет, протокол" value="' + esc(S.q) + '"></div>' +
+    '<p class="a-count tnum" id="count" aria-live="polite"></p><div id="results"></div></div></div></section></main>';
+}
+
+/* ======================= Direction B: Двор ======================= */
+function bHeader(){
+  return (S.banner ? '<div class="wrap b-banner" role="region" aria-label="Извънредно съобщение"><div class="in">' + ico("alert") + '<p><strong>Извънредно съобщение:</strong> ' + BANNER_TXT + '</p><button type="button" class="x" data-dismiss aria-label="Затворете съобщението">' + ico("x") + '</button></div></div>' : "") +
+    '<header class="b-head"><div class="wrap b-head-in"><a class="b-brand" href="#" data-go="home">' + logoMark(42, "#1A6340", "#F3B53F", "#132E20") +
+    '<span class="b-word"><small>ДГ № 52</small><strong>Илинденче</strong></span></a>' +
+    '<nav id="sitenav" class="' + (S.menu ? "open" : "") + '" aria-label="Основна навигация">' + navList() + '</nav>' + menuBtn() + '</div></header>';
+}
+function bHome(){
+  return '<main><section class="b-hero"><div class="wrap">' + photo("s2wide") +
+    '<div class="b-hero-card"><h1>Детска градина с два зелени двора в Света Троица</h1>' +
+    '<p>Ясла и детска градина за деца от 1 до 7 години. Отворено всеки делничен ден от 07:00 до 19:00.</p>' +
+    '<a class="b-btn" href="#">Запознайте се с нас ' + ico("arrow") + '</a></div>' +
+    '<h2 class="sr">Бързи действия за родители</h2><ul class="b-quick">' + QUICK.map(function(q, i){
+      return '<li style="display:flex"><a class="b-q' + (i === 0 ? " is-sun" : "") + '" style="flex:1" ' + qHref(q) + '><i>' + ico(q.ext ? "ext" : q.i) + '</i><strong>' + q.t + '</strong><span>' + q.d + '</span>' + extSr(q) + '</a></li>';
+    }).join("") + '</ul></div></section>' +
+    '<section class="b-sec"><div class="wrap"><div class="b-h2row"><h2>Последни събития</h2><a class="b-link" href="#">Всички събития ' + ico("arrow") + '</a></div><div class="b-bento">' +
+    EVENTS.map(function(e, i){
+      return '<article class="b-ev' + (i ? " is-small" : "") + '"><div class="cover" role="img" aria-label="Място за снимка от събитието">' + ico("img") + 'снимка от събитието</div><div class="body"><time class="tnum" datetime="' + e.iso + '">' + e.full + '</time><h3><a href="#">' + e.title + '</a></h3>' +
+        (i ? "" : '<p>' + e.ex + '</p>') + '<a class="b-link more" href="#">Прочетете ' + ico("arrow") + '</a></div></article>';
+    }).join("") + '</div></div></section>' +
+    '<section class="b-sec"><div class="wrap"><div class="b-h2row"><h2>Нашите сгради</h2></div><div class="b-blds">' +
+    [[B1,"s1bld"],[B2,"s2bld"]].map(function(x){ var b = x[0];
+      return '<article class="b-bld">' + photo(x[1], "3/2") + '<div class="body"><h3>' + b.name + '</h3><p>' + ico("pin") + b.addr + '</p><p class="tnum">' + ico("clock") + HOURS + '</p></div></article>';
+    }).join("") + '</div></div></section></main>';
+}
+function bCards(list){
+  if (!list.length) return '<div class="b-empty"><p>Не намерихме документи по това търсене.</p><button type="button" data-clear>Изчистете филтрите</button></div>';
+  return list.map(function(d){
+    return '<article class="b-doc"><i>' + ico("file") + '</i><div><strong>' + esc(d.t) + '</strong><div class="meta"><span class="cat">' + d.c + '</span><span class="tnum">' + d.d + '</span><span>' + d.f + ', ' + d.s + '</span></div>' +
+      '<a class="dl" href="#">' + ico("dl") + 'Изтегляне<span class="sr"> ' + esc(d.t) + '</span></a></div></article>';
+  }).join("");
+}
+function bDocs(){
+  return '<main><div class="wrap"><section class="b-dhero"><h1>Документи</h1><p>Бланки, правилници, бюджет и отчети. Търсете по име или изберете категория.</p>' +
+    '<label for="q">Какво търсите?</label><div class="b-search">' + ico("search") + '<input id="q" type="search" autocomplete="off" placeholder="напр. бланка за отсъствие" value="' + esc(S.q) + '"></div></section>' +
+    '<div class="b-chips" role="group" aria-label="Категории документи">' + ["all"].concat(CATS).map(function(c){
+      return '<button type="button" data-cat="' + c + '" aria-pressed="' + (S.cat === c) + '">' + (c === "all" ? "Всички" : c) + '<span>' + countIn(c) + '</span></button>';
+    }).join("") + '</div><p class="b-count tnum" id="count" aria-live="polite"></p><div class="b-cards" id="results"></div></div></main>';
+}
+
+/* ======================= Direction C: Летопис ======================= */
+function cHeader(){
+  return (S.banner ? '<div class="c-banner" role="region" aria-label="Извънредно съобщение"><div class="wrap"><p><b>Извънредно</b>' + BANNER_TXT + '</p><button type="button" class="x" data-dismiss aria-label="Затворете съобщението">' + ico("x") + '</button></div></div>' : "") +
+    '<header><div class="wrap"><div class="c-mast"><a class="c-brand" href="#" data-go="home">' + logoMark(54, "#16171B", "#FFFFFF", "#AD1150") +
+    '<span><strong>Илинденче</strong><small>Детска градина № 52, Столична община</small></span></a>' + menuBtn() + '</div>' +
+    '<nav class="c-nav' + (S.menu ? " open" : "") + '" id="sitenav" aria-label="Основна навигация">' + navList() + '</nav></div></header>';
+}
+function cHome(){
+  return '<main><div class="wrap"><section class="c-front"><div class="c-lead"><figure>' + photo("s2yard") + '<figcaption>Дворът на Сграда 2, ул. „Кукуш“ № 15</figcaption></figure>' +
+    '<h1>Ясла и детска градина за деца от 1 до 7 години</h1><p>Две сгради в Света Троица, един екип и грижа всеки делничен ден от 07:00 до 19:00.</p></div>' +
+    '<aside class="c-side"><h2>За родителите</h2><ul>' + QUICK.map(function(q){
+      return '<li><a ' + qHref(q) + '><strong>' + q.t + '</strong><span>' + q.d + '</span>' + ico(q.ext ? "ext" : "arrow") + extSr(q) + '</a></li>';
+    }).join("") + '</ul></aside></section>' +
+    '<section class="c-sec"><div class="c-h2row"><h2>Събития</h2><a class="c-link" href="#">Архив на събитията ' + ico("arrow") + '</a></div><div class="c-ev">' +
+    EVENTS.map(function(e){ return '<article><time datetime="' + e.iso + '">' + e.full + '</time><h3><a href="#">' + e.title + '</a></h3><p>' + e.ex + '</p></article>'; }).join("") +
+    '</div></section>' +
+    '<section class="c-sec" style="border-bottom:0"><div class="c-h2row"><h2>Адреси и работно време</h2></div><div class="c-addr">' +
+    [B1, B2].map(function(b, i){ return '<div><span class="n" aria-hidden="true">' + (i + 1) + '</span><h3>' + b.name + '</h3><p>' + b.addr + '</p><p class="tnum">' + HOURS + '</p></div>'; }).join("") +
+    '</div></section></div></main>';
+}
+function cReg(list){
+  if (!list.length) return '<p class="c-empty">Няма документи по това търсене.<button type="button" data-clear>Изчистете филтрите</button></p>';
+  var groups = CATS.filter(function(c){ return list.some(function(d){ return d.c === c; }); });
+  return groups.map(function(c){
+    return '<section class="c-group"><h2>' + c + '</h2><ul class="c-reg">' + list.filter(function(d){ return d.c === c; }).map(function(d){
+      return '<li><time>' + d.d + '</time><strong>' + esc(d.t) + '</strong><a class="dl" href="#">' + d.f + ', ' + d.s + ico("dl") + '<span class="sr"> Изтегляне: ' + esc(d.t) + '</span></a></li>';
+    }).join("") + '</ul></section>';
+  }).join("");
+}
+function cDocs(){
+  return '<main><div class="wrap"><section class="c-dtop"><h1>Документи</h1><p>Регистър на официалните документи на детската градина, подредени по категория и дата на публикуване.</p>' +
+    '<div class="c-tools"><div class="c-tabs" role="group" aria-label="Категории документи">' + ["all"].concat(CATS).map(function(c){
+      return '<button type="button" data-cat="' + c + '" aria-pressed="' + (S.cat === c) + '">' + (c === "all" ? "Всички" : c) + ' <span>(' + countIn(c) + ')</span></button>';
+    }).join("") + '</div><div><label for="q">Търсене</label><div class="c-search">' + ico("search") + '<input id="q" type="search" autocomplete="off" placeholder="име на документ" value="' + esc(S.q) + '"></div></div></div>' +
+    '<p class="c-count tnum" id="count" aria-live="polite"></p><div id="results" style="padding-bottom:8px"></div></section></div></main>';
+}
+
+/* ---------- Render ---------- */
+var VIEW = {
+  a:{head:aHeader, home:aHome, docs:aDocs, rows:aRows, foot:"a"},
+  b:{head:bHeader, home:bHome, docs:bDocs, rows:bCards, foot:"b"},
+  c:{head:cHeader, home:cHome, docs:cDocs, rows:cReg, foot:"c"}
+};
+var site = document.getElementById("site");
+
+function updateDocs(){
+  var res = document.getElementById("results"); if (!res) return;
+  var list = filtered();
+  res.innerHTML = VIEW[S.v].rows(list);
+  var cnt = document.getElementById("count");
+  if (cnt) cnt.textContent = "Показани " + list.length + " от " + DOCS.length + " " + docWord(DOCS.length);
+  site.querySelectorAll("[data-cat]").forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-cat") === S.cat)); });
+}
+function render(focusSel){
+  var vw = VIEW[S.v];
+  site.className = "site v-" + S.v;
+  site.innerHTML = vw.head() + (S.page === "docs" ? vw.docs() : vw.home()) + footer(vw.foot);
+  updateDocs();
+  document.getElementById("addr").textContent = "ilindenche.net/" + (S.page === "docs" ? "dokumenti" : "");
+  renderChrome();
+  if (focusSel){ var el = site.querySelector(focusSel) || document.querySelector(focusSel); if (el) el.focus(); }
+  try {
+    var u = new URL(location.href); u.searchParams.set("variant", S.v);
+    if (S.page === "docs") u.searchParams.set("page", "docs"); else u.searchParams.delete("page");
+    history.replaceState(null, "", u.toString());
+  } catch(e){}
+}
+
+/* ---------- Contrast (WCAG 2.1 relative luminance) ---------- */
+function lum(hex){
+  var h = hex.replace("#",""), rgb = [0,2,4].map(function(i){ var c = parseInt(h.substr(i,2),16)/255; return c <= .03928 ? c/12.92 : Math.pow((c+.055)/1.055, 2.4); });
+  return .2126*rgb[0] + .7152*rgb[1] + .0722*rgb[2];
+}
+function ratio(a, b){ var x = lum(a), y = lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); }
+
+function renderChrome(){
+  var cards = document.getElementById("cards");
+  cards.innerHTML = ORDER.map(function(k){
+    var v = V[k];
+    return '<button type="button" class="p-card" data-v="' + k + '" aria-pressed="' + (S.v === k) + '"><span class="p-card-top"><span class="p-card-name">' + v.key + '. „' + v.name + '“</span>' +
+      (k === "b" ? '<span class="p-tag">Препоръка</span>' : '<span class="p-card-key">?variant=' + k + '</span>') + '</span>' +
+      '<span class="p-sw">' + v.tokens.slice(0,6).map(function(t){ return '<i style="background:' + t[1] + '"></i>'; }).join("") + '</span>' +
+      '<span class="p-card-desc">' + v.tagline + '</span></button>';
+  }).join("");
+  document.querySelectorAll(".p-seg [data-page]").forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-page") === S.page)); });
+  document.getElementById("bannerToggle").checked = S.banner;
+  var v = V[S.v];
+  document.getElementById("pillLabel").textContent = v.key + " · " + v.name + " (" + (ORDER.indexOf(S.v)+1) + "/3)";
+  var spec = document.getElementById("spec");
+  spec.innerHTML = '<h2>' + v.key + '. „' + v.name + '“: токени и контраст</h2><p class="why">' + v.why + '</p><div class="p-spec-grid">' +
+    '<div><h3>Палитра</h3><table class="p-tbl"><tbody>' + v.tokens.map(function(t){
+      return '<tr><td class="sw"><i style="background:' + t[1] + '"></i></td><td><code>' + t[0] + '</code></td><td><code>' + t[1] + '</code></td><td>' + t[2] + '</td></tr>';
+    }).join("") + '</tbody></table>' +
+    '<h3 style="margin-top:12px">Контраст (WCAG 2.1, изчислен на живо)</h3><table class="p-tbl"><tbody>' + v.pairs.map(function(p){
+      var r = ratio(p[0], p[1]), ok = r >= 4.5;
+      return '<tr><td class="sw"><i style="background:' + p[1] + ';box-shadow:inset 0 0 0 1px rgba(0,0,0,.14),inset 0 0 0 5px ' + p[1] + ',inset 0 0 0 9px ' + p[0] + '"></i></td><td>' + p[2] + '<br><code>' + p[0] + ' / ' + p[1] + '</code></td><td class="num"><b>' + r.toFixed(2) + ':1</b> <span class="p-aa' + (ok ? "" : " fail") + '">' + (r >= 7 ? "AAA" : ok ? "AA" : "Под AA") + '</span></td></tr>';
+    }).join("") + '</tbody></table></div>' +
+    '<div class="p-spec-sub"><div><h3>Шрифт</h3><div class="p-type"><p class="smp" style="font-family:' + esc(v.font.css) + ';font-weight:700">' + v.font.sample + '</p>' +
+    '<div class="p-mono">Заглавия: ' + esc(v.font.display) + '</div><div class="p-mono">Текст: ' + esc(v.font.body) + '</div></div></div>' +
+    '<div><h3>Радиуси</h3><div class="p-rad">' + v.radius.map(function(r){
+      var px = r[1] === "999px" ? "14px" : r[1];
+      return '<div><span style="border-radius:' + px + '"></span><code class="p-mono">' + r[0] + ': ' + r[1] + '</code><span style="all:unset;font-size:11px">' + r[2] + '</span></div>';
+    }).join("") + '</div></div></div></div>' +
+    '<p class="p-note">Светла тема, без бисквитки и без банер за бисквитки. Логото е временно и се сменя на едно място (logoMark). Датите, документите и съобщението са примерни. Снимката е реалният колаж от ilindenche.net, изрязан без вградените надписи.</p>';
+}
+
+/* ---------- Events ---------- */
+function go(k){ S.v = k; S.menu = false; render(); }
+function step(d){ var i = ORDER.indexOf(S.v); go(ORDER[(i + d + ORDER.length) % ORDER.length]); }
+document.getElementById("prev").addEventListener("click", function(){ step(-1); });
+document.getElementById("next").addEventListener("click", function(){ step(1); });
+document.getElementById("cards").addEventListener("click", function(e){ var b = e.target.closest("[data-v]"); if (b) go(b.getAttribute("data-v")); });
+document.querySelector(".p-seg").addEventListener("click", function(e){ var b = e.target.closest("[data-page]"); if (!b) return; S.page = b.getAttribute("data-page"); S.menu = false; render(); });
+document.getElementById("bannerToggle").addEventListener("change", function(e){ S.banner = e.target.checked; render(); });
+document.addEventListener("keydown", function(e){
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  var t = e.target; if (t && t.closest && t.closest("input,textarea,select,[contenteditable]")) return;
+  if (e.altKey || e.metaKey || e.ctrlKey) return;
+  step(e.key === "ArrowLeft" ? -1 : 1);
+});
+site.addEventListener("click", function(e){
+  var a = e.target.closest("a,button"); if (!a || !site.contains(a)) return;
+  if (a.tagName === "A" && a.getAttribute("target") === "_blank") return;
+  if (a.hasAttribute("data-dismiss")){ S.banner = false; render(); return; }
+  if (a.hasAttribute("data-menu")){ S.menu = !S.menu; render("[data-menu]"); return; }
+  if (a.hasAttribute("data-clear")){ S.q = ""; S.cat = "all"; var qi = document.getElementById("q"); if (qi) qi.value = ""; updateDocs(); if (qi) qi.focus(); return; }
+  if (a.hasAttribute("data-cat")){ S.cat = a.getAttribute("data-cat"); updateDocs(); return; }
+  if (a.tagName === "A") e.preventDefault();
+  var nav = a.getAttribute("data-nav"), dest = a.getAttribute("data-go");
+  if (nav === "Документи" || dest === "docs"){ S.page = "docs"; S.cat = a.getAttribute("data-cat-go") || "all"; S.q = ""; S.menu = false; render(); return; }
+  if (dest === "home"){ S.page = "home"; S.menu = false; render(); return; }
+});
+site.addEventListener("input", function(e){ if (e.target.id === "q"){ S.q = e.target.value; updateDocs(); } });
+
+render();
+})();
+</script>
+</body>
+</html>

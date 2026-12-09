@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Прототип: Визуална посока — ДГ № 52 „Илинденче“</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+    color: var(--foreground, #1f2937);
+    line-height: 1.45;
+  }
+
+  .proto-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 8px;
+  }
+
+  /* Outer prototype selector bar (theme-aware) */
+  .dir-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .dtab {
+    appearance: none;
+    border: 1px solid var(--border, #d1d5db);
+    background: var(--card, #ffffff);
+    color: var(--foreground, #1f2937);
+    border-radius: var(--radius, 10px);
+    padding: 10px 11px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .15s;
+  }
+  .dtab:hover { border-color: var(--primary, #2563eb); }
+  .dtab.active {
+    border-color: var(--primary, #2563eb);
+    box-shadow: 0 0 0 1px var(--primary, #2563eb);
+    background: var(--accent-surface, rgba(37,99,235,0.08));
+  }
+  .dtab-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .dtab-key {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--primary, #2563eb);
+  }
+  .swatch-row { display: inline-flex; gap: 3px; }
+  .sw { width: 10px; height: 10px; border-radius: 999px; border: 1px solid rgba(0,0,0,0.18); }
+  .dtab-name { font-size: 13px; font-weight: 700; margin-top: 3px; }
+  .dtab-desc { font-size: 11px; color: var(--muted-foreground, #6b7280); margin-top: 2px; }
+
+  /* Sub-controls: Page switch + palette spec */
+  .ctrl-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .page-seg {
+    display: inline-flex;
+    background: var(--secondary, #f3f4f6);
+    border: 1px solid var(--border, #d1d5db);
+    border-radius: 999px;
+    padding: 3px;
+  }
+  .page-seg button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted-foreground, #4b5563);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .page-seg button.active {
+    background: var(--primary, #2563eb);
+    color: var(--primary-foreground, #fff);
+  }
+  .spec-pill {
+    font-size: 11px;
+    color: var(--muted-foreground, #6b7280);
+    background: var(--card, #fff);
+    border: 1px solid var(--border, #d1d5db);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+
+  /* Light-mode website viewport frame */
+  .site-frame {
+    background: #ffffff;
+    color: #111827;
+    border: 1px solid var(--border, #d1d5db);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.10);
+  }
+
+  /* Direction theme tokens (locked 1 accent per direction, WCAG AA >= 4.5:1) */
+  .theme-A {
+    --t-bg: #ffffff;
+    --t-tint: #f3f7f4;
+    --t-surface: #ffffff;
+    --t-ink: #13221a;
+    --t-muted: #4b5e53;
+    --t-border: #d9e4dd;
+    --t-accent: #1b5e3f;
+    --t-accent-hover: #144a31;
+    --t-accent-soft: #e6f2ec;
+    --t-accent-ink: #ffffff;
+    --t-radius: 12px;
+    --t-btn-radius: 10px;
+    --t-font: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  }
+  .theme-B {
+    --t-bg: #ffffff;
+    --t-tint: #f5f7fa;
+    --t-surface: #ffffff;
+    --t-ink: #1e242b;
+    --t-muted: #525f6d;
+    --t-border: #dde3ea;
+    --t-accent: #b84422;
+    --t-accent-hover: #963519;
+    --t-accent-soft: #fcece6;
+    --t-accent-ink: #ffffff;
+    --t-radius: 16px;
+    --t-btn-radius: 999px;
+    --t-font: "Nunito", "Rubik", system-ui, sans-serif;
+  }
+  .theme-C {
+    --t-bg: #ffffff;
+    --t-tint: #f8fafc;
+    --t-surface: #ffffff;
+    --t-ink: #0f172a;
+    --t-muted: #475569;
+    --t-border: #cbd5e1;
+    --t-accent: #1d4ed8;
+    --t-accent-hover: #1e40af;
+    --t-accent-soft: #eff6ff;
+    --t-accent-ink: #ffffff;
+    --t-radius: 6px;
+    --t-btn-radius: 6px;
+    --t-font: "Inter", "IBM Plex Sans", system-ui, sans-serif;
+  }
+
+  .site {
+    background: var(--t-bg);
+    color: var(--t-ink);
+    font-family: var(--t-font);
+  }
+
+  /* Emergency announcement banner */
+  .ann-bar {
+    background: var(--t-accent);
+    color: var(--t-accent-ink);
+    padding: 7px 16px;
+    font-size: 11.5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ann-bar a { color: inherit; font-weight: 700; text-decoration: underline; }
+
+  /* Civic top info strip (Direction C only) */
+  .civic-bar {
+    background: var(--t-tint);
+    border-bottom: 1px solid var(--t-border);
+    padding: 5px 16px;
+    font-size: 10.5px;
+    color: var(--t-muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Single-line 6-item Header (height <= 64px) */
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--t-border);
+    background: var(--t-bg);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    text-decoration: none;
+    color: var(--t-ink);
+    flex-shrink: 0;
+  }
+  .logo-slot {
+    width: 30px;
+    height: 30px;
+    border-radius: var(--t-radius);
+    background: var(--t-accent);
+    color: var(--t-accent-ink);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 12.5px;
+    letter-spacing: -0.02em;
+    flex-shrink: 0;
+  }
+  .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+  .brand-title { font-size: 12px; font-weight: 800; }
+  .brand-sub { font-size: 9px; color: var(--t-muted); }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--t-ink);
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .nav-links span { cursor: pointer; }
+  .nav-links span.active { color: var(--t-accent); text-decoration: underline; text-underline-offset: 4px; }
+  .nav-links span.menu-pill {
+    background: var(--t-accent-soft);
+    color: var(--t-accent);
+    padding: 4px 9px;
+    border-radius: var(--t-btn-radius);
+    font-weight: 700;
+  }
+
+  /* Real cropped photo from ilindenche.net/images/us-bg-1.jpg (clean garden quadrant) */
+  .real-photo-yard {
+    background-image: url("https://ilindenche.net/images/us-bg-1.jpg");
+    background-size: 215% 275%;
+    background-position: 98% 85%;
+    background-repeat: no-repeat;
+  }
+  .real-photo-b1 {
+    background-image: url("https://ilindenche.net/images/us-bg-1.jpg");
+    background-size: 215% 255%;
+    background-position: 2% 24%;
+    background-repeat: no-repeat;
+  }
+
+  /* Shared buttons */
+  .sbtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: var(--t-btn-radius);
+    border: 1px solid var(--t-border);
+    background: var(--t-surface);
+    color: var(--t-ink);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sbtn.primary {
+    background: var(--t-accent);
+    color: var(--t-accent-ink);
+    border-color: transparent;
+  }
+
+  /* === DIRECTION A: Botanical Civic Split Hero === */
+  .hero-A {
+    display: grid;
+    grid-template-columns: 1.15fr 0.95fr;
+    gap: 18px;
+    padding: 22px 18px;
+    align-items: center;
+    background: var(--t-tint);
+  }
+  .hero-A h1 {
+    margin: 0 0 8px;
+    font-size: 23px;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    font-weight: 800;
+  }
+  .hero-A p {
+    margin: 0 0 14px;
+    font-size: 12.5px;
+    color: var(--t-muted);
+    max-width: 44ch;
+  }
+  .hero-A-media {
+    height: 175px;
+    border-radius: var(--t-radius);
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--t-border);
+  }
+  .media-chip {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    background: rgba(255,255,255,0.95);
+    color: var(--t-ink);
+    padding: 5px 9px;
+    border-radius: 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+
+  .quick-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--t-border);
+  }
+  .qcard {
+    border: 1px solid var(--t-border);
+    border-radius: var(--t-radius);
+    padding: 10px 11px;
+    background: var(--t-surface);
+  }
+  .qcard-title { font-size: 12px; font-weight: 700; color: var(--t-ink); }
+  .qcard-sub { font-size: 10.5px; color: var(--t-muted); margin-top: 2px; }
+  .qcard-link { font-size: 10.5px; font-weight: 700; color: var(--t-accent); margin-top: 6px; display: inline-block; }
+
+  .sec-split {
+    display: grid;
+    grid-template-columns: 1.25fr 0.85fr;
+    gap: 16px;
+    padding: 16px 18px;
+  }
+  .sec-h { font-size: 15px; font-weight: 800; margin: 0 0 10px; letter-spacing: -0.01em; }
+  .ev-item {
+    padding: 9px 0;
+    border-top: 1px solid var(--t-border);
+  }
+  .ev-item:first-of-type { border-top: 0; padding-top: 0; }
+  .ev-date { font-size: 10.5px; font-weight: 700; color: var(--t-accent); }
+  .ev-title { font-size: 12.5px; font-weight: 700; margin: 2px 0; }
+  .ev-snip { font-size: 11px; color: var(--t-muted); }
+
+  .today-box {
+    background: var(--t-tint);
+    border: 1px solid var(--t-border);
+    border-radius: var(--t-radius);
+    padding: 12px;
+  }
+  .today-row { font-size: 11.5px; padding: 5px 0; border-top: 1px solid var(--t-border); }
+  .today-row:first-of-type { border-top: 0; }
+
+  /* === DIRECTION B: Full-bleed Photo Hero + Bento Dock === */
+  .hero-B {
+    position: relative;
+    height: 190px;
+    display: flex;
+    align-items: flex-end;
+    padding: 18px;
+  }
+  .hero-B::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(20,25,30,0.82) 12%, rgba(20,25,30,0.28) 65%, rgba(20,25,30,0.08));
+  }
+  .hero-B-inner {
+    position: relative;
+    z-index: 2;
+    color: #ffffff;
+    max-width: 480px;
+  }
+  .hero-B-inner h1 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    line-height: 1.15;
+    font-weight: 800;
+  }
+  .hero-B-inner p {
+    margin: 0 0 11px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.92);
+  }
+  .dock-B {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 12px 18px;
+    background: var(--t-tint);
+    border-bottom: 1px solid var(--t-border);
+  }
+  .dock-tile {
+    background: #ffffff;
+    border: 1px solid var(--t-border);
+    border-radius: var(--t-radius);
+    padding: 10px;
+  }
+  .dock-tile.accent-tile {
+    background: var(--t-accent);
+    color: #ffffff;
+    border-color: transparent;
+  }
+  .dock-tile.accent-tile .qcard-title, .dock-tile.accent-tile .qcard-sub { color: #ffffff; }
+  .bldg-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 14px 18px;
+  }
+  .bldg-card {
+    border: 1px solid var(--t-border);
+    border-radius: var(--t-radius);
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 95px 1fr;
+  }
+  .bldg-body { padding: 10px 12px; font-size: 11.5px; }
+
+  /* === DIRECTION C: Crisp Civic Portal === */
+  .hero-C {
+    display: grid;
+    grid-template-columns: 1.2fr 0.9fr;
+    gap: 18px;
+    padding: 20px 18px;
+    border-bottom: 1px solid var(--t-border);
+  }
+  .hero-C h1 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    line-height: 1.16;
+    letter-spacing: -0.02em;
+    font-weight: 800;
+  }
+  .hero-C p { margin: 0 0 12px; font-size: 12.5px; color: var(--t-muted); }
+  .notice-C {
+    border-left: 3px solid var(--t-accent);
+    background: var(--t-accent-soft);
+    padding: 9px 11px;
+    font-size: 11.5px;
+    border-radius: 0 var(--t-radius) var(--t-radius) 0;
+  }
+  .civic-list {
+    border-top: 2px solid var(--t-ink);
+  }
+  .civic-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 2px;
+    border-bottom: 1px solid var(--t-border);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .civic-row small { display: block; font-size: 10.5px; font-weight: 400; color: var(--t-muted); }
+  .civic-arrow { color: var(--t-accent); font-weight: 800; }
+
+  /* === INNER PAGE: Document Library (/dokumenti) === */
+  .docs-page { padding: 18px; }
+  .docs-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .docs-search {
+    border: 1px solid var(--t-border);
+    border-radius: var(--t-btn-radius);
+    padding: 6px 10px;
+    font-size: 11.5px;
+    color: var(--t-ink);
+    background: var(--t-tint);
+    width: 210px;
+  }
+  .cat-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .cpill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: var(--t-btn-radius);
+    border: 1px solid var(--t-border);
+    background: var(--t-surface);
+    color: var(--t-ink);
+    cursor: pointer;
+  }
+  .cpill.active {
+    background: var(--t-accent);
+    color: var(--t-accent-ink);
+    border-color: transparent;
+  }
+  .doc-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--t-border);
+    border-radius: var(--t-radius);
+    margin-bottom: 7px;
+    background: var(--t-surface);
+  }
+  .doc-meta { font-size: 10.5px; color: var(--t-muted); margin-top: 2px; }
+  .doc-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--t-accent-soft);
+    color: var(--t-accent);
+  }
+
+  /* Compliance Footer (4 columns) */
+  .site-footer {
+    background: var(--t-tint);
+    border-top: 1px solid var(--t-border);
+    padding: 14px 18px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    font-size: 10.5px;
+    color: var(--t-muted);
+  }
+  .site-footer strong {
+    display: block;
+    color: var(--t-ink);
+    font-size: 11px;
+    margin-bottom: 5px;
+  }
+  .site-footer div div { margin-bottom: 3px; }
+
+  /* Bottom switcher pill */
+  .switcher-bar {
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--foreground, #111827);
+    color: var(--background, #ffffff);
+    padding: 7px 14px;
+    border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.22);
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+  .switcher-bar button {
+    appearance: none;
+    border: 0;
+    background: rgba(255,255,255,0.16);
+    color: inherit;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  @media (max-width: 640px) {
+    .dir-tabs, .hero-A, .hero-C, .quick-strip, .dock-B, .sec-split, .bldg-grid, .site-footer {
+      grid-template-columns: 1fr;
+    }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="proto-shell" id="root"></div>
+
+<script>
+// PROTOTYPE (throwaway) — Three structurally different visual directions for ilindenche.net (#9)
+// All palettes verified WCAG 2.1 AA (>= 4.5:1 body/button contrast), zero cookies, swappable placeholder logo
+
+const DIRECTIONS = [
+  {
+    id: 'A',
+    name: 'Зеленият двор',
+    desc: 'Горско зелено + асиметричен hero + дневно меню на началната',
+    swatches: ['#1b5e3f', '#f3f7f4', '#13221a'],
+    spec: 'Акцент #1B5E3F (7.8:1) · Plus Jakarta Sans · Радиус 12px'
+  },
+  {
+    id: 'B',
+    name: 'Слънчев Илинден',
+    desc: 'Топъл теракот + цял фото-банер + карти за двете сгради',
+    swatches: ['#b84422', '#f5f7fa', '#1e242b'],
+    spec: 'Акцент #B84422 (5.4:1) · Nunito/Rubik · Меки 16px + pill бутони'
+  },
+  {
+    id: 'C',
+    name: 'Столичен стандарт',
+    desc: 'Граждански кобалт + чист индексен портал + остри линии',
+    swatches: ['#1d4ed8', '#f8fafc', '#0f172a'],
+    spec: 'Акцент #1D4ED8 (6.7:1) · Inter/IBM Plex · Остри 6px ъгли'
+  }
+];
+
+const DOCS = [
+  { title: 'Правилник за дейността на ДГ № 52 „Илинденче“ 2026–2027 г.', cat: 'Административни', meta: 'PDF · 560 KB · Актуален' },
+  { title: 'Отчет за изпълнение на бюджета — 3-то тримесечие 2026 г.', cat: 'Бюджет и отчети', meta: 'PDF · 1.42 MB · Публикуван по чл. 9' },
+  { title: 'Заявление за отсъствие по семейни причини (II–IV група)', cat: 'Бланки', meta: 'PDF · 95 KB · За родители' },
+  { title: 'Профил на купувача — връзка към ЦАИС ЕОП (app.eop.bg)', cat: 'Профил на купувача', meta: 'Външен регистър по ЗОП чл. 36а' }
+];
+
+const state = {
+  dir: new URLSearchParams(location.search).get('variant') || 'A',
+  page: 'home', // 'home' | 'docs'
+  docCat: 'Всички'
+};
+if (!['A','B','C'].includes(state.dir)) state.dir = 'A';
+
+function setDir(d) {
+  state.dir = d;
+  try {
+    const u = new URL(location.href);
+    u.searchParams.set('variant', d);
+    history.replaceState(null, '', u);
+  } catch {}
+  render();
+}
+
+function renderHeader(dir) {
+  return `
+    ${dir === 'C' ? `
+      <div class="civic-bar">
+        <span>Работно време: 07:00 – 19:00 · Сграда 1: ул. „Пловдив“ № 25 · Сграда 2: ул. „Кукуш“ № 15</span>
+        <span>Прием: <strong>kg.sofia.bg</strong></span>
+      </div>
+    ` : `
+      <div class="ann-bar">
+        <span><strong>Извънредно съобщение:</strong> Ден на отворените врати — 29–30 април. Очакваме Ви!</span>
+        <a href="javascript:void(0)">Подробности</a>
+      </div>
+    `}
+    <header class="site-header">
+      <div class="brand">
+        <div class="logo-slot" title="Временно лого — подменя се с новото лого">52</div>
+        <div class="brand-text">
+          <span class="brand-title">ДГ № 52 „Илинденче“</span>
+          <span class="brand-sub">Столична община · район „Илинден“</span>
+        </div>
+      </div>
+      <nav class="nav-links" aria-label="Основна навигация">
+        <span>За нас</span>
+        <span>За родителите</span>
+        <span class="menu-pill">Седмично меню</span>
+        <span class="${state.page==='docs'?'active':''}" onclick="state.page='docs';render()">Документи</span>
+        <span class="${state.page==='home'?'active':''}" onclick="state.page='home';render()">Събития</span>
+        <span>Контакти</span>
+      </nav>
+    </header>
+  `;
+}
+
+function renderHomeA() {
+  return `
+    <section class="hero-A">
+      <div>
+        <h1>Топла и сигурна среда за ранното детство в район „Илинден“</h1>
+        <p>Добре дошли в ДГ № 52 „Илинденче“ — две сгради сред зелени дворове, грижовен екип и прозрачна информация за Вас и Вашите деца.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="sbtn primary">Седмично меню</button>
+          <button class="sbtn" onclick="state.page='docs';render()">Документи и прием</button>
+        </div>
+      </div>
+      <div class="hero-A-media real-photo-yard">
+        <div class="media-chip">07:00 – 19:00 · 2 сгради · Ясла и градина</div>
+      </div>
+    </section>
+
+    <section class="quick-strip">
+      <div class="qcard">
+        <div class="qcard-title">Седмично меню</div>
+        <div class="qcard-sub">Ясла и Детска градина</div>
+        <span class="qcard-link">Вижте за днес →</span>
+      </div>
+      <div class="qcard">
+        <div class="qcard-title">Прием (ИСОДЗ)</div>
+        <div class="qcard-sub">Насоки и kg.sofia.bg</div>
+        <span class="qcard-link">Условия →</span>
+      </div>
+      <div class="qcard">
+        <div class="qcard-title">Бланки за отсъствие</div>
+        <div class="qcard-sub">Готови PDF формуляри</div>
+        <span class="qcard-link" onclick="state.page='docs';render()" style="cursor:pointer;">Свалете →</span>
+      </div>
+      <div class="qcard">
+        <div class="qcard-title">Сграда 1 и Сграда 2</div>
+        <div class="qcard-sub">Телефони и адреси</div>
+        <span class="qcard-link">Контакти →</span>
+      </div>
+    </section>
+
+    <section class="sec-split">
+      <div>
+        <h2 class="sec-h">Последни събития</h2>
+        <div class="ev-item">
+          <div class="ev-date">02 ноември 2026</div>
+          <div class="ev-title">Честване на 1 ноември — Ден на народните будители</div>
+          <div class="ev-snip">Празнична програма с участието на децата от подготвителните групи.</div>
+        </div>
+        <div class="ev-item">
+          <div class="ev-date">21 октомври 2026</div>
+          <div class="ev-title">Творческа работилница в група „Делфин“ — Месец на тиквата</div>
+          <div class="ev-snip">Есенни ателиета и рисуване на открито в двора на градината.</div>
+        </div>
+      </div>
+      <aside class="today-box">
+        <h2 class="sec-h" style="font-size:13.5px;">Днес в чинията (Четвъртък)</h2>
+        <div class="today-row"><strong>Закуска:</strong> Сандвич с масло и мед, чай · <em>10 ч. Сирене</em></div>
+        <div class="today-row"><strong>Обяд:</strong> Доматена супа · Свинско със зеле · Плод</div>
+        <div class="today-row"><strong>Сл. закуска:</strong> Кифла, айрян</div>
+        <div style="margin-top:8px;"><button class="sbtn primary" style="width:100%;font-size:11px;">Цялата седмица и Ясла →</button></div>
+      </aside>
+    </section>
+  `;
+}
+
+function renderHomeB() {
+  return `
+    <section class="hero-B real-photo-yard">
+      <div class="hero-B-inner">
+        <h1>ДГ № 52 „Илинденче“ — място за игри, грижа и усмивки</h1>
+        <p>Две обновени сгради сред зеленина в район „Илинден“ за деца от яслена до предучилищна възраст.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="sbtn primary">Вижте седмичното меню</button>
+          <button class="sbtn" onclick="state.page='docs';render()">Прием и документи</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="dock-B">
+      <div class="dock-tile accent-tile">
+        <div class="qcard-title">Седмично меню</div>
+        <div class="qcard-sub">07–11.12.2026 · Днес: Доматена супа</div>
+      </div>
+      <div class="dock-tile">
+        <div class="qcard-title">Прием в kg.sofia.bg</div>
+        <div class="qcard-sub">Медицински документи и срокове</div>
+      </div>
+      <div class="dock-tile">
+        <div class="qcard-title">Бланки и документи</div>
+        <div class="qcard-sub">Отсъствия, бюджет, ДОД</div>
+      </div>
+      <div class="dock-tile">
+        <div class="qcard-title">Празници и срещи</div>
+        <div class="qcard-sub">Актуални дати за родители</div>
+      </div>
+    </section>
+
+    <section class="bldg-grid">
+      <div class="bldg-card">
+        <div class="real-photo-b1"></div>
+        <div class="bldg-body">
+          <strong>Сграда 1</strong>
+          <div style="color:var(--t-muted);margin:3px 0 6px;">ж.к. Света Троица, ул. „Пловдив“ № 25</div>
+          <span class="qcard-link" style="margin:0;">Обадете се · Карта →</span>
+        </div>
+      </div>
+      <div class="bldg-card">
+        <div class="real-photo-yard"></div>
+        <div class="bldg-body">
+          <strong>Сграда 2</strong>
+          <div style="color:var(--t-muted);margin:3px 0 6px;">район „Илинден“, ул. „Кукуш“ № 15</div>
+          <span class="qcard-link" style="margin:0;">Обадете се · Карта →</span>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderHomeC() {
+  return `
+    <section class="hero-C">
+      <div>
+        <h1>ДГ № 52 „Илинденче“ — София</h1>
+        <p>Официален информационен портал за родители, кандидати за прием и институционална прозрачност.</p>
+        <div class="notice-C">
+          <strong>Актуално съобщение:</strong> Ден на отворените врати на 29–30 април в Сграда 1 и Сграда 2. Заповядайте!
+        </div>
+      </div>
+      <div class="civic-list">
+        <div class="civic-row">
+          <div>Седмично меню<small>Актуална седмица 07–11.12 · Ясла и градина</small></div>
+          <span class="civic-arrow">→</span>
+        </div>
+        <div class="civic-row" onclick="state.page='docs';render()" style="cursor:pointer;">
+          <div>Документи и бюджет<small>Правилник, отчети, Обществен съвет, ЗДОИ</small></div>
+          <span class="civic-arrow">→</span>
+        </div>
+        <div class="civic-row">
+          <div>Прием и документи при постъпване<small>ИСОДЗ (kg.sofia.bg) и медицински изисквания</small></div>
+          <span class="civic-arrow">→</span>
+        </div>
+        <div class="civic-row">
+          <div>Контакти и работно време<small>Сграда 1 и Сграда 2 · 07:00 – 19:00</small></div>
+          <span class="civic-arrow">→</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-split" style="grid-template-columns:1fr 1fr;">
+      <div>
+        <h2 class="sec-h">Последни събития</h2>
+        <div class="ev-item">
+          <div class="ev-date">02.11.2026</div>
+          <div class="ev-title">Честване на 1 ноември — Ден на народните будители</div>
+        </div>
+        <div class="ev-item">
+          <div class="ev-date">21.10.2026</div>
+          <div class="ev-title">Творческа работилница в група „Делфин“</div>
+        </div>
+      </div>
+      <div>
+        <h2 class="sec-h">Проекти и програми</h2>
+        <div class="ev-item">
+          <div class="ev-date">Активен проект</div>
+          <div class="ev-title">„Силен старт“ · „София спортува“ · НП „БДП“</div>
+          <div class="ev-snip">Образователни и спортни инициативи в подкрепа на децата.</div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderDocsPage() {
+  const cats = ['Всички', 'Административни', 'Бланки', 'Бюджет и отчети', 'Обществен съвет', 'ДОД', 'Профил на купувача', 'ЗДОИ'];
+  const filtered = state.docCat === 'Всички' ? DOCS : DOCS.filter(d => d.cat === state.docCat);
+  return `
+    <section class="docs-page">
+      <div class="docs-top">
+        <div>
+          <h1 style="margin:0;font-size:19px;font-weight:800;">Документи и публична прозрачност</h1>
+          <div style="font-size:11.5px;color:var(--t-muted);margin-top:2px;">Филтрирайте по категория или потърсете конкретен документ.</div>
+        </div>
+        <div class="docs-search">Търсене на документ...</div>
+      </div>
+      <div class="cat-pills">
+        ${cats.map(c => `<button class="cpill ${state.docCat===c?'active':''}" onclick="state.docCat='${c}';render()">${c}</button>`).join('')}
+      </div>
+      ${(filtered.length ? filtered : DOCS.slice(0,2)).map(d => `
+        <div class="doc-row">
+          <div>
+            <div style="font-size:12.5px;font-weight:700;">${d.title}</div>
+            <div class="doc-meta">${d.meta}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+            <span class="doc-tag">${d.cat}</span>
+            <button class="sbtn primary" style="padding:5px 10px;font-size:11px;">Отвори</button>
+          </div>
+        </div>
+      `).join('')}
+    </section>
+  `;
+}
+
+function renderFooter() {
+  return `
+    <footer class="site-footer">
+      <div><strong>За градината</strong><div>Кои сме ние</div><div>Екип и групи</div><div>Проекти</div></div>
+      <div><strong>За родителите</strong><div>Седмично меню</div><div>Прием (kg.sofia.bg)</div><div>Дневен режим</div></div>
+      <div><strong>Прозрачност</strong><div>Бюджет и отчети</div><div>Обществен съвет</div><div>Профил на купувача</div><div>Достъп до информация (ЗДОИ)</div></div>
+      <div><strong>Правна информация</strong><div>Декларация за достъпност</div><div>Политика за лични данни</div><div>Общи условия</div><div>Карта на сайта</div></div>
+    </footer>
+  `;
+}
+
+function render() {
+  const cur = DIRECTIONS.find(d => d.id === state.dir);
+  const bodyHtml = state.page === 'docs'
+    ? renderDocsPage()
+    : (state.dir === 'A' ? renderHomeA() : state.dir === 'B' ? renderHomeB() : renderHomeC());
+
+  document.getElementById('root').innerHTML = `
+    <div class="dir-tabs" role="tablist" aria-label="Визуални посоки">
+      ${DIRECTIONS.map(d => `
+        <button class="dtab ${d.id===state.dir?'active':''}" onclick="setDir('${d.id}')">
+          <div class="dtab-head">
+            <span class="dtab-key">Посока ${d.id}</span>
+            <span class="swatch-row">${d.swatches.map(c => `<span class="sw" style="background:${c}"></span>`).join('')}</span>
+          </div>
+          <div class="dtab-name">${d.name}</div>
+          <div class="dtab-desc">${d.desc}</div>
+        </button>
+      `).join('')}
+    </div>
+
+    <div class="ctrl-row">
+      <div class="page-seg" role="tablist" aria-label="Изглед на страница">
+        <button class="${state.page==='home'?'active':''}" onclick="state.page='home';render()">Начална страница</button>
+        <button class="${state.page==='docs'?'active':''}" onclick="state.page='docs';render()">Вътрешна: Документи</button>
+      </div>
+      <span class="spec-pill">${cur.spec}</span>
+    </div>
+
+    <div class="site-frame">
+      <div class="site theme-${state.dir}">
+        ${renderHeader(state.dir)}
+        ${bodyHtml}
+        ${renderFooter()}
+      </div>
+    </div>
+
+    <div class="switcher-bar" role="region" aria-label="Превключване на посока">
+      <button aria-label="Предишна посока" onclick="cycle(-1)">←</button>
+      <span>Посока ${cur.id} (${cur.name})</span>
+      <button aria-label="Следваща посока" onclick="cycle(1)">→</button>
+    </div>
+  `;
+}
+
+function cycle(delta) {
+  const i = DIRECTIONS.findIndex(d => d.id === state.dir);
+  setDir(DIRECTIONS[(i + delta + DIRECTIONS.length) % DIRECTIONS.length].id);
+}
+
+window.addEventListener('keydown', (e) => {
+  if (['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)) return;
+  if (e.key === 'ArrowLeft') cycle(-1);
+  if (e.key === 'ArrowRight') cycle(1);
+});
+
+render();
+</script>
+</body>
+</html>
