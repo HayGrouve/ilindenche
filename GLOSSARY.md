@@ -37,3 +37,17 @@ _Avoid_: Програма (reserved for educational curriculum / daily schedule)
 **Страница** (`StaticPage`):
 An evergreen institutional page covering core kindergarten information, schedules, admissions guidance, contacts, or legal disclosures.
 _Avoid_: Статична публикация, секция
+
+## Institutional Structure & Alerts
+
+**Група** (`ClassroomGroup`):
+An individual classroom group (e.g., *„Мечо Пух“*, *„Делфин“*) belonging to a **Звено** and a **Сграда**, with its assigned teachers and staff.
+_Avoid_: Клас, отделение
+
+**Сграда** (`Building`):
+One of the kindergarten's two physical locations in Sofia (*Сграда 1* on ул. „Пловдив“ № 25 and *Сграда 2* on ул. „Кукуш“).
+_Avoid_: Филиал, база (unless specifically referring to *Материална база*)
+
+**Извънредно съобщение** (`AnnouncementBanner`):
+A site-wide dismissible notice toggled by staff for urgent closures, admissions windows, open days, or important parent alerts.
+_Avoid_: Попъп, реклама, нотификация
