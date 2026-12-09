@@ -2,18 +2,9 @@
 
 import * as React from "react";
 import {
-  ArchiveIcon,
-  ArrowLeftIcon,
-  BabyIcon,
-  BowlFoodIcon,
-  CalendarBlankIcon,
   CaretDownIcon,
   FilePdfIcon,
-  InfoIcon,
   PrinterIcon,
-  RowsIcon,
-  SparkleIcon,
-  TableIcon,
 } from "@phosphor-icons/react";
 import { resolveMenuForUnit } from "@/lib/menu-parser";
 import type {
@@ -23,7 +14,6 @@ import type {
   WeeklyMenu,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 import { AllergenFilter } from "./AllergenFilter";
 import { DesktopWeekTable } from "./DesktopWeekTable";
 import { PdfFallbackCards, SecondaryPdfLinks } from "./PdfFallbackCards";
@@ -51,6 +41,15 @@ export interface WeeklyMenuViewProps {
 }
 
 type DesktopViewMode = "auto" | "day";
+
+const CONTAINER =
+  "mx-auto w-full max-w-6xl px-5 pt-10 lg:px-8 lg:pt-14 print:hidden";
+/** One half of a joined two-segment control (same as the homepage widget). */
+const SEGMENT =
+  "relative min-h-11 border px-3 py-1.5 type-meta leading-tight font-semibold transition-colors first:rounded-l-md last:-ml-px last:rounded-r-md focus-visible:z-20";
+const SEGMENT_ON = "z-10 border-brand bg-brand text-white";
+const SEGMENT_OFF =
+  "border-input bg-white text-foreground hover:bg-brand-soft";
 
 export function WeeklyMenuView({
   activeMenu,
@@ -168,28 +167,22 @@ export function WeeklyMenuView({
   // Graceful empty state when no menus exist at all
   if (!displayedMenu) {
     return (
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
-        <header className="card-dvor p-6 shadow-xs sm:p-8">
-          <Badge variant="secondary" className="mb-3 rounded-full px-3 py-1">
-            {siteSettings.shortName} · Хранене
-          </Badge>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+      <div className={CONTAINER}>
+        <header>
+          <h1 className="type-h1 font-extrabold text-foreground">
             Седмично меню
           </h1>
-          <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          <p className="mt-5 max-w-[62ch] type-lead text-foreground">
             В момента няма публикувано седмично меню. При въпроси относно
             храненето на децата можете да се свържете с администрацията на{" "}
             <a
               href={`tel:${siteSettings.building1.phone.replace(/\s+/g, "")}`}
-              className="font-semibold text-[var(--brand)] underline underline-offset-4"
+              className="link-text tabular-nums"
             >
               {siteSettings.building1.phone}
             </a>{" "}
             или на{" "}
-            <a
-              href={`mailto:${siteSettings.email}`}
-              className="font-semibold text-[var(--brand)] underline underline-offset-4"
-            >
+            <a href={`mailto:${siteSettings.email}`} className="link-text">
               {siteSettings.email}
             </a>
             .
@@ -214,224 +207,144 @@ export function WeeklyMenuView({
 
   return (
     <>
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 print:hidden">
+      <div className={CONTAINER}>
         {/* Archive viewing banner */}
         {isViewingArchive ? (
           <div
             role="status"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[#B87503] bg-[#FEF6E2] px-4 py-3 text-sm text-foreground"
+            className="mb-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-md bg-[var(--mint-strong)] px-5 py-4 text-foreground sm:px-7"
           >
-            <div className="flex items-center gap-2">
-              <ArchiveIcon
-                weight="bold"
-                className="size-4 shrink-0 text-[#9A5D00]"
-                aria-hidden="true"
-              />
-              <span>
-                Разглеждате архивно седмично меню за{" "}
-                <strong className="font-bold">{weekLabel}</strong>.
-              </span>
-            </div>
+            <p>
+              Разглеждате архивно седмично меню за{" "}
+              <strong className="font-bold tabular-nums">{weekLabel}</strong>.
+            </p>
             <button
               type="button"
               onClick={() => handleSelectArchiveWeek(null)}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[var(--brand)] px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#145033]"
+              className="btn-pill"
             >
-              <ArrowLeftIcon
-                weight="bold"
-                className="size-3.5"
-                aria-hidden="true"
-              />
               Към актуалната седмица
             </button>
           </div>
         ) : null}
 
-        {/* Page Hero & Primary Controls */}
-        <header className="card-dvor flex flex-col gap-5 p-5 shadow-xs sm:p-8">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div className="max-w-2xl space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge
-                  variant="secondary"
-                  className="rounded-full px-3 py-1 text-xs font-semibold"
-                >
-                  <CalendarBlankIcon
-                    weight="bold"
-                    className="size-3.5 text-[var(--brand)]"
-                    aria-hidden="true"
-                  />
-                  Седмица {weekLabel}
-                </Badge>
-                {!isViewingArchive ? (
-                  <Badge className="rounded-full bg-[var(--brand-accent)] px-3 py-1 text-xs font-bold text-foreground">
-                    Актуално меню
-                  </Badge>
-                ) : null}
-              </div>
+        {/* Page header: title, week, intro and actions sit on the page */}
+        <header>
+          <h1 className="type-h1 font-extrabold text-foreground">
+            Седмично меню
+          </h1>
+          <p className="mt-3 type-h3 font-bold text-brand tabular-nums">
+            Седмица {weekLabel}
+          </p>
+          <p className="mt-5 max-w-[62ch] type-lead text-foreground">
+            Изберете звеното на Вашето дете, за да видите седмичното меню по
+            дни, да отбележите алергени или да отпечатате лист за
+            информационното табло.
+          </p>
 
-              <h1 className="text-3xl leading-tight font-bold tracking-tight text-foreground sm:text-4xl">
-                Седмично меню
-              </h1>
-              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                Изберете звеното на Вашето дете, за да видите седмичното меню по
-                дни, да отбележите алергени или да отпечатате лист за
-                информационното табло.
-              </p>
-            </div>
-
-            {/* Print + Secondary PDF actions */}
-            {!pdfOnly ? (
-              <div className="flex flex-col items-start gap-2.5 lg:items-end">
-                <button
-                  type="button"
-                  onClick={handlePrint}
-                  className="btn-pill min-h-11 text-sm"
-                >
-                  <PrinterIcon
-                    weight="bold"
-                    className="size-4 shrink-0"
-                    aria-hidden="true"
-                  />
-                  Версия за печат (табло)
-                </button>
-                <SecondaryPdfLinks links={pdfLinks} activeUnit={unit} />
-              </div>
-            ) : null}
-          </div>
-
-          {/* Segmented Звено Switcher + Desktop View Mode Toggle */}
-          <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <div
-              role="tablist"
-              aria-label="Изберете звено"
-              className="flex w-full items-stretch gap-1 rounded-full border border-border bg-[var(--brand-soft)] p-1 sm:inline-flex sm:w-auto sm:gap-1.5"
-            >
-              {AGE_UNIT_OPTIONS.map((option, idx) => {
-                const isSelected = unit === option.value;
-                const Icon =
-                  option.value === "nursery" ? BabyIcon : BowlFoodIcon;
-                return (
-                  <button
-                    key={option.value}
-                    ref={(el) => {
-                      tabRefs.current[option.value] = el;
-                    }}
-                    id={`unit-tab-${option.value}`}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    aria-controls="weekly-menu-tabpanel"
-                    tabIndex={isSelected ? 0 : -1}
-                    onClick={() => setUnit(option.value)}
-                    onKeyDown={(event) => handleUnitKeyDown(event, idx)}
-                    className={cn(
-                      "inline-flex min-h-11 flex-auto items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] transition-all sm:flex-none sm:gap-2 sm:px-5 sm:py-2 sm:text-sm",
-                      isSelected
-                        ? "bg-[var(--brand)] font-bold text-white shadow-xs"
-                        : "bg-transparent font-semibold text-foreground hover:bg-secondary/80"
-                    )}
-                  >
-                    <Icon
-                      weight="bold"
-                      className="size-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span className="flex flex-col items-start leading-tight sm:flex-row sm:items-baseline sm:gap-1">
-                      <span className="whitespace-nowrap">{option.label}</span>
-                      <span
-                        className={cn(
-                          "text-[11px] font-normal whitespace-nowrap sm:text-sm",
-                          isSelected ? "text-white/90" : "text-muted-foreground"
-                        )}
-                      >
-                        ({option.ageRange})
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {!pdfOnly ? (
-              <div
-                role="group"
-                aria-label="Начин на преглед"
-                className="hidden items-center gap-1 rounded-full border border-border bg-[var(--brand-soft)] p-1 lg:inline-flex"
-              >
-                <button
-                  type="button"
-                  aria-pressed={desktopViewMode === "auto"}
-                  onClick={() => setDesktopViewMode("auto")}
-                  className={cn(
-                    "inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
-                    desktopViewMode === "auto"
-                      ? "bg-white text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <TableIcon
-                    weight="bold"
-                    className="size-3.5"
-                    aria-hidden="true"
-                  />
-                  Цялата седмица
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={desktopViewMode === "day"}
-                  onClick={() => setDesktopViewMode("day")}
-                  className={cn(
-                    "inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
-                    desktopViewMode === "day"
-                      ? "bg-white text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <RowsIcon
-                    weight="bold"
-                    className="size-3.5"
-                    aria-hidden="true"
-                  />
-                  По дни
-                </button>
-              </div>
-            ) : null}
-          </div>
-
-          {/* Helpful note when Ясла is active */}
-          {!pdfOnly && unit === "nursery" ? (
-            <div className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-dashed border-[#A66300] bg-[#FFFBF2] px-4 py-3 text-sm text-foreground">
-              <SparkleIcon
-                weight="fill"
-                className="mt-0.5 size-4 shrink-0 text-[#9A5D00]"
-                aria-hidden="true"
-              />
-              <p className="leading-snug">
-                {nurseryDiffCount > 0 || breadDiffersInNursery ? (
-                  <>
-                    Менюто за звено <strong>Ясла (1–3 г.)</strong> съвпада с
-                    това за Детска градина, с изключение на маркираните с{" "}
-                    <strong>„Различно в Ясла“</strong> ястия
-                    {breadDiffersInNursery ? " и вида хляб" : ""}.
-                  </>
-                ) : (
-                  <>
-                    За тази седмица менюто за звено <strong>Ясла (1–3 г.)</strong>{" "}
-                    съвпада изцяло с менюто за звено Детска градина.
-                  </>
-                )}
-              </p>
+          {/* Print + original PDF actions */}
+          {!pdfOnly ? (
+            <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-2">
+              <button type="button" onClick={handlePrint} className="btn-pill">
+                <PrinterIcon className="size-5 shrink-0" aria-hidden="true" />
+                Версия за печат (табло)
+              </button>
+              <SecondaryPdfLinks links={pdfLinks} activeUnit={unit} />
             </div>
           ) : null}
         </header>
+
+        {/* Звено switch + desktop view switch */}
+        <div className="mt-10 flex flex-col gap-3 lg:mt-14 lg:flex-row lg:items-center lg:justify-between">
+          <div
+            role="tablist"
+            aria-label="Изберете звено"
+            className="grid w-full grid-cols-2 sm:w-[28rem]"
+          >
+            {AGE_UNIT_OPTIONS.map((option, idx) => {
+              const isSelected = unit === option.value;
+              return (
+                <button
+                  key={option.value}
+                  ref={(el) => {
+                    tabRefs.current[option.value] = el;
+                  }}
+                  id={`unit-tab-${option.value}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  aria-controls="weekly-menu-tabpanel"
+                  tabIndex={isSelected ? 0 : -1}
+                  onClick={() => setUnit(option.value)}
+                  onKeyDown={(event) => handleUnitKeyDown(event, idx)}
+                  className={cn(SEGMENT, isSelected ? SEGMENT_ON : SEGMENT_OFF)}
+                >
+                  <span className="whitespace-nowrap">{option.label}</span>{" "}
+                  <span className="font-medium whitespace-nowrap">
+                    ({option.ageRange})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {!pdfOnly ? (
+            <div
+              role="group"
+              aria-label="Начин на преглед"
+              className="hidden w-[22rem] grid-cols-2 lg:grid"
+            >
+              <button
+                type="button"
+                aria-pressed={desktopViewMode === "auto"}
+                onClick={() => setDesktopViewMode("auto")}
+                className={cn(
+                  SEGMENT,
+                  desktopViewMode === "auto" ? SEGMENT_ON : SEGMENT_OFF
+                )}
+              >
+                Цялата седмица
+              </button>
+              <button
+                type="button"
+                aria-pressed={desktopViewMode === "day"}
+                onClick={() => setDesktopViewMode("day")}
+                className={cn(
+                  SEGMENT,
+                  desktopViewMode === "day" ? SEGMENT_ON : SEGMENT_OFF
+                )}
+              >
+                По дни
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Helpful note when Ясла is active */}
+        {!pdfOnly && unit === "nursery" ? (
+          <p className="mt-5 max-w-[75ch] text-foreground">
+            {nurseryDiffCount > 0 || breadDiffersInNursery ? (
+              <>
+                Менюто за звено <strong>Ясла (1–3 г.)</strong> съвпада с това
+                за Детска градина, с изключение на маркираните с{" "}
+                <strong>„Различно в Ясла“</strong> ястия
+                {breadDiffersInNursery ? " и вида хляб" : ""}.
+              </>
+            ) : (
+              <>
+                За тази седмица менюто за звено <strong>Ясла (1–3 г.)</strong>{" "}
+                съвпада изцяло с менюто за звено Детска градина.
+              </>
+            )}
+          </p>
+        ) : null}
 
         {/* Active Звено Tab Panel */}
         <div
           id="weekly-menu-tabpanel"
           role="tabpanel"
           aria-labelledby={`unit-tab-${unit}`}
-          className="flex flex-col gap-6"
+          className="mt-10 lg:mt-12"
         >
           {pdfOnly ? (
             <PdfFallbackCards
@@ -448,9 +361,10 @@ export function WeeklyMenuView({
                 matchCount={allergenMatchCount}
               />
 
-              {/* Mobile-First „Днес“ Day-Card View (also shown on desktop when „По дни“ is selected) */}
+              {/* Mobile-first day view (also shown on desktop when „По дни“ is selected) */}
               <div
                 className={cn(
+                  "mt-8 lg:mt-10",
                   desktopViewMode === "auto" ? "lg:hidden" : "block"
                 )}
               >
@@ -464,9 +378,9 @@ export function WeeklyMenuView({
                 />
               </div>
 
-              {/* Desktop Full-Week Table (shown by default on lg+) */}
+              {/* Desktop full-week table (shown by default on lg+) */}
               {desktopViewMode === "auto" ? (
-                <div className="hidden lg:block">
+                <div className="mt-10 hidden lg:block">
                   <DesktopWeekTable
                     resolvedMenu={resolvedMenu}
                     todayIndex={todayIndex}
@@ -477,56 +391,42 @@ export function WeeklyMenuView({
               ) : null}
 
               {/* Allergen & nutrition disclaimer note */}
-              <div className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-border bg-white/80 px-4 py-3 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                <InfoIcon
-                  weight="bold"
-                  className="mt-0.5 size-4 shrink-0 text-[var(--brand)]"
-                  aria-hidden="true"
-                />
-                <p>
-                  Възможни са промени в седмичното меню при доставка на сезонни
-                  продукти. При хранителни алергии или специален режим на Вашето
-                  дете, моля уведомете медицинската сестра в съответната сграда.
-                </p>
-              </div>
+              <p className="mt-8 rounded-md bg-[var(--mint-strong)] px-5 py-4 text-foreground sm:px-7 sm:py-5">
+                Възможни са промени в седмичното меню при доставка на сезонни
+                продукти. При хранителни алергии или специален режим на Вашето
+                дете, моля уведомете медицинската сестра в съответната сграда.
+              </p>
             </>
           )}
         </div>
 
         {/* Collapsible Previous Weeks Archive */}
         {archivedMenus.length > 0 ? (
-          <section aria-labelledby="menu-archive-heading" className="pt-2">
-            <details className="group card-dvor overflow-hidden shadow-xs">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-[var(--brand-soft)]/60 sm:px-6 [&::-webkit-details-marker]:hidden">
-                <div className="flex items-center gap-3">
-                  <span className="inline-grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-[var(--brand)]">
-                    <ArchiveIcon
-                      weight="bold"
-                      className="size-4"
-                      aria-hidden="true"
-                    />
-                  </span>
-                  <div>
-                    <h2
-                      id="menu-archive-heading"
-                      className="text-base font-bold text-foreground"
-                    >
-                      Архив на предходни седмици ({archivedMenus.length})
-                    </h2>
-                    <p className="text-xs text-muted-foreground">
-                      Разгънете, за да прегледате или изтеглите менюта от
-                      минали седмици.
-                    </p>
-                  </div>
+          <section
+            aria-labelledby="menu-archive-heading"
+            className="mt-12 lg:mt-20"
+          >
+            <details className="group border-y border-border">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-md py-5 text-left [&::-webkit-details-marker]:hidden">
+                <div>
+                  <h2
+                    id="menu-archive-heading"
+                    className="type-h3 font-bold text-foreground"
+                  >
+                    Архив на предходни седмици ({archivedMenus.length})
+                  </h2>
+                  <p className="type-meta text-muted-foreground">
+                    Разгънете, за да прегледате или изтеглите менюта от
+                    минали седмици.
+                  </p>
                 </div>
                 <CaretDownIcon
-                  weight="bold"
-                  className="size-5 shrink-0 text-muted-foreground transition-transform duration-150 group-open:rotate-180"
+                  className="size-6 shrink-0 text-foreground group-open:rotate-180"
                   aria-hidden="true"
                 />
               </summary>
 
-              <ul className="divide-y divide-border border-t border-border bg-white">
+              <ul className="divide-y divide-border border-t border-border">
                 {archivedMenus.map((archiveItem) => {
                   const archiveLabel = formatWeekArchiveLabel(archiveItem);
                   const archivePdfs = getPdfLinksForMenu(archiveItem);
@@ -537,42 +437,33 @@ export function WeeklyMenuView({
                   return (
                     <li
                       key={archiveItem.slug}
-                      className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                      className="flex flex-col gap-x-8 gap-y-1 py-4 md:flex-row md:items-center md:justify-between"
                     >
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold text-foreground tabular-nums sm:text-base">
-                            Седмица {archiveLabel}
-                          </span>
-                          {archivePdfOnly ? (
-                            <Badge
-                              variant="secondary"
-                              className="rounded-full text-[11px]"
-                            >
-                              Само PDF
-                            </Badge>
-                          ) : null}
+                      <div>
+                        <p className="font-semibold text-foreground tabular-nums">
+                          Седмица {archiveLabel}
                           {isCurrentlyOpened ? (
-                            <Badge className="rounded-full bg-[var(--brand)] text-[11px] text-white">
-                              Преглеждате в момента
-                            </Badge>
+                            <span className="font-semibold text-brand">
+                              {" "}
+                              · Преглеждате в момента
+                            </span>
                           ) : null}
-                        </div>
-                        <p className="text-xs text-muted-foreground">
+                        </p>
+                        <p className="type-meta text-muted-foreground">
                           {archivePdfOnly
                             ? "Публикувано като PDF документ от кухнята."
                             : "Пълно структурирано меню за Детска градина и Ясла."}
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-x-6">
                         <button
                           type="button"
                           onClick={() => {
                             handleSelectArchiveWeek(archiveItem.slug);
                             window.scrollTo({ top: 0, behavior: "smooth" });
                           }}
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--brand)] bg-white px-3.5 py-1.5 text-xs font-bold text-[var(--brand)] transition-colors hover:bg-[var(--brand)] hover:text-white"
+                          className="link-text"
                         >
                           Отворете менюто
                         </button>
@@ -583,11 +474,10 @@ export function WeeklyMenuView({
                             href={pdf.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-[var(--brand-soft)] px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-[var(--brand)] hover:bg-secondary"
+                            className="link-text inline-flex items-center gap-1.5"
                           >
                             <FilePdfIcon
-                              weight="bold"
-                              className="size-3.5 text-[var(--brand)]"
+                              className="size-5 shrink-0"
                               aria-hidden="true"
                             />
                             <span>PDF · {pdf.label}</span>

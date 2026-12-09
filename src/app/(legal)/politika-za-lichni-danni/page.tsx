@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
 import {
-  ArrowRightIcon,
   ArrowSquareOutIcon,
   EnvelopeSimpleIcon,
-  PhoneCallIcon,
-  ShieldCheckIcon,
+  PhoneIcon,
 } from "@phosphor-icons/react/dist/ssr";
-import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
 import { toTelHref } from "@/components/pages/format-bg";
+import {
+  Callout,
+  CONTACT_LINK,
+  NewWindowNote,
+  SideLinks,
+  SidePanel,
+} from "@/components/pages/page-parts";
 import { getSiteSettings, getStaticPageBySlug } from "@/lib/content";
 
 export function generateMetadata(): Metadata {
@@ -32,87 +36,66 @@ export default function PolitikaZaLichniDanniPage() {
   const settings = getSiteSettings();
 
   const topCallout = (
-    <div className="rounded-[var(--radius-sm)] border border-[var(--brand)]/25 bg-[var(--brand-soft)] p-5">
-      <p className="flex items-center gap-2 text-sm font-bold text-[var(--brand)]">
-        <ShieldCheckIcon weight="bold" className="size-5 shrink-0" aria-hidden="true" />
-        Този уебсайт не използва проследяващи или рекламни бисквитки
-      </p>
-      <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+    <Callout title="Този уебсайт не използва проследяващи или рекламни бисквитки">
+      <p className="max-w-[68ch]">
         Съгласно чл. 4а, ал. 4 от ЗЕТ не се изисква банер за съгласие с
         бисквитки. Външните карти се зареждат единствено след Ваше изрично
         натискане.
       </p>
-    </div>
+    </Callout>
   );
 
   const aside = (
     <>
-      <div className="card-dvor space-y-3 p-5 shadow-xs">
-        <h2 className="text-base font-bold text-foreground">
-          Длъжностно лице по защита на данните
-        </h2>
-        <p className="text-sm font-medium text-foreground">{settings.dpo.name}</p>
-        <div className="flex flex-col gap-2 text-sm">
-          <a
-            href={`mailto:${settings.dpo.email}`}
-            className="inline-flex items-center gap-2 font-bold text-[var(--brand)] hover:underline"
-          >
-            <EnvelopeSimpleIcon weight="bold" className="size-4" aria-hidden="true" />
-            {settings.dpo.email}
-          </a>
-          {settings.dpo.phone ? (
-            <a
-              href={toTelHref(settings.dpo.phone)}
-              className="inline-flex items-center gap-2 font-bold text-[var(--brand)] tabular-nums hover:underline"
-            >
-              <PhoneCallIcon weight="bold" className="size-4" aria-hidden="true" />
-              {settings.dpo.phone}
+      <SidePanel title="Длъжностно лице по защита на данните">
+        <p className="font-bold">{settings.dpo.name}</p>
+        <ul className="space-y-1.5">
+          <li>
+            <a href={`mailto:${settings.dpo.email}`} className={CONTACT_LINK}>
+              <EnvelopeSimpleIcon className="size-5 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 break-words">{settings.dpo.email}</span>
             </a>
+          </li>
+          {settings.dpo.phone ? (
+            <li>
+              <a href={toTelHref(settings.dpo.phone)} className={CONTACT_LINK}>
+                <PhoneIcon className="size-5 shrink-0" aria-hidden="true" />
+                {settings.dpo.phone}
+              </a>
+            </li>
           ) : null}
-        </div>
-      </div>
+        </ul>
+      </SidePanel>
 
-      <div className="card-dvor space-y-2.5 p-5 shadow-xs">
-        <h2 className="text-base font-bold text-foreground">Надзорен орган</h2>
-        <p className="text-sm text-muted-foreground">
+      <SidePanel title="Надзорен орган">
+        <p>
           Комисия за защита на личните данни (КЗЛД), гр. София 1592, бул.
           „Проф. Цветан Лазаров“ № 2
         </p>
-        <a
-          href="https://www.cpdp.bg/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-sm font-bold text-[var(--brand)] hover:underline"
-        >
-          cpdp.bg
-          <ArrowSquareOutIcon weight="bold" className="size-3.5" aria-hidden="true" />
-          <span className="sr-only"> (отваря се в нов прозорец)</span>
-        </a>
-      </div>
+        <p>
+          <a
+            href="https://www.cpdp.bg/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={CONTACT_LINK}
+          >
+            <ArrowSquareOutIcon className="size-5 shrink-0" aria-hidden="true" />
+            cpdp.bg
+            <NewWindowNote />
+          </a>
+        </p>
+      </SidePanel>
 
-      <nav aria-label="Правна информация" className="card-dvor p-5 shadow-xs">
-        <h2 className="mb-3 text-base font-bold text-foreground">
-          Правна информация
-        </h2>
-        <ul className="space-y-2 text-sm">
-          {[
+      <SidePanel title="Правна информация" navLabel="Правна информация">
+        <SideLinks
+          items={[
             { label: "Декларация за достъпност", href: "/deklaratsiya-za-dostapnost" },
             { label: "Достъп до информация (ЗДОИ)", href: "/dostap-do-informatsiya" },
             { label: "Общи условия", href: "/obshti-usloviya" },
             { label: "Карта на сайта", href: "/karta-na-sayta" },
-          ].map((item) => (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                className="inline-flex items-center gap-1.5 font-semibold text-[var(--brand)] hover:underline"
-              >
-                <ArrowRightIcon weight="bold" className="size-3.5" aria-hidden="true" />
-                {item.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+          ]}
+        />
+      </SidePanel>
     </>
   );
 

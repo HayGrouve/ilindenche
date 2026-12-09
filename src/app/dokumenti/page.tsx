@@ -23,16 +23,16 @@ export default function DocumentsPage() {
   const settings = getSiteSettings();
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+    <div className="mx-auto w-full max-w-6xl px-5 pt-8 lg:px-8 lg:pt-10">
       <Breadcrumbs
         items={[{ label: "Начало", href: "/" }, { label: "Документи" }]}
       />
 
-      <header className="mb-7 flex flex-col gap-2">
-        <h1 className="text-3xl leading-tight font-bold tracking-tight text-foreground sm:text-4xl">
+      <header className="mb-10 lg:mb-14">
+        <h1 className="type-h1 font-extrabold text-foreground">
           Документи
         </h1>
-        <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
+        <p className="mt-5 max-w-[65ch] type-lead text-foreground">
           Тук ще откриете актуалните официални документи, бланки за родители,
           бюджетни отчети и записи на Обществения съвет на ДГ № 52 „Илинденче“.
           Използвайте търсачката или изберете категория документи.

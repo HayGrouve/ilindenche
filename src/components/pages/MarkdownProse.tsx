@@ -147,6 +147,12 @@ function parseMarkdownBlocks(source: string): MarkdownBlock[] {
   return blocks;
 }
 
+/** Readable measure for running text; tables may use the full column. */
+const MEASURE = "max-w-[68ch]";
+
+/** Inline text link; long URLs used as link text may break anywhere. */
+const PROSE_LINK = "link-text [overflow-wrap:anywhere]";
+
 const INLINE_TOKEN_SOURCE =
   String.raw`\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|` +
   "`([^`]+)`" +
@@ -173,40 +179,38 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
       const classified = classifySafeHref(match[2]);
 
       if (classified.kind === "external") {
+        const lastSpace = label.lastIndexOf(" ");
+        const labelHead = label.slice(0, lastSpace + 1);
+        const labelTail = label.slice(lastSpace + 1);
         nodes.push(
           <a
             key={key}
             href={classified.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-baseline gap-1 font-semibold text-[var(--brand)] underline decoration-[var(--brand)]/45 underline-offset-4 transition-colors hover:text-[#145033] hover:decoration-[var(--brand)]"
+            className={PROSE_LINK}
           >
-            <span>{label}</span>
-            <ArrowSquareOutIcon
-              weight="bold"
-              className="inline size-3.5 shrink-0 translate-y-0.5"
-              aria-hidden="true"
-            />
+            {labelHead}
+            {/* The icon never wraps away from the last word of the label */}
+            <span className={labelTail.length <= 24 ? "whitespace-nowrap" : undefined}>
+              {labelTail}
+              <ArrowSquareOutIcon
+                className="ml-1 inline size-4 align-text-bottom"
+                aria-hidden="true"
+              />
+            </span>
             <span className="sr-only"> (отваря се в нов прозорец)</span>
           </a>
         );
       } else if (classified.kind === "contact" || classified.kind === "hash") {
         nodes.push(
-          <a
-            key={key}
-            href={classified.href}
-            className="font-semibold text-[var(--brand)] underline decoration-[var(--brand)]/45 underline-offset-4 transition-colors hover:text-[#145033] hover:decoration-[var(--brand)]"
-          >
+          <a key={key} href={classified.href} className={PROSE_LINK}>
             {label}
           </a>
         );
       } else if (classified.kind === "internal") {
         nodes.push(
-          <Link
-            key={key}
-            href={classified.href}
-            className="font-semibold text-[var(--brand)] underline decoration-[var(--brand)]/45 underline-offset-4 transition-colors hover:text-[#145033] hover:decoration-[var(--brand)]"
-          >
+          <Link key={key} href={classified.href} className={PROSE_LINK}>
             {label}
           </Link>
         );
@@ -226,11 +230,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
 
       if (isEmail) {
         nodes.push(
-          <a
-            key={key}
-            href={`mailto:${codeText}`}
-            className="rounded-md bg-secondary px-1.5 py-0.5 font-semibold text-[var(--brand)] underline decoration-[var(--brand)]/40 underline-offset-2 transition-colors hover:bg-[var(--brand)] hover:text-white"
-          >
+          <a key={key} href={`mailto:${codeText}`} className={PROSE_LINK}>
             {codeText}
           </a>
         );
@@ -239,17 +239,15 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
           <a
             key={key}
             href={`tel:${codeText.replace(/[^\d+]/g, "")}`}
-            className="rounded-md bg-secondary px-1.5 py-0.5 font-semibold text-[var(--brand)] tabular-nums underline decoration-[var(--brand)]/40 underline-offset-2 transition-colors hover:bg-[var(--brand)] hover:text-white"
+            className={`${PROSE_LINK} whitespace-nowrap tabular-nums`}
           >
             {codeText}
           </a>
         );
       } else {
+        // Identifiers and domains (ЕИК, kg.sofia.bg): same face, a step bolder.
         nodes.push(
-          <code
-            key={key}
-            className="rounded-md bg-secondary px-1.5 py-0.5 text-[0.92em] font-semibold text-foreground"
-          >
+          <code key={key} className="font-sans font-semibold tabular-nums">
             {codeText}
           </code>
         );
@@ -299,7 +297,7 @@ export function MarkdownProse({
     headingLevels.length > 0 ? Math.min(...headingLevels) : baseHeadingLevel;
 
   return (
-    <div className={cn("space-y-5 text-[1.03125rem] leading-7 text-foreground/90", className)}>
+    <div className={cn("space-y-5 text-foreground", className)}>
       {blocks.map((block, index) => {
         const key = `md-${index}`;
 
@@ -316,7 +314,7 @@ export function MarkdownProse({
             return (
               <h2
                 key={key}
-                className="pt-4 text-xl leading-snug font-bold tracking-tight text-foreground first:pt-0 sm:text-2xl"
+                className={cn("section-heading pt-8 first:pt-0", MEASURE)}
               >
                 {renderInline(block.text, key)}
               </h2>
@@ -327,7 +325,10 @@ export function MarkdownProse({
             return (
               <h3
                 key={key}
-                className="pt-3 text-lg leading-snug font-bold text-foreground first:pt-0"
+                className={cn(
+                  "pt-4 type-h3 font-bold text-foreground first:pt-0",
+                  MEASURE
+                )}
               >
                 {renderInline(block.text, key)}
               </h3>
@@ -337,7 +338,10 @@ export function MarkdownProse({
           return (
             <h4
               key={key}
-              className="pt-2 text-base leading-snug font-bold text-foreground first:pt-0"
+              className={cn(
+                "pt-2 type-lead font-bold text-foreground first:pt-0",
+                MEASURE
+              )}
             >
               {renderInline(block.text, key)}
             </h4>
@@ -346,7 +350,7 @@ export function MarkdownProse({
 
         if (block.type === "paragraph") {
           return (
-            <p key={key} className="leading-7 text-foreground/90">
+            <p key={key} className={MEASURE}>
               {block.lines.map((line, lineIdx) => {
                 const hasHardBreak = /\s{2}$/.test(line);
                 const cleanLine = line.trim();
@@ -368,14 +372,15 @@ export function MarkdownProse({
             <ListTag
               key={key}
               className={cn(
-                "space-y-2.5 pl-6 text-foreground/90",
+                "space-y-2.5 pl-6",
+                MEASURE,
                 block.ordered
-                  ? "list-decimal marker:font-bold marker:text-[var(--brand)]"
-                  : "list-disc marker:text-[var(--brand)]"
+                  ? "list-decimal marker:font-bold marker:tabular-nums"
+                  : "list-disc"
               )}
             >
               {block.items.map((item, itemIdx) => (
-                <li key={`${key}-item-${itemIdx}`} className="pl-1 leading-7">
+                <li key={`${key}-item-${itemIdx}`} className="pl-1.5">
                   {renderInline(item, `${key}-item-${itemIdx}`)}
                 </li>
               ))}
@@ -385,38 +390,33 @@ export function MarkdownProse({
 
         if (block.type === "table") {
           return (
-            <div
-              key={key}
-              className="my-4 overflow-x-auto rounded-[var(--radius-sm)] border border-border bg-white"
-            >
-              <table className="w-full min-w-[440px] border-collapse text-left text-sm sm:text-[0.9375rem]">
+            <div key={key} className="overflow-x-auto py-1">
+              <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-border bg-[var(--brand-soft)]">
+                  <tr className="border-b-2 border-foreground">
                     {block.headers.map((header, hIdx) => (
                       <th
                         key={`${key}-th-${hIdx}`}
                         scope="col"
-                        className="px-4 py-3 font-bold text-foreground"
+                        className="py-3 pr-5 font-bold text-foreground last:pr-0"
                       >
                         {renderInline(header, `${key}-th-${hIdx}`)}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/70">
+                <tbody>
                   {block.rows.map((row, rIdx) => (
                     <tr
                       key={`${key}-tr-${rIdx}`}
-                      className={
-                        rIdx % 2 === 1 ? "bg-[var(--brand-soft)]/45" : "bg-white"
-                      }
+                      className="border-b border-border"
                     >
                       {block.headers.map((_, cIdx) => (
                         <td
                           key={`${key}-td-${rIdx}-${cIdx}`}
                           className={cn(
-                            "px-4 py-3 align-top leading-relaxed text-foreground/90",
-                            cIdx === 0 && "whitespace-nowrap tabular-nums"
+                            "py-3 pr-5 align-top last:pr-0",
+                            cIdx === 0 && "tabular-nums whitespace-nowrap"
                           )}
                         >
                           {renderInline(row[cIdx] ?? "", `${key}-td-${rIdx}-${cIdx}`)}
@@ -434,10 +434,13 @@ export function MarkdownProse({
           return (
             <blockquote
               key={key}
-              className="rounded-r-[var(--radius-sm)] border-l-4 border-[var(--brand)] bg-[var(--brand-soft)] px-4 py-3 text-foreground/90"
+              className={cn(
+                "space-y-2 rounded-md bg-[var(--mint-strong)] px-5 py-4",
+                MEASURE
+              )}
             >
               {block.lines.map((line, lIdx) => (
-                <p key={`${key}-q-${lIdx}`} className="leading-7">
+                <p key={`${key}-q-${lIdx}`}>
                   {renderInline(line, `${key}-q-${lIdx}`)}
                 </p>
               ))}
@@ -445,7 +448,7 @@ export function MarkdownProse({
           );
         }
 
-        return <hr key={key} className="my-6 border-border" />;
+        return <hr key={key} className="my-8 border-border" />;
       })}
     </div>
   );

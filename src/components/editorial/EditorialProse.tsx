@@ -35,6 +35,10 @@ export function extractAttachedPdfs(markdown: string): AttachedPdfLink[] {
   return results;
 }
 
+/** Inline `.link-text` without its block padding (keeps line height even). */
+const PROSE_LINK =
+  "font-semibold text-[var(--brand)] underline decoration-[1.5px] underline-offset-4 transition-colors hover:text-[var(--brand-deep)]";
+
 function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
   // Matches: [label](href), **bold**, *italic*, or `code`
@@ -62,7 +66,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
             href={classified.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium text-[var(--brand)] underline decoration-[var(--brand)]/40 underline-offset-4 transition-colors hover:decoration-[var(--brand)]"
+            className={PROSE_LINK}
           >
             {label}
             <span className="sr-only"> (отваря се в нов прозорец)</span>
@@ -73,7 +77,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
           <a
             key={key}
             href={classified.href}
-            className="font-medium text-[var(--brand)] underline decoration-[var(--brand)]/40 underline-offset-4 transition-colors hover:decoration-[var(--brand)]"
+            className={PROSE_LINK}
           >
             {label}
           </a>
@@ -83,7 +87,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
           <Link
             key={key}
             href={classified.href}
-            className="font-medium text-[var(--brand)] underline decoration-[var(--brand)]/40 underline-offset-4 transition-colors hover:decoration-[var(--brand)]"
+            className={PROSE_LINK}
           >
             {label}
           </Link>
@@ -107,7 +111,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
       nodes.push(
         <code
           key={key}
-          className="rounded-md bg-muted px-1.5 py-0.5 text-[0.875em] font-medium text-foreground"
+          className="rounded-md bg-[var(--mint-strong)] px-1.5 py-0.5 font-medium text-foreground"
         >
           {match[5]}
         </code>
@@ -233,7 +237,7 @@ export function EditorialProse({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 text-[1.03125rem] leading-[1.72] text-foreground",
+        "flex max-w-[68ch] flex-col gap-5 type-body text-foreground",
         className
       )}
     >
@@ -246,7 +250,7 @@ export function EditorialProse({
               return (
                 <h2
                   key={key}
-                  className="mt-4 text-2xl font-bold tracking-tight text-foreground first:mt-0"
+                  className="mt-6 type-h2 font-bold text-foreground first:mt-0"
                 >
                   {renderInline(block.text, key)}
                 </h2>
@@ -256,7 +260,7 @@ export function EditorialProse({
               return (
                 <h3
                   key={key}
-                  className="mt-3 text-xl font-bold tracking-tight text-foreground first:mt-0"
+                  className="mt-4 type-h3 font-bold text-foreground first:mt-0"
                 >
                   {renderInline(block.text, key)}
                 </h3>
@@ -265,7 +269,7 @@ export function EditorialProse({
             return (
               <h4
                 key={key}
-                className="mt-2 text-lg font-bold text-foreground first:mt-0"
+                className="mt-2 type-lead font-bold text-foreground first:mt-0"
               >
                 {renderInline(block.text, key)}
               </h4>
@@ -274,7 +278,7 @@ export function EditorialProse({
 
           case "paragraph":
             return (
-              <p key={key} className="text-foreground/95">
+              <p key={key}>
                 {renderInline(block.text, key)}
               </p>
             );
@@ -283,7 +287,7 @@ export function EditorialProse({
             return (
               <ul
                 key={key}
-                className="flex flex-col gap-2 pl-6 text-foreground/95 marker:text-[var(--brand)] list-disc"
+                className="flex list-disc flex-col gap-2 pl-6 marker:text-[var(--brand)]"
               >
                 {block.items.map((item, itemIdx) => (
                   <li key={`${key}-li-${itemIdx}`} className="pl-1">
@@ -297,7 +301,7 @@ export function EditorialProse({
             return (
               <ol
                 key={key}
-                className="flex flex-col gap-2 pl-6 text-foreground/95 marker:font-semibold marker:text-[var(--brand)] list-decimal"
+                className="flex list-decimal flex-col gap-2 pl-6 marker:font-semibold marker:text-[var(--brand)]"
               >
                 {block.items.map((item, itemIdx) => (
                   <li key={`${key}-li-${itemIdx}`} className="pl-1">
@@ -311,7 +315,7 @@ export function EditorialProse({
             return (
               <blockquote
                 key={key}
-                className="my-1 rounded-r-[var(--radius-sm)] border-l-4 border-[var(--brand)] bg-[var(--brand-soft)] px-4 py-3 text-foreground/90"
+                className="my-1 rounded-md bg-[var(--mint-strong)] px-5 py-4 text-foreground"
               >
                 {block.lines.map((line, lineIdx) => (
                   <p key={`${key}-q-${lineIdx}`}>

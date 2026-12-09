@@ -3,16 +3,11 @@
 import * as React from "react";
 import {
   ArrowSquareOutIcon,
-  BreadIcon,
   DownloadSimpleIcon,
-  EnvelopeSimpleIcon,
   FilePdfIcon,
-  InfoIcon,
   PhoneIcon,
 } from "@phosphor-icons/react";
 import type { AgeUnit, SiteSettings, WeeklyMenu } from "@/lib/types";
-import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 import {
   formatWeekArchiveLabel,
   getPdfLinksForMenu,
@@ -28,7 +23,7 @@ export interface PdfFallbackCardsProps {
 /**
  * 30-second PDF fallback: rendered automatically when a `WeeklyMenu` has no
  * structured days (`days.length === 0`), so parents still get prominent,
- * WCAG AA download cards for Детска градина and Ясла with zero broken UI.
+ * WCAG AA download rows for Детска градина and Ясла with zero broken UI.
  */
 export function PdfFallbackCards({
   menu,
@@ -47,44 +42,26 @@ export function PdfFallbackCards({
 
   if (orderedLinks.length === 0) {
     return (
-      <section
-        aria-label="Седмично меню"
-        className="card-dvor flex flex-col gap-4 p-6 shadow-xs sm:p-8"
-      >
-        <div className="flex items-start gap-3">
-          <span className="inline-grid size-11 shrink-0 place-items-center rounded-full bg-secondary text-[var(--brand)]">
-            <InfoIcon weight="bold" className="size-6" aria-hidden="true" />
-          </span>
-          <div className="space-y-1.5">
-            <h2 className="text-lg font-bold text-foreground sm:text-xl">
-              Седмичното меню за {weekLabel} се подготвя
-            </h2>
-            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              Все още не са публикувани ястия или PDF документ за избраната седмица.
-              При въпроси относно храненето или алергени можете да се свържете с
-              нашия екип.
-            </p>
-          </div>
-        </div>
+      <section aria-label="Седмично меню">
+        <h2 className="type-h3 font-bold text-foreground">
+          Седмичното меню за {weekLabel} се подготвя
+        </h2>
+        <p className="mt-2 max-w-[68ch] text-foreground">
+          Все още не са публикувани ястия или PDF документ за избраната седмица.
+          При въпроси относно храненето или алергени можете да се свържете с
+          нашия екип.
+        </p>
 
         {siteSettings ? (
-          <div className="flex flex-wrap gap-3 pt-1">
+          <div className="mt-3 flex flex-wrap items-center gap-x-8">
             <a
               href={`tel:${siteSettings.building1.phone.replace(/\s+/g, "")}`}
-              className="btn-pill-outline text-sm"
+              className="link-text inline-flex items-center gap-2 tabular-nums"
             >
-              <PhoneIcon weight="bold" className="size-4" aria-hidden="true" />
+              <PhoneIcon className="size-5 shrink-0" aria-hidden="true" />
               {siteSettings.building1.phone}
             </a>
-            <a
-              href={`mailto:${siteSettings.email}`}
-              className="btn-pill-outline text-sm"
-            >
-              <EnvelopeSimpleIcon
-                weight="bold"
-                className="size-4"
-                aria-hidden="true"
-              />
+            <a href={`mailto:${siteSettings.email}`} className="link-text">
               {siteSettings.email}
             </a>
           </div>
@@ -94,29 +71,19 @@ export function PdfFallbackCards({
   }
 
   return (
-    <section
-      aria-labelledby="pdf-fallback-heading"
-      className="flex flex-col gap-4"
-    >
-      <div className="flex items-start gap-3 rounded-[var(--radius-card)] border border-border bg-white px-5 py-4">
-        <span className="inline-grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-[var(--brand)]">
-          <FilePdfIcon weight="bold" className="size-5" aria-hidden="true" />
-        </span>
-        <div className="space-y-1">
-          <h2
-            id="pdf-fallback-heading"
-            className="text-base font-bold text-foreground sm:text-lg"
-          >
-            Менюто за {weekLabel} е публикувано като PDF документ
-          </h2>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            Можете да отворите оригиналния кухненски документ в нов раздел или
-            да го изтеглите на Вашето устройство.
-          </p>
-        </div>
-      </div>
+    <section aria-labelledby="pdf-fallback-heading">
+      <h2
+        id="pdf-fallback-heading"
+        className="type-h3 font-bold text-foreground"
+      >
+        Менюто за {weekLabel} е публикувано като PDF документ
+      </h2>
+      <p className="mt-2 max-w-[68ch] text-foreground">
+        Можете да отворите оригиналния кухненски документ в нов раздел или да
+        го изтеглите на Вашето устройство.
+      </p>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="mt-6 divide-y divide-border border-t-2 border-foreground">
         {orderedLinks.map((pdf) => {
           const isCurrentUnit = pdf.unit === activeUnit;
           const breadNote =
@@ -127,77 +94,46 @@ export function PdfFallbackCards({
           return (
             <article
               key={pdf.unit}
-              className={cn(
-                "card-dvor flex flex-col justify-between gap-5 p-6 shadow-xs transition-colors",
-                isCurrentUnit && "border-2 border-[var(--brand)]"
-              )}
+              className="flex flex-col gap-x-10 gap-y-4 py-6 md:flex-row md:items-center md:justify-between"
             >
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={cn(
-                        "inline-grid size-12 shrink-0 place-items-center rounded-2xl",
-                        isCurrentUnit
-                          ? "bg-[var(--brand)] text-white"
-                          : "bg-secondary text-[var(--brand)]"
-                      )}
-                    >
-                      <FilePdfIcon
-                        weight="bold"
-                        className="size-6"
-                        aria-hidden="true"
-                      />
-                    </span>
-                    <div>
-                      <h3 className="text-lg font-bold text-foreground">
-                        {pdf.label}
-                      </h3>
-                      <p className="text-sm text-muted-foreground">
-                        Звено {pdf.label} ({pdf.ageRange})
-                      </p>
-                    </div>
-                  </div>
-
+              <div className="min-w-0">
+                <h3 className="type-h3 font-bold text-foreground">
+                  {pdf.label}
+                </h3>
+                <p className="type-meta text-muted-foreground">
+                  Звено {pdf.label} ({pdf.ageRange})
                   {isCurrentUnit ? (
-                    <Badge className="rounded-full bg-[var(--brand-accent)] px-2.5 py-0.5 text-xs font-bold text-foreground">
-                      Избрано звено
-                    </Badge>
+                    <span className="font-semibold text-brand">
+                      {" "}
+                      · Избрано звено
+                    </span>
                   ) : null}
-                </div>
+                </p>
 
-                <p className="text-sm text-muted-foreground">
+                <p className="mt-2 text-foreground">
                   Официално седмично меню за{" "}
-                  <strong className="font-semibold text-foreground">
+                  <strong className="font-semibold tabular-nums">
                     {weekLabel}
                   </strong>{" "}
                   (PDF формат).
                 </p>
 
                 {breadNote ? (
-                  <p className="flex items-start gap-2 rounded-[var(--radius-sm)] bg-[var(--brand-soft)] px-3.5 py-2.5 text-xs leading-relaxed text-foreground">
-                    <BreadIcon
-                      weight="bold"
-                      className="mt-0.5 size-4 shrink-0 text-[var(--brand)]"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      <strong className="font-bold">Хляб:</strong> {breadNote}
-                    </span>
+                  <p className="mt-1 text-foreground">
+                    <strong className="font-bold">Хляб:</strong> {breadNote}
                   </p>
                 ) : null}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex shrink-0 flex-wrap items-center gap-3">
                 <a
                   href={pdf.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-pill min-h-11 flex-1 text-sm"
+                  className="btn-pill"
                 >
                   <ArrowSquareOutIcon
-                    weight="bold"
-                    className="size-4"
+                    className="size-5 shrink-0"
                     aria-hidden="true"
                   />
                   Отворете PDF
@@ -205,11 +141,10 @@ export function PdfFallbackCards({
                 <a
                   href={pdf.url}
                   download={pdf.downloadName}
-                  className="btn-pill-outline min-h-11 text-sm"
+                  className="btn-pill-outline"
                 >
                   <DownloadSimpleIcon
-                    weight="bold"
-                    className="size-4"
+                    className="size-5 shrink-0"
                     aria-hidden="true"
                   />
                   Изтеглете
@@ -224,7 +159,7 @@ export function PdfFallbackCards({
 }
 
 /**
- * Subtle secondary „Оригинален PDF“ links shown alongside the print button
+ * Secondary „Оригинален PDF“ text links shown alongside the print button
  * when structured days ARE present AND PDFs are also attached.
  */
 export function SecondaryPdfLinks({
@@ -243,18 +178,14 @@ export function SecondaryPdfLinks({
   const otherLink = links.find((item) => item.unit !== preferredLink.unit);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <>
       <a
         href={preferredLink.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-white px-3.5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-[var(--brand)] hover:bg-secondary"
+        className="link-text inline-flex items-center gap-1.5"
       >
-        <FilePdfIcon
-          weight="bold"
-          className="size-4 shrink-0 text-[var(--brand)]"
-          aria-hidden="true"
-        />
+        <FilePdfIcon className="size-5 shrink-0" aria-hidden="true" />
         <span>Оригинален PDF ({preferredLink.label})</span>
       </a>
 
@@ -263,16 +194,12 @@ export function SecondaryPdfLinks({
           href={otherLink.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-transparent px-3 py-2 text-xs font-semibold text-muted-foreground underline-offset-4 transition-colors hover:bg-secondary hover:text-foreground hover:underline"
+          className="link-text inline-flex items-center gap-1.5"
         >
-          <DownloadSimpleIcon
-            weight="bold"
-            className="size-3.5 shrink-0"
-            aria-hidden="true"
-          />
+          <FilePdfIcon className="size-5 shrink-0" aria-hidden="true" />
           <span>PDF · {otherLink.label}</span>
         </a>
       ) : null}
-    </div>
+    </>
   );
 }

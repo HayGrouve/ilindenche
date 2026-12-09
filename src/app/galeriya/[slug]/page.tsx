@@ -1,18 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  ArrowLeftIcon,
-  CalendarBlankIcon,
-  CameraIcon,
-} from "@phosphor-icons/react/dist/ssr";
 import { Breadcrumbs } from "@/components/editorial/Breadcrumbs";
 import { PhotoGallery } from "@/components/editorial/PhotoGallery";
 import {
   formatBgDateLong,
   formatPhotoCountBg,
 } from "@/components/editorial/format-bg-date";
-import { Badge } from "@/components/ui/badge";
 import { getAlbumBySlug, getAllAlbums } from "@/lib/content";
 
 export const dynamicParams = false;
@@ -59,7 +53,7 @@ export default async function GalleryAlbumPage({
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+    <div className="mx-auto w-full max-w-6xl px-5 pt-8 lg:px-8 lg:pt-10">
       <Breadcrumbs
         items={[
           { label: "Начало", href: "/" },
@@ -68,39 +62,16 @@ export default async function GalleryAlbumPage({
         ]}
       />
 
-      <header className="mb-8 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <time
-            dateTime={album.date}
-            className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3.5 py-1 text-sm font-semibold text-[var(--brand)] tabular-nums"
-          >
-            <CalendarBlankIcon
-              weight="bold"
-              className="size-4"
-              aria-hidden="true"
-            />
-            {formatBgDateLong(album.date)}
-          </time>
-
-          <Badge
-            variant="outline"
-            className="h-auto gap-1.5 rounded-full border-border bg-white px-3.5 py-1 text-sm font-semibold text-foreground tabular-nums"
-          >
-            <CameraIcon
-              weight="bold"
-              className="size-4 text-[var(--brand)]"
-              aria-hidden="true"
-            />
-            {formatPhotoCountBg(album.photos.length)}
-          </Badge>
-        </div>
-
-        <h1 className="text-3xl leading-tight font-bold tracking-tight text-foreground sm:text-4xl">
-          {album.title}
-        </h1>
-
+      <header className="mb-10 max-w-4xl lg:mb-14">
+        <h1 className="type-h1 font-extrabold text-foreground">{album.title}</h1>
+        <p className="mt-5 font-semibold text-foreground tabular-nums">
+          <time dateTime={album.date}>{formatBgDateLong(album.date)}</time>
+          {album.photos.length > 0
+            ? `, ${formatPhotoCountBg(album.photos.length)}`
+            : null}
+        </p>
         {album.description ? (
-          <p className="max-w-3xl text-base leading-relaxed text-muted-foreground">
+          <p className="mt-4 max-w-[65ch] type-lead text-foreground">
             {album.description}
           </p>
         ) : null}
@@ -114,10 +85,9 @@ export default async function GalleryAlbumPage({
 
       <nav
         aria-label="Навигация към всички албуми"
-        className="mt-10 border-t border-border pt-6"
+        className="mt-14 border-t border-border pt-6 lg:mt-20"
       >
-        <Link href="/galeriya" className="btn-pill-outline">
-          <ArrowLeftIcon weight="bold" className="size-4" aria-hidden="true" />
+        <Link href="/galeriya" className="link-text">
           Всички албуми в Галерия
         </Link>
       </nav>

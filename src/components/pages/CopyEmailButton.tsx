@@ -24,17 +24,17 @@ export function CopyEmailButton({ email }: CopyEmailButtonProps) {
     <button
       type="button"
       onClick={handleCopy}
-      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-[var(--brand)] hover:bg-secondary"
+      className="btn-pill-outline"
       aria-live="polite"
     >
       {copied ? (
         <>
-          <CheckIcon weight="bold" className="size-3.5 text-[var(--brand)]" aria-hidden="true" />
+          <CheckIcon className="size-5 shrink-0" aria-hidden="true" />
           Копирано
         </>
       ) : (
         <>
-          <CopyIcon weight="bold" className="size-3.5 text-[var(--brand)]" aria-hidden="true" />
+          <CopyIcon className="size-5 shrink-0" aria-hidden="true" />
           Копирайте имейла
         </>
       )}

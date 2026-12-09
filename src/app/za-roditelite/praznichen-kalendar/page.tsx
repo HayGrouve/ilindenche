@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRightIcon, CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
+import { SideLinks, SidePanel } from "@/components/pages/page-parts";
 import { getStaticPageBySlug } from "@/lib/content";
 
 export function generateMetadata(): Metadata {
@@ -23,35 +22,19 @@ export default function PraznichenKalendarPage() {
   }
 
   const aside = (
-    <div className="card-dvor space-y-4 p-5 shadow-xs">
-      <h2 className="text-base font-bold text-foreground">
-        Празници и моменти в двора
-      </h2>
-      <p className="text-sm leading-relaxed text-muted-foreground">
+    <SidePanel title="Празници и моменти в двора">
+      <p>
         Разгледайте репортажи и снимки от отминалите ни тържества, работилници и
         празнични дни.
       </p>
-      <div className="flex flex-col gap-2.5">
-        <Link href="/sabitiya" className="btn-pill w-full text-sm">
-          <CalendarBlankIcon weight="bold" className="size-4" aria-hidden="true" />
-          Към раздел „Събития“
-        </Link>
-        <Link
-          href="/galeriya"
-          className="inline-flex items-center gap-1.5 pt-1 text-sm font-semibold text-[var(--brand)] hover:underline"
-        >
-          <ArrowRightIcon weight="bold" className="size-3.5" aria-hidden="true" />
-          Галерия със снимки
-        </Link>
-        <Link
-          href="/za-roditelite/dneven-rezhim"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--brand)] hover:underline"
-        >
-          <ArrowRightIcon weight="bold" className="size-3.5" aria-hidden="true" />
-          Дневен режим
-        </Link>
-      </div>
-    </div>
+      <SideLinks
+        items={[
+          { label: "Към раздел „Събития“", href: "/sabitiya" },
+          { label: "Галерия със снимки", href: "/galeriya" },
+          { label: "Дневен режим", href: "/za-roditelite/dneven-rezhim" },
+        ]}
+      />
+    </SidePanel>
   );
 
   return (
