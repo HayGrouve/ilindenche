@@ -94,3 +94,11 @@ export function getSofiaTodayInfo(now: Date = new Date()): {
     dayKey: weekdayMap[weekday] ?? null,
   };
 }
+
+/**
+ * Keeps „№“ glued to its neighbours («ДГ № 52») with non-breaking spaces so a
+ * heading never wraps between the abbreviation, the sign and the number.
+ */
+export function keepNumeroTogether(text: string): string {
+  return text.replace(/ (?=№)|(?<=№) /g, "\u00A0");
+}

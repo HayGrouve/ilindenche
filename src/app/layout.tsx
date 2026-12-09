@@ -1,15 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Ubuntu } from "next/font/google";
+import { Sofia_Sans } from "next/font/google";
 import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { getSiteSettings } from "@/lib/content";
 import "./globals.css";
 
-const ubuntu = Ubuntu({
+// Sofia Sans is the official typeface of the City of Sofia (variable weight).
+const sofiaSans = Sofia_Sans({
   subsets: ["cyrillic", "latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-ubuntu",
+  variable: "--font-sofia-sans",
   display: "swap",
 });
 
@@ -45,7 +45,7 @@ export default function RootLayout({
   const { announcement } = getSiteSettings();
 
   return (
-    <html lang="bg" className={ubuntu.variable}>
+    <html lang="bg" className={sofiaSans.variable}>
       <body className="flex min-h-screen flex-col bg-background text-foreground">
         <a href="#main-content" className="skip-link">
           Към основното съдържание
@@ -57,7 +57,13 @@ export default function RootLayout({
           linkLabel={announcement.linkLabel}
         />
         <Header />
-        <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+        {/* <main> owns the gap above the footer. A page whose last band must
+            meet the footer sets data-flush-footer on its root element. */}
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 pb-16 outline-none has-[>[data-flush-footer]]:pb-0"
+        >
           {children}
         </main>
         <Footer />

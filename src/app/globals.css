@@ -6,6 +6,39 @@
  * „Двор“ Design System — ДГ № 52 „Илинденче“ (София)
  * Light-mode only in v1. All brand colors are isolated in 4 swappable CSS
  * custom properties below for a 1-minute retune when the final logo arrives.
+ *
+ * RULES (every page consumes these; do not invent local variants)
+ *
+ * Type — Sofia Sans, one scale, used through the `type-*` utilities:
+ *   type-fine  13px       only the day-cell sublabel in the menu widgets
+ *   type-meta  15px       dates, terms, captions, footer small print
+ *   type-body  17px/1.6   every paragraph, control and nav item (body default)
+ *   type-lead  19px       one intro paragraph per page, wordmark, list leads
+ *   type-h3    22px       item titles, key facts
+ *   type-h2    28 → 32px  section headings (use `.section-heading`)
+ *   type-h1    34 → 52px  page title
+ *   The utilities are named `type-*`, not `text-*`, on purpose: the `cn()`
+ *   merger treats an unknown `text-*` as a colour and drops it next to
+ *   `text-foreground`. Sentence case always; no uppercase tracked labels.
+ *
+ * Shape — one radius, 6px (`--radius`), for buttons, inputs, photos and any
+ *   contained surface. No pills, no circles except the logo mark and real
+ *   switches. No shadows, no hover lift, no image zoom.
+ *
+ * Layout — content sits on the page, grouped by whitespace, a hairline
+ *   (`border-t border-border`) or a full-bleed band: mint (page default),
+ *   white (`bg-white`) or the one warm tint (`bg-[var(--band-warm)]`). A band
+ *   is a full-width element whose content sits in `max-w-6xl px-5 lg:px-8`
+ *   with `py-16 lg:py-24`. `.card-dvor` (white, bordered) is only for a
+ *   self-contained tool. <main> owns the gap above the footer; a page whose
+ *   last band must touch the footer sets `data-flush-footer` on its root.
+ *
+ * Links and buttons — `.link-text` for text links (green, 600, underlined,
+ *   nothing appended). `.btn-pill` primary, `.btn-pill-outline` secondary
+ *   (legacy names, 6px rectangles, 44px tall). Marigold is the single accent.
+ *
+ * Icons — functional only (phone, external link, PDF/download, print, menu,
+ *   close, dropdown chevron). Phosphor `regular` weight, no icon badges.
  */
 :root {
   /* 4 Swappable Brand Tokens */
@@ -13,6 +46,10 @@
   --brand-deep: #0F3027;   /* Dark forest footer */
   --brand-soft: #F2F7F3;   /* Soft mint page surface */
   --brand-accent: #F3B53F; /* Marigold highlight — 7.98:1 with #132E20 */
+  --brand-hover: #145033;  /* Pressed / hover state of the linden green */
+  --brand-accent-hover: #EAB034; /* Hover state of the marigold */
+  --brand-deep-muted: #C4DCCD;   /* Secondary text on the deep forest footer */
+  --band-warm: #FBF4E1;    /* Very soft marigold tint for one full-bleed band */
 
   /* Semantic Surface & Ink Tokens */
   --background: var(--brand-soft);
@@ -35,10 +72,9 @@
   --ring: var(--brand);
 
   /* Shape Tokens */
-  --radius: 1.25rem; /* 20px card radius */
-  --radius-card: 20px;
-  --radius-sm: 12px;
-  --radius-pill: 9999px;
+  --radius: 6px; /* The one radius. Every other radius token resolves to it. */
+  --radius-card: var(--radius);
+  --radius-pill: var(--radius); /* Legacy name: there are no pills */
 
   /* Charts & Sidebar (unused in public v1, mapped to palette) */
   --chart-1: var(--brand);
@@ -57,8 +93,8 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-ubuntu), system-ui, "Segoe UI", "Noto Sans", sans-serif;
-  --font-heading: var(--font-ubuntu), system-ui, "Segoe UI", "Noto Sans", sans-serif;
+  --font-sans: var(--font-sofia-sans), system-ui, "Segoe UI", "Noto Sans", sans-serif;
+  --font-heading: var(--font-sofia-sans), system-ui, "Segoe UI", "Noto Sans", sans-serif;
 
   /* Brand & Semantic Colors */
   --color-brand: var(--brand);
@@ -100,15 +136,75 @@
   --color-sidebar-ring: var(--sidebar-ring);
 
   /* Shape Tokens */
-  --radius-sm: 12px;
-  --radius-md: 16px;
-  --radius-lg: var(--radius-card);
-  --radius-xl: var(--radius-card);
-  --radius-2xl: 24px;
-  --radius-3xl: 28px;
-  --radius-4xl: 9999px;
+  --radius-xs: var(--radius);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
+  --radius-4xl: var(--radius);
   --radius-card: var(--radius-card);
   --radius-pill: var(--radius-pill);
+}
+
+/* Type scale (see the rules block at the top of this file). */
+@theme static {
+  --type-fine: 0.8125rem;  /* 13px */
+  --type-meta: 0.9375rem;  /* 15px */
+  --type-body: 1.0625rem;  /* 17px */
+  --type-lead: 1.1875rem;  /* 19px */
+  --type-h3: 1.375rem;     /* 22px */
+  --type-h2-sm: 1.75rem;   /* 28px, below md */
+  --type-h2: 2rem;         /* 32px */
+  --type-h1-sm: 2.125rem;  /* 34px, below md */
+  --type-h1: 3.25rem;      /* 52px */
+}
+
+@utility type-fine {
+  font-size: var(--type-fine);
+  line-height: var(--tw-leading, 1.3);
+}
+
+@utility type-meta {
+  font-size: var(--type-meta);
+  line-height: var(--tw-leading, 1.5);
+}
+
+@utility type-body {
+  font-size: var(--type-body);
+  line-height: var(--tw-leading, 1.6);
+}
+
+@utility type-lead {
+  font-size: var(--type-lead);
+  line-height: var(--tw-leading, 1.55);
+}
+
+@utility type-h3 {
+  font-size: var(--type-h3);
+  line-height: var(--tw-leading, 1.3);
+}
+
+@utility type-h2 {
+  font-size: var(--type-h2-sm);
+  line-height: var(--tw-leading, 1.15);
+  letter-spacing: -0.01em;
+
+  @media (width >= 48rem) {
+    font-size: var(--type-h2);
+  }
+}
+
+@utility type-h1 {
+  font-size: var(--type-h1-sm);
+  line-height: var(--tw-leading, 1.1);
+  letter-spacing: -0.015em;
+
+  @media (width >= 48rem) {
+    font-size: var(--type-h1);
+    line-height: var(--tw-leading, 1.06);
+  }
 }
 
 @layer base {
@@ -123,7 +219,15 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+    /* Sofia Sans runs small: 17px body with open leading. */
+    font-size: var(--type-body);
+    line-height: 1.6;
     text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
   }
 
   button:not(:disabled),
@@ -147,10 +251,9 @@
   background: var(--brand);
   color: #FFFFFF;
   padding: 0.625rem 1.25rem;
-  font-size: 0.9375rem;
+  font-size: var(--type-body);
   font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 8px 24px -8px rgba(15, 48, 39, 0.45);
 }
 
 .skip-link:focus {
@@ -158,42 +261,49 @@
 }
 
 /* „Двор“ Reusable Helpers */
+
+/* Primary button. Class name is legacy: the shape is a 6px rectangle. */
 .btn-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 2.75rem;
   border-radius: var(--radius-pill);
+  border: 1.5px solid var(--brand);
   background-color: var(--brand);
   color: #FFFFFF;
-  padding: 0.625rem 1.25rem;
-  font-size: 0.9375rem;
+  padding: 0.5rem 1.25rem;
+  font-size: var(--type-body);
   font-weight: 600;
   line-height: 1.25;
-  transition: background-color 150ms ease, transform 120ms ease;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .btn-pill:hover {
-  background-color: #145033;
+  border-color: var(--brand-hover);
+  background-color: var(--brand-hover);
 }
 
-.btn-pill:active {
-  transform: translateY(1px);
-}
-
+/* Secondary button: 1.5px green outline. */
 .btn-pill-outline {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 2.75rem;
   border-radius: var(--radius-pill);
   border: 1.5px solid var(--brand);
-  background-color: #FFFFFF;
+  background-color: transparent;
   color: var(--brand);
-  padding: 0.5625rem 1.125rem;
-  font-size: 0.9375rem;
+  padding: 0.5rem 1.25rem;
+  font-size: var(--type-body);
   font-weight: 600;
   line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
   transition: background-color 150ms ease, color 150ms ease;
 }
 
@@ -202,6 +312,30 @@
   color: #FFFFFF;
 }
 
+/* Section heading (h2): the one heading style between page title and items. */
+.section-heading {
+  @apply type-h2;
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+/* Text link: green, semibold, underlined. Nothing appended.
+   Inline vertical padding enlarges the tap area without moving the line. */
+.link-text {
+  padding-block: 0.625rem;
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  transition: color 150ms ease;
+}
+
+.link-text:hover {
+  color: var(--brand-deep);
+}
+
+/* The one allowed contained surface (self-contained tools only). */
 .card-dvor {
   border-radius: var(--radius-card);
   border: 1px solid var(--border);

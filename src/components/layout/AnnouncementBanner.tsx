@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { MegaphoneIcon, XIcon, ArrowRightIcon } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react";
 import { classifySafeHref } from "@/components/shared/url-safety";
 
 export interface AnnouncementBannerProps {
@@ -30,19 +30,17 @@ export function AnnouncementBanner({
 
   const classifiedLink = linkHref ? classifySafeHref(linkHref) : null;
 
+  const linkClass =
+    "font-bold underline decoration-[1.5px] underline-offset-[3px] hover:decoration-2";
+
   return (
     <div
       role="region"
       aria-label="Извънредно съобщение"
-      className="px-4 pt-3 sm:px-6"
+      className="border-b border-[var(--brand-accent)] bg-[var(--band-warm)] text-foreground"
     >
-      <div className="mx-auto flex max-w-6xl items-center gap-3 rounded-[var(--radius-sm)] bg-[var(--brand-accent)] px-4 py-2.5 text-sm text-foreground shadow-xs">
-        <MegaphoneIcon
-          weight="fill"
-          className="size-5 shrink-0 text-foreground"
-          aria-hidden="true"
-        />
-        <p className="min-w-0 flex-1 leading-snug">
+      <div className="mx-auto flex max-w-6xl items-start gap-4 px-5 py-2 lg:px-8">
+        <p className="min-w-0 flex-1 py-2 type-body leading-snug">
           <strong className="font-bold">Извънредно съобщение:</strong>{" "}
           {message}
           {classifiedLink ? (
@@ -53,28 +51,19 @@ export function AnnouncementBanner({
                   href={classifiedLink.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-bold underline decoration-foreground/50 underline-offset-2 hover:decoration-foreground"
+                  className={linkClass}
                 >
                   {linkLabel}
-                  <ArrowRightIcon className="size-3.5" aria-hidden="true" />
                   <span className="sr-only"> (отваря се в нов прозорец)</span>
                 </a>
               ) : classifiedLink.kind === "contact" ||
                 classifiedLink.kind === "hash" ? (
-                <a
-                  href={classifiedLink.href}
-                  className="inline-flex items-center gap-1 font-bold underline decoration-foreground/50 underline-offset-2 hover:decoration-foreground"
-                >
+                <a href={classifiedLink.href} className={linkClass}>
                   {linkLabel}
-                  <ArrowRightIcon className="size-3.5" aria-hidden="true" />
                 </a>
               ) : classifiedLink.kind === "internal" ? (
-                <Link
-                  href={classifiedLink.href}
-                  className="inline-flex items-center gap-1 font-bold underline decoration-foreground/50 underline-offset-2 hover:decoration-foreground"
-                >
+                <Link href={classifiedLink.href} className={linkClass}>
                   {linkLabel}
-                  <ArrowRightIcon className="size-3.5" aria-hidden="true" />
                 </Link>
               ) : (
                 <span className="font-bold">{linkLabel}</span>
@@ -86,9 +75,9 @@ export function AnnouncementBanner({
           type="button"
           onClick={() => setDismissed(true)}
           aria-label="Затворете извънредното съобщение"
-          className="inline-grid size-8 shrink-0 place-items-center rounded-full text-foreground transition-colors hover:bg-foreground/10 focus-visible:outline-foreground"
+          className="inline-grid size-10 shrink-0 place-items-center rounded-md text-foreground transition-colors hover:bg-foreground/10 focus-visible:outline-foreground"
         >
-          <XIcon weight="bold" className="size-4" aria-hidden="true" />
+          <XIcon className="size-5" aria-hidden="true" />
         </button>
       </div>
     </div>

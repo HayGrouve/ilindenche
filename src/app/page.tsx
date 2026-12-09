@@ -1,37 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRightIcon,
-  BowlFoodIcon,
-  BuildingsIcon,
-  CalendarBlankIcon,
-  ClipboardTextIcon,
-  ClockIcon,
-  FileTextIcon,
-  ImagesIcon,
-  LeafIcon,
-  MapPinIcon,
-  PhoneCallIcon,
-  SunIcon,
-  TreeIcon,
-  UsersThreeIcon,
-} from "@phosphor-icons/react/dist/ssr";
+import { PhoneIcon } from "@phosphor-icons/react/dist/ssr";
 import { TodayMenuHomeCard } from "@/components/pages/TodayMenuHomeCard";
 import {
   formatBgLongDate,
   getSofiaTodayInfo,
+  keepNumeroTogether,
   toTelHref,
 } from "@/components/pages/format-bg";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   getAllGroups,
   getLatestEvents,
@@ -71,34 +48,33 @@ const QUICK_ACTIONS = [
     description:
       "Дневно и седмично меню с алергени за звената Детска градина и Ясла.",
     href: "/sedmichno-menyu",
-    icon: BowlFoodIcon,
-    accent: true,
   },
   {
     title: "Прием (ИСОДЗ / kg.sofia.bg)",
     description:
       "Стъпки за кандидатстване, записване и документи при постъпване.",
     href: "/za-roditelite/priem",
-    icon: ClipboardTextIcon,
-    accent: false,
   },
   {
     title: "Бланки за отсъствие",
     description:
       "Заявления за отсъствие по уважителни причини за Ясла и I–IV група.",
     href: "/dokumenti/blanki",
-    icon: FileTextIcon,
-    accent: false,
   },
   {
     title: "Контакти: Сграда 1 и Сграда 2",
     description:
       "Адреси, телефони, приемно време и карти за двете ни сгради в София.",
     href: "/kontakti",
-    icon: MapPinIcon,
-    accent: false,
   },
 ] as const;
+
+const CONTAINER = "mx-auto w-full max-w-6xl px-5 lg:px-8";
+const BAND_PADDING = "py-16 lg:py-24";
+const FACT_TERM = "type-meta text-muted-foreground";
+const FACT_VALUE = "mt-1 type-h3 font-bold text-foreground";
+const FACT_NOTE = "text-muted-foreground";
+const BUILDING_TERM = "type-meta text-muted-foreground sm:pt-0.5";
 
 export default function HomePage() {
   const settings = getSiteSettings();
@@ -117,69 +93,21 @@ export default function HomePage() {
   const buildings = [settings.building1, settings.building2];
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-6 sm:px-6 sm:py-10">
-      {/* 1. Yard Photo Hero with Overlapping White Welcome Card */}
-      <section aria-labelledby="hero-heading" className="relative">
-        {/* Cropped Real Yard Photo Banner Frame (sgrada-2.jpg sunlit lawn & courtyard) */}
-        <div className="relative min-h-[260px] overflow-hidden rounded-[24px] border border-[var(--brand)]/20 bg-[var(--brand-deep)] sm:min-h-[340px] sm:rounded-[28px]">
-          <Image
-            src="/images/sgrada-2.jpg"
-            alt="Зеленият двор и сградата на Общинска детска градина № 52 „Илинденче“ – София"
-            fill
-            priority
-            sizes="(max-width: 1152px) 100vw, 1152px"
-            className="object-cover object-center"
-          />
-          {/* Subtle top & bottom forest scrim so institutional pills and overlapping card stay crisp */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0F3027]/65 via-[#0F3027]/15 to-[#0F3027]/50"
-          />
-
-          {/* Top high-contrast institutional highlights inside the yard frame */}
-          <div className="relative z-10 flex flex-col justify-between gap-6 p-6 pb-24 sm:flex-row sm:items-start sm:p-9 sm:pb-28">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-deep)]/85 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xs">
-                <TreeIcon weight="bold" className="size-3.5 text-[var(--brand-accent)]" aria-hidden="true" />
-                Зелени дворове в район „Илинден“
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-deep)]/85 px-3.5 py-1.5 text-xs font-semibold text-white tabular-nums backdrop-blur-xs">
-                <ClockIcon weight="bold" className="size-3.5 text-[var(--brand-accent)]" aria-hidden="true" />
-                07:00 – 19:00 ч. (пон. – пет.)
-              </span>
-            </div>
-
-            <div className="hidden items-center gap-2 sm:flex">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-deep)]/80 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xs">
-                <SunIcon weight="fill" className="size-4 text-[var(--brand-accent)]" aria-hidden="true" />
-                {groups.length} групи · Ясла и Детска градина
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Overlapping White Welcome Card (20px radius) */}
-        <div className="relative z-10 mx-2 -mt-14 rounded-[var(--radius-card)] border border-border bg-white p-6 shadow-lg shadow-[var(--brand-deep)]/8 sm:mx-6 sm:-mt-20 sm:p-9">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl space-y-3.5">
-              <Badge
-                variant="secondary"
-                className="h-auto max-w-full rounded-2xl px-3 py-1.5 text-left text-xs leading-snug font-bold whitespace-normal text-[var(--brand)] sm:rounded-full sm:py-1"
-              >
-                <LeafIcon
-                  weight="bold"
-                  className="size-3.5 shrink-0"
-                  aria-hidden="true"
-                />
-                <span>{settings.municipality}</span>
-              </Badge>
+    // Full-bleed bands; each keeps its content in the shared container.
+    // data-flush-footer: the last (white) band meets the footer directly.
+    <div data-flush-footer>
+      {/* 1. Hero: welcome text + yard photo, then three plain facts */}
+      <section aria-labelledby="hero-heading">
+        <div className={`${CONTAINER} pt-10 pb-14 lg:pt-14 lg:pb-24`}>
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-7">
               <h1
                 id="hero-heading"
-                className="text-3xl leading-tight font-bold tracking-tight text-foreground sm:text-4xl"
+                className="type-h1 font-extrabold text-foreground"
               >
-                Добре дошли в {settings.shortName}
+                Добре дошли в {keepNumeroTogether(settings.shortName)}
               </h1>
-              <p className="text-base leading-relaxed text-muted-foreground sm:text-[1.0625rem]">
+              <p className="mt-6 max-w-[60ch] type-lead text-muted-foreground">
                 Посрещаме Вашите деца от 1 до 7 години в две уютни сгради със
                 самостоятелни озеленени дворове. Съчетаваме спокойна грижа,
                 игри на открито и открито партньорство със семействата в звената{" "}
@@ -189,209 +117,154 @@ export default function HomePage() {
                 </strong>
                 .
               </p>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link href="/sedmichno-menyu" className="btn-pill">
+                  Седмично меню
+                </Link>
+                <Link href="/za-roditelite/priem" className="btn-pill-outline">
+                  Прием и документи
+                </Link>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1 lg:shrink-0">
-              <Link href="/sedmichno-menyu" className="btn-pill">
-                <BowlFoodIcon weight="bold" className="size-4" aria-hidden="true" />
-                Седмично меню
-              </Link>
-              <Link href="/za-roditelite/priem" className="btn-pill-outline">
-                Прием и документи
-                <ArrowRightIcon weight="bold" className="size-4" aria-hidden="true" />
-              </Link>
+            {/* The source photo is only 628px wide: below lg the slot is
+                capped and shallower so it is never upscaled into blur. */}
+            <div className="lg:col-span-5">
+              <div className="relative aspect-[2/1] w-full max-w-xl overflow-hidden rounded-md bg-secondary lg:aspect-[3/2] lg:max-w-none">
+                <Image
+                  src="/images/sgrada-2.jpg"
+                  alt="Зеленият двор и сградата на Общинска детска градина № 52 „Илинденче“ – София"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) min(100vw, 576px), 450px"
+                  className="object-cover object-center"
+                />
+              </div>
             </div>
           </div>
+
+          <dl className="mt-14 grid grid-cols-1 gap-x-12 gap-y-6 border-t border-border pt-7 sm:grid-cols-3 lg:mt-20">
+            <div>
+              <dt className={FACT_TERM}>Работно време</dt>
+              <dd className={`${FACT_VALUE} tabular-nums`}>07:00 – 19:00 ч.</dd>
+              <dd className={FACT_NOTE}>понеделник – петък</dd>
+            </div>
+            <div>
+              <dt className={FACT_TERM}>Сгради</dt>
+              <dd className={FACT_VALUE}>
+                {settings.building1.label} и {settings.building2.label}
+              </dd>
+              <dd className={FACT_NOTE}>в район „Илинден“</dd>
+            </div>
+            <div>
+              <dt className={FACT_TERM}>Групи</dt>
+              <dd className={`${FACT_VALUE} tabular-nums`}>
+                {groups.length} групи
+              </dd>
+              <dd className={FACT_NOTE}>Ясла и Детска градина</dd>
+            </div>
+          </dl>
         </div>
       </section>
 
-      {/* 2. 4-Card Parent Quick-Action Strip */}
-      <section aria-labelledby="quick-actions-heading" className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2
-            id="quick-actions-heading"
-            className="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
-          >
-            Най-търсено от родителите
-          </h2>
-          <Link
-            href="/dokumenti"
-            className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--brand)] hover:underline"
-          >
-            Всички документи
-            <ArrowRightIcon weight="bold" className="size-3.5" aria-hidden="true" />
-          </Link>
-        </div>
+      {/* 2. Most-used parent links: four plain link blocks on a warm band */}
+      <section
+        aria-labelledby="quick-actions-heading"
+        className="bg-[var(--band-warm)]"
+      >
+        <div className={`${CONTAINER} ${BAND_PADDING}`}>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+            <h2 id="quick-actions-heading" className="section-heading">
+              Най-търсено от родителите
+            </h2>
+            <Link href="/dokumenti" className="link-text">
+              Всички документи
+            </Link>
+          </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {QUICK_ACTIONS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="group block h-full rounded-[var(--radius-card)]"
-              >
-                <Card
-                  className={
-                    item.accent
-                      ? "flex h-full flex-col justify-between rounded-[var(--radius-card)] border border-transparent bg-[var(--brand-accent)] text-[#132E20] ring-0 transition-transform group-hover:-translate-y-0.5 group-hover:shadow-md group-hover:shadow-[var(--brand-deep)]/10"
-                      : "flex h-full flex-col justify-between rounded-[var(--radius-card)] border border-border bg-white text-foreground ring-0 transition-all group-hover:-translate-y-0.5 group-hover:border-[var(--brand)] group-hover:shadow-md group-hover:shadow-[var(--brand-deep)]/6"
-                  }
+          <ul className="mt-8 grid grid-cols-1 gap-x-10 sm:grid-cols-2 lg:grid-cols-4">
+            {QUICK_ACTIONS.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="group block h-full rounded-sm border-t border-foreground/20 pt-5 pb-7 lg:pb-0"
                 >
-                  <CardHeader className="pb-2">
-                    <span
-                      className={
-                        item.accent
-                          ? "mb-2 inline-grid size-11 place-items-center rounded-full bg-white/75 text-[#132E20]"
-                          : "mb-2 inline-grid size-11 place-items-center rounded-full bg-secondary text-[var(--brand)]"
-                      }
-                    >
-                      <Icon weight="bold" className="size-5" aria-hidden="true" />
-                    </span>
-                    <CardTitle
-                      className={
-                        item.accent
-                          ? "text-base leading-snug font-bold text-[#132E20]"
-                          : "text-base leading-snug font-bold text-foreground transition-colors group-hover:text-[var(--brand)]"
-                      }
-                    >
-                      {item.title}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="pb-4">
-                    <CardDescription
-                      className={
-                        item.accent
-                          ? "text-sm leading-relaxed text-[#132E20]/90"
-                          : "text-sm leading-relaxed text-muted-foreground"
-                      }
-                    >
-                      {item.description}
-                    </CardDescription>
-                  </CardContent>
-                  <CardFooter
-                    className={
-                      item.accent
-                        ? "border-t border-[#132E20]/12 bg-transparent px-4 py-3"
-                        : "border-t border-border/70 bg-[var(--brand-soft)]/50 px-4 py-3"
-                    }
-                  >
-                    <span
-                      className={
-                        item.accent
-                          ? "inline-flex items-center gap-1.5 text-sm font-bold text-[#132E20] group-hover:underline"
-                          : "inline-flex items-center gap-1.5 text-sm font-bold text-[var(--brand)] group-hover:underline"
-                      }
-                    >
-                      Отворете
-                      <ArrowRightIcon
-                        weight="bold"
-                        className="size-4 transition-transform group-hover:translate-x-0.5"
-                        aria-hidden="true"
-                      />
-                    </span>
-                  </CardFooter>
-                </Card>
-              </Link>
-            );
-          })}
+                  <h3 className="type-h3 font-bold text-[var(--brand)] underline decoration-[1.5px] underline-offset-4 transition-colors group-hover:text-[var(--brand-deep)]">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2.5 text-muted-foreground">
+                    {item.description}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      {/* 3. Asymmetric Split: Latest Събития (left) + Compact „Днес в чинията“ Widget (right) */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <section
-          aria-labelledby="latest-events-heading"
-          className="space-y-4 lg:col-span-7"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2
-              id="latest-events-heading"
-              className="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
-            >
+      {/* 3. Latest Събития (left) + „Днес в чинията“ widget (right) */}
+      <div
+        className={`${CONTAINER} ${BAND_PADDING} grid grid-cols-1 items-start gap-x-12 gap-y-16 lg:grid-cols-12`}
+      >
+        <section aria-labelledby="latest-events-heading" className="lg:col-span-7">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+            <h2 id="latest-events-heading" className="section-heading">
               Последни събития
             </h2>
-            <div className="flex items-center gap-4 text-sm font-semibold">
-              <Link
-                href="/galeriya"
-                className="inline-flex items-center gap-1 text-muted-foreground transition-colors hover:text-[var(--brand)] hover:underline"
-              >
-                <ImagesIcon weight="bold" className="size-4" aria-hidden="true" />
+            <div className="flex items-baseline gap-6">
+              <Link href="/galeriya" className="link-text">
                 Галерия
               </Link>
-              <Link
-                href="/sabitiya"
-                className="inline-flex items-center gap-1 text-[var(--brand)] hover:underline"
-              >
+              <Link href="/sabitiya" className="link-text">
                 Всички събития
-                <ArrowRightIcon weight="bold" className="size-3.5" aria-hidden="true" />
               </Link>
             </div>
           </div>
 
           {latestEvents.length === 0 ? (
-            <div className="card-dvor p-6 text-sm text-muted-foreground">
+            <p className="mt-8 max-w-[60ch] border-t border-border pt-6 text-muted-foreground">
               Все още няма публикувани събития. Следете този раздел за предстоящи
               празници и инициативи в детската градина.
-            </div>
+            </p>
           ) : (
-            <div className="flex flex-col gap-4">
+            <ul className="mt-8 divide-y divide-border border-t border-border">
               {latestEvents.map((event) => (
-                <Link
-                  key={event.slug}
-                  href={`/sabitiya/${event.slug}`}
-                  className="group block rounded-[var(--radius-card)]"
-                >
-                  <article className="card-dvor overflow-hidden p-5 shadow-xs transition-all group-hover:-translate-y-0.5 group-hover:border-[var(--brand)] group-hover:shadow-md group-hover:shadow-[var(--brand-deep)]/6 sm:p-6">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                      {event.coverImage ? (
-                        <div className="aspect-[16/10] w-full shrink-0 overflow-hidden rounded-[14px] bg-secondary sm:w-44">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={event.coverImage}
-                            alt={event.coverAlt ?? event.title}
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-103"
-                          />
-                        </div>
-                      ) : null}
-
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[var(--brand)]">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-0.5 tabular-nums">
-                            <CalendarBlankIcon
-                              weight="bold"
-                              className="size-3.5"
-                              aria-hidden="true"
-                            />
-                            <time dateTime={event.date}>
-                              {formatBgLongDate(event.date)}
-                            </time>
-                          </span>
-                        </div>
-
-                        <h3 className="text-lg leading-snug font-bold text-foreground transition-colors group-hover:text-[var(--brand)]">
-                          {event.title}
-                        </h3>
-
-                        <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-                          {event.summary}
-                        </p>
-
-                        <span className="inline-flex items-center gap-1 pt-1 text-sm font-bold text-[var(--brand)] group-hover:underline">
-                          Прочетете повече
-                          <ArrowRightIcon
-                            weight="bold"
-                            className="size-3.5 transition-transform group-hover:translate-x-0.5"
-                            aria-hidden="true"
-                          />
-                        </span>
+                <li key={event.slug}>
+                  <article className="group relative flex items-start gap-5 py-7">
+                    {event.coverImage ? (
+                      <div className="aspect-[4/3] w-28 shrink-0 overflow-hidden rounded-md bg-secondary sm:w-40">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={event.coverImage}
+                          alt={event.coverAlt ?? event.title}
+                          className="h-full w-full object-cover"
+                        />
                       </div>
+                    ) : null}
+
+                    <div className="min-w-0 flex-1">
+                      <time
+                        dateTime={event.date}
+                        className="block type-meta text-muted-foreground tabular-nums"
+                      >
+                        {formatBgLongDate(event.date)}
+                      </time>
+                      <h3 className="mt-1.5 type-h3 font-bold text-foreground">
+                        <Link
+                          href={`/sabitiya/${event.slug}`}
+                          className="rounded-sm decoration-[1.5px] underline-offset-4 transition-colors group-hover:text-[var(--brand)] group-hover:underline after:absolute after:inset-0"
+                        >
+                          {event.title}
+                        </Link>
+                      </h3>
+                      <p className="mt-2 line-clamp-2 max-w-[65ch] text-muted-foreground">
+                        {event.summary}
+                      </p>
                     </div>
                   </article>
-                </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </section>
 
@@ -404,123 +277,71 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* 4. Two-Building Spotlight Cards („Нашите сгради“) */}
-      <section aria-labelledby="buildings-heading" className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <h2
-              id="buildings-heading"
-              className="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
-            >
-              Нашите сгради
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              ДГ № 52 „Илинденче“ приема деца в две самостоятелни сгради в район
-              „Илинден“.
-            </p>
-          </div>
-          <Link
-            href="/kontakti"
-            className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--brand)] hover:underline"
-          >
-            Карти и всички контакти
-            <ArrowRightIcon weight="bold" className="size-3.5" aria-hidden="true" />
-          </Link>
-        </div>
+      {/* 4. „Нашите сгради“ on a full-bleed white band */}
+      <section aria-labelledby="buildings-heading" className="bg-white">
+        <div className={`${CONTAINER} ${BAND_PADDING}`}>
+          <h2 id="buildings-heading" className="section-heading">
+            Нашите сгради
+          </h2>
+          <p className="mt-3 max-w-[65ch] text-muted-foreground">
+            ДГ № 52 „Илинденче“ приема деца в две самостоятелни сгради в район
+            „Илинден“.
+          </p>
 
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          {buildings.map((building) => {
-            const buildingGroupCount = groups.filter(
-              (g) => g.building === building.id
-            ).length;
-            const photo = BUILDING_PHOTOS[building.id];
-            return (
-              <Card
-                key={building.id}
-                className="flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border border-border bg-white pt-0 ring-0 shadow-xs"
-              >
-                <div className="relative aspect-[16/7] w-full overflow-hidden border-b border-border bg-[var(--brand-soft)]">
-                  <Image
-                    src={photo.src}
-                    alt={photo.alt}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 560px"
-                    className="object-cover object-center"
-                  />
-                </div>
-
-                <CardHeader className="pb-3">
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <Badge
-                      variant="secondary"
-                      className="rounded-full px-3 py-1 text-xs font-bold text-[var(--brand)]"
-                    >
-                      <BuildingsIcon weight="bold" className="size-3.5" aria-hidden="true" />
-                      {building.label}
-                    </Badge>
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground tabular-nums">
-                      <UsersThreeIcon weight="bold" className="size-3.5 text-[var(--brand)]" aria-hidden="true" />
-                      {buildingGroupCount} групи
-                    </span>
+          <div className="mt-10 grid grid-cols-1 gap-x-12 gap-y-14 md:grid-cols-2">
+            {buildings.map((building) => {
+              const photo = BUILDING_PHOTOS[building.id];
+              return (
+                <article key={building.id}>
+                  {/* Source photos are 628px wide and wide-format: keep the crop shallow */}
+                  <div className="relative aspect-[16/7] w-full max-w-xl overflow-hidden rounded-md bg-secondary md:max-w-none">
+                    <Image
+                      src={photo.src}
+                      alt={photo.alt}
+                      fill
+                      sizes="(max-width: 768px) min(100vw, 576px), 552px"
+                      className="object-cover object-center"
+                    />
                   </div>
-                  <CardTitle className="text-xl font-bold text-foreground">
-                    {building.label} · {building.district}
-                  </CardTitle>
+
+                  <h3 className="mt-6 type-h3 font-bold text-foreground">
+                    {building.label}
+                  </h3>
+                  <p className="text-muted-foreground">
+                    {building.district}
+                  </p>
                   {building.notes ? (
-                    <CardDescription className="text-sm leading-relaxed text-muted-foreground">
+                    <p className="mt-3 max-w-[60ch] text-foreground">
                       {building.notes}
-                    </CardDescription>
+                    </p>
                   ) : null}
-                </CardHeader>
 
-                <CardContent className="space-y-3 pb-5">
-                  <ul className="space-y-2.5 text-sm">
-                    <li className="flex items-start gap-2.5">
-                      <MapPinIcon
-                        weight="bold"
-                        className="mt-0.5 size-4 shrink-0 text-[var(--brand)]"
-                        aria-hidden="true"
-                      />
-                      <span className="font-medium text-foreground">
-                        <span className="sr-only">Адрес: </span>
-                        {building.address}
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <ClockIcon
-                        weight="bold"
-                        className="mt-0.5 size-4 shrink-0 text-[var(--brand)]"
-                        aria-hidden="true"
-                      />
-                      <span className="text-muted-foreground tabular-nums">
-                        Работно време:{" "}
-                        <strong className="font-semibold text-foreground">
-                          {building.workingHours}
-                        </strong>
-                      </span>
-                    </li>
-                  </ul>
-                </CardContent>
+                  <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-3 border-t border-border pt-5 sm:grid-cols-[9rem_1fr]">
+                    <dt className={BUILDING_TERM}>Адрес</dt>
+                    <dd>{building.address}</dd>
+                    <dt className={BUILDING_TERM}>Работно време</dt>
+                    <dd className="tabular-nums">{building.workingHours}</dd>
+                    <dt className={BUILDING_TERM}>Телефон</dt>
+                    <dd>
+                      <a
+                        href={toTelHref(building.phone)}
+                        className="inline-flex items-center gap-2 font-bold text-[var(--brand)] tabular-nums underline decoration-[1.5px] underline-offset-4 transition-colors hover:text-[var(--brand-deep)]"
+                      >
+                        <PhoneIcon className="size-5 shrink-0" aria-hidden="true" />
+                        {building.phone}
+                      </a>
+                    </dd>
+                  </dl>
 
-                <CardFooter className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 bg-[var(--brand-soft)]/55 px-4 py-3.5">
-                  <a
-                    href={toTelHref(building.phone)}
-                    className="btn-pill text-sm tabular-nums"
-                  >
-                    <PhoneCallIcon weight="bold" className="size-4" aria-hidden="true" />
-                    {building.phone}
-                  </a>
-                  <Link
-                    href="/kontakti"
-                    className="inline-flex items-center gap-1 text-sm font-bold text-[var(--brand)] hover:underline"
-                  >
-                    Контакти и карта
-                    <ArrowRightIcon weight="bold" className="size-3.5" aria-hidden="true" />
-                  </Link>
-                </CardFooter>
-              </Card>
-            );
-          })}
+                  <p className="mt-6">
+                    <Link href="/kontakti" className="link-text">
+                      Контакти и карта
+                    </Link>
+                  </p>
+                </article>
+              );
+            })}
+          </div>
         </div>
       </section>
     </div>
