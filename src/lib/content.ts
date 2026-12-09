@@ -34,6 +34,33 @@ import {
 
 const CONTENT_ROOT = path.join(process.cwd(), "content");
 const SAFE_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
+const CANONICAL_MEDIA_ORIGIN = "https://media.ilindenche.net";
+
+/**
+ * Rewrites canonical `https://media.ilindenche.net/...` URLs to
+ * `NEXT_PUBLIC_S3_CDN_URL` (e.g. a Cloudflare R2 `https://pub-*.r2.dev`
+ * staging URL) so the entire site works on staging before DNS cutover,
+ * and flips to `media.ilindenche.net` with a single env-var change at launch.
+ */
+export function resolveMediaCdnUrl(url: string | undefined): string | undefined {
+  if (!url) return url;
+  const override = process.env.NEXT_PUBLIC_S3_CDN_URL?.trim().replace(/\/+$/, "");
+  if (!override || override === CANONICAL_MEDIA_ORIGIN) {
+    return url;
+  }
+  if (url.startsWith(`${CANONICAL_MEDIA_ORIGIN}/`)) {
+    return `${override}${url.slice(CANONICAL_MEDIA_ORIGIN.length)}`;
+  }
+  return url;
+}
+
+export function rewriteMediaUrlsInMarkdown(markdown: string): string {
+  const override = process.env.NEXT_PUBLIC_S3_CDN_URL?.trim().replace(/\/+$/, "");
+  if (!override || override === CANONICAL_MEDIA_ORIGIN) {
+    return markdown;
+  }
+  return markdown.replaceAll(`${CANONICAL_MEDIA_ORIGIN}/`, `${override}/`);
+}
 
 /**
  * Validates that a content slug contains only lowercase ASCII alphanumerics
@@ -121,7 +148,12 @@ export function getAllWeeklyMenus(options?: {
     const parsedFile = weeklyMenuFileSchema.parse(
       readJsonFile(path.join(dirPath, filename))
     );
-    return weeklyMenuSchema.parse({ ...parsedFile, slug });
+    return weeklyMenuSchema.parse({
+      ...parsedFile,
+      pdfKindergarten: resolveMediaCdnUrl(parsedFile.pdfKindergarten),
+      pdfNursery: resolveMediaCdnUrl(parsedFile.pdfNursery),
+      slug,
+    });
   });
 
   const filtered = options?.includeUnpublished
@@ -145,7 +177,12 @@ export function getWeeklyMenuBySlug(slug: string): WeeklyMenu | null {
     return null;
   }
   const parsedFile = weeklyMenuFileSchema.parse(readJsonFile(filePath));
-  return weeklyMenuSchema.parse({ ...parsedFile, slug });
+  return weeklyMenuSchema.parse({
+    ...parsedFile,
+    pdfKindergarten: resolveMediaCdnUrl(parsedFile.pdfKindergarten),
+    pdfNursery: resolveMediaCdnUrl(parsedFile.pdfNursery),
+    slug,
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -159,13 +196,15 @@ function parseEventFile(filePath: string, slug: string): EventPost {
 
   return eventPostSchema.parse({
     ...frontmatter,
+    coverImage: resolveMediaCdnUrl(frontmatter.coverImage),
     coverAlt: resolveImageAlt(frontmatter.coverAlt, frontmatter.title),
     gallery: frontmatter.gallery.map((item) => ({
       ...item,
+      src: resolveMediaCdnUrl(item.src) ?? item.src,
       alt: resolveImageAlt(item.alt ?? item.caption, frontmatter.title),
     })),
     slug,
-    body: content.trim(),
+    body: rewriteMediaUrlsInMarkdown(content.trim()),
   });
 }
 
@@ -214,7 +253,11 @@ export function getAllDocuments(options?: {
     const parsedFile = documentFileSchema.parse(
       readJsonFile(path.join(dirPath, filename))
     );
-    return documentRecordSchema.parse({ ...parsedFile, slug });
+    return documentRecordSchema.parse({
+      ...parsedFile,
+      file: resolveMediaCdnUrl(parsedFile.file),
+      slug,
+    });
   });
 
   if (options?.category) {
@@ -241,7 +284,11 @@ export function getDocumentBySlug(slug: string): DocumentRecord | null {
     return null;
   }
   const parsedFile = documentFileSchema.parse(readJsonFile(filePath));
-  return documentRecordSchema.parse({ ...parsedFile, slug });
+  return documentRecordSchema.parse({
+    ...parsedFile,
+    file: resolveMediaCdnUrl(parsedFile.file),
+    slug,
+  });
 }
 
 export function getDocumentCategoryCounts(
@@ -269,13 +316,15 @@ function parseProjectFile(filePath: string, slug: string): Project {
 
   return projectSchema.parse({
     ...frontmatter,
+    coverImage: resolveMediaCdnUrl(frontmatter.coverImage),
     coverAlt: resolveImageAlt(frontmatter.coverAlt, frontmatter.title),
     gallery: frontmatter.gallery.map((item) => ({
       ...item,
+      src: resolveMediaCdnUrl(item.src) ?? item.src,
       alt: resolveImageAlt(item.alt ?? item.caption, frontmatter.title),
     })),
     slug,
-    body: content.trim(),
+    body: rewriteMediaUrlsInMarkdown(content.trim()),
   });
 }
 
@@ -331,6 +380,7 @@ export function getAllGroups(filter?: {
     );
     return classroomGroupSchema.parse({
       ...parsedFile,
+      photo: resolveMediaCdnUrl(parsedFile.photo),
       photoAlt: parsedFile.photo
         ? resolveImageAlt(parsedFile.photoAlt, parsedFile.name)
         : parsedFile.photoAlt,
@@ -361,6 +411,7 @@ export function getGroupBySlug(slug: string): ClassroomGroup | null {
   const parsedFile = classroomGroupFileSchema.parse(readJsonFile(filePath));
   return classroomGroupSchema.parse({
     ...parsedFile,
+    photo: resolveMediaCdnUrl(parsedFile.photo),
     photoAlt: parsedFile.photo
       ? resolveImageAlt(parsedFile.photoAlt, parsedFile.name)
       : parsedFile.photoAlt,
@@ -384,9 +435,11 @@ export function getAllAlbums(): GalleryAlbum[] {
       );
       return galleryAlbumSchema.parse({
         ...parsedFile,
+        coverImage: resolveMediaCdnUrl(parsedFile.coverImage),
         coverAlt: resolveImageAlt(parsedFile.coverAlt, parsedFile.title),
         photos: parsedFile.photos.map((photo) => ({
           ...photo,
+          src: resolveMediaCdnUrl(photo.src) ?? photo.src,
           alt: resolveImageAlt(photo.alt ?? photo.caption, parsedFile.title),
         })),
         slug,
@@ -406,9 +459,11 @@ export function getAlbumBySlug(slug: string): GalleryAlbum | null {
   const parsedFile = galleryAlbumFileSchema.parse(readJsonFile(filePath));
   return galleryAlbumSchema.parse({
     ...parsedFile,
+    coverImage: resolveMediaCdnUrl(parsedFile.coverImage),
     coverAlt: resolveImageAlt(parsedFile.coverAlt, parsedFile.title),
     photos: parsedFile.photos.map((photo) => ({
       ...photo,
+      src: resolveMediaCdnUrl(photo.src) ?? photo.src,
       alt: resolveImageAlt(photo.alt ?? photo.caption, parsedFile.title),
     })),
     slug,
@@ -427,7 +482,7 @@ function parseStaticPageFile(filePath: string, slug: string): StaticPage {
   return staticPageSchema.parse({
     ...frontmatter,
     slug,
-    body: content.trim(),
+    body: rewriteMediaUrlsInMarkdown(content.trim()),
   });
 }
 
