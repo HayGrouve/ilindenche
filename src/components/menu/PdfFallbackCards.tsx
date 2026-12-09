@@ -60,7 +60,7 @@ export function PdfFallbackCards({
               Седмичното меню за {weekLabel} се подготвя
             </h2>
             <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              Все още не са публикувани ястия или PDF файл за избраната седмица.
+              Все още не са публикувани ястия или PDF документ за избраната седмица.
               При въпроси относно храненето или алергени можете да се свържете с
               нашия екип.
             </p>
@@ -107,7 +107,7 @@ export function PdfFallbackCards({
             id="pdf-fallback-heading"
             className="text-base font-bold text-foreground sm:text-lg"
           >
-            Менюто за {weekLabel} е публикувано като PDF файл
+            Менюто за {weekLabel} е публикувано като PDF документ
           </h2>
           <p className="text-sm leading-relaxed text-muted-foreground">
             Можете да отворите оригиналния кухненски документ в нов раздел или

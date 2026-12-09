@@ -225,7 +225,8 @@ export async function preprocessRasterImage(file: File): Promise<{
 export class IlindencheR2MediaStore extends TinaCloudS3MediaStore {
   constructor(client: Client) {
     super(client);
-    this.accept = "image/*,application/pdf,.pdf,.pptx,.docx";
+    this.accept =
+      "image/jpeg,image/png,image/webp,application/pdf,.pdf,.pptx,.docx";
   }
 
   override async persist(media: MediaUploadOptions[]): Promise<Media[]> {
@@ -247,6 +248,13 @@ export class IlindencheR2MediaStore extends TinaCloudS3MediaStore {
         const processed = await preprocessRasterImage(item.file);
         fileToUpload = processed.file;
         overrideExt = processed.extension;
+      } else if (
+        item.file.type.toLowerCase().startsWith("image/") ||
+        /\.(heic|heif|tif|tiff|avif|gif|bmp|svg)$/i.test(item.file.name)
+      ) {
+        throw new Error(
+          "Поддържат се само снимки във формат JPEG, PNG или WebP (за да се премахнат автоматично EXIF/GPS метаданните). Моля, конвертирайте файла и опитайте отново."
+        );
       }
 
       const safeName = buildCollisionSafeFilename(

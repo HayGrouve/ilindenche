@@ -93,6 +93,30 @@ const optionalNonEmptyString = z
     return trimmed.length > 0 ? trimmed : undefined;
   });
 
+const safeHttpUrlSchema = z
+  .string()
+  .url()
+  .refine((value) => /^https?:\/\//i.test(value.trim()), {
+    message: "Адресът трябва да започва с https:// или http://",
+  });
+
+const optionalSafeAssetHrefSchema = optionalNonEmptyString.refine(
+  (value) =>
+    value === undefined ||
+    /^https?:\/\//i.test(value) ||
+    (value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\")),
+  {
+    message: "Адресът на документа трябва да е https://, http:// или локален път /...",
+  }
+);
+
+const optionalSafeHttpUrlSchema = optionalNonEmptyString.refine(
+  (value) => value === undefined || /^https?:\/\//i.test(value),
+  {
+    message: "Външният адрес трябва да започва с https:// или http://",
+  }
+);
+
 const dateStringSchema = z
   .union([z.string(), z.date()])
   .transform((value) => {
@@ -130,7 +154,7 @@ export const buildingContactSchema = z.object({
   email: z.string().email(),
   workingHours: z.string().min(1),
   visitingHours: optionalNonEmptyString,
-  mapsUrl: z.string().url(),
+  mapsUrl: safeHttpUrlSchema,
   notes: optionalNonEmptyString,
 });
 
@@ -152,8 +176,8 @@ export const siteSettingsSchema = z.object({
   municipality: z.string().min(1),
   workingHours: z.string().min(1),
   email: z.string().email(),
-  admissionsPortalUrl: z.string().url(),
-  caisEopUrl: z.string().url(),
+  admissionsPortalUrl: safeHttpUrlSchema,
+  caisEopUrl: safeHttpUrlSchema,
   announcement: announcementConfigSchema,
   building1: buildingContactSchema,
   building2: buildingContactSchema,
@@ -236,8 +260,8 @@ export const weeklyMenuFileSchema = z.object({
   published: z.boolean().default(true),
   breadNoteKindergarten: z.string().default(""),
   breadNoteNursery: z.string().default(""),
-  pdfKindergarten: optionalNonEmptyString,
-  pdfNursery: optionalNonEmptyString,
+  pdfKindergarten: optionalSafeAssetHrefSchema,
+  pdfNursery: optionalSafeAssetHrefSchema,
   wordPasteHelper: optionalNonEmptyString,
   days: z.array(weeklyMenuDaySchema).default([]),
 });
@@ -280,12 +304,8 @@ export const documentFileSchema = z
     publishedDate: dateStringSchema,
     schoolYear: optionalNonEmptyString,
     description: optionalNonEmptyString,
-    file: optionalNonEmptyString,
-    externalUrl: z
-      .string()
-      .url()
-      .optional()
-      .or(z.literal("").transform(() => undefined)),
+    file: optionalSafeAssetHrefSchema,
+    externalUrl: optionalSafeHttpUrlSchema,
     archived: z.boolean().default(false),
     accessibilitySummary: optionalNonEmptyString,
   })
