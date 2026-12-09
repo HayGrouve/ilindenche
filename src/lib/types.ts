@@ -282,7 +282,6 @@ export const eventFrontmatterSchema = z.object({
   summary: z.string().min(1),
   coverImage: optionalNonEmptyString,
   coverAlt: optionalNonEmptyString,
-  featured: z.boolean().default(false),
   gallery: z.array(mediaPhotoSchema).default([]),
 });
 
