@@ -1,0 +1,102 @@
+# ДГ № 52 „Илинденче“ (`ilindenche.net`)
+
+Official website rebuild for Municipal Kindergarten No. 52 **"Ilindenche"** (*Детска градина № 52 „Илинденче“*) in Sofia, Bulgaria (`lang="bg"`).
+
+Built to be fast, mobile-first, WCAG 2.1 AA accessible, zero-cookie (no tracking or consent banners), and easy for non-technical kindergarten staff to update directly through TinaCMS.
+
+## Stack
+
+- **Framework:** Next.js 15 (App Router) · React 19 · TypeScript
+- **Styling & UI:** Tailwind CSS v4 · shadcn/ui · `@phosphor-icons/react` · Cyrillic `Ubuntu` via `next/font/google`
+- **CMS:** TinaCMS + TinaCloud Free (Git-backed Markdown/JSON in `content/`)
+- **Media Storage:** Cloudflare R2 (`media.ilindenche.net`, staging via `*.r2.dev`) through a hybrid Pages Router API route (`src/pages/api/s3/[...media].ts`) with client-side ≤1600px EXIF-stripping uploads (`IlindencheR2MediaStore`)
+- **Hosting & DNS:** Vercel (Pro for launch) · Cloudflare Free DNS
+- **Testing:** Vitest
+
+See [`docs/adr/0001-vercel-pro-tina-r2-stack.md`](./docs/adr/0001-vercel-pro-tina-r2-stack.md) and [`docs/BLUEPRINT.md`](./docs/BLUEPRINT.md) for the full architectural rationale.
+
+## Key Features
+
+- **„Двор“ visual system & 6-item parent-first navigation:** `За нас`, `За родителите`, `Седмично меню`, `Документи`, `Събития`, `Контакти`, plus a 4-column municipal compliance footer.
+- **Hybrid `Седмично меню` (`/sedmichno-menyu`):**
+  - Mobile-first „Днес“ day cards and desktop full-week table with `Детска градина` / `Ясла` switcher and automatic „Различно в Ясла“ callouts.
+  - Interactive 6-allergen highlighter (`глутен`, `млечни`, `яйце`, `риба`, `мед`, `ядки`).
+  - Client-side „Поставете от Word“ clipboard table parser in TinaCMS + 30-second kitchen PDF fallback + 1-page `@media print` noticeboard sheet with official signature lines.
+- **„Табло“ Document Library (`/dokumenti`):** Searchable, filterable rows across all 8 municipal categories (*Административни*, *Бланки*, *Бюджет и отчети*, *Обществен съвет*, *ДОД*, *Документи при постъпване*, *Профил на купувача*, *Достъп до информация / ЗДОИ*) with an archive toggle.
+- **Bulgarian Municipal & WCAG 2.1 AA Compliance:** Semantic HTML, zero tracking cookies, click-to-load maps on `/kontakti`, *Декларация за достъпност* citing **МИДТ** (`midt.gov.bg`), *ЗДОИ*, and *Профил на купувача* (ЦАИС ЕОП).
+- **SEO & 4-Tier 301 Redirects:** Preserves all legacy `ilindenche.net` page URLs, `/download-*` endpoints, Cyrillic `/uploads/*.pdf` files, wildcard fallbacks, `robots.txt`, and dynamic `sitemap.xml`.
+
+## Local Development
+
+```bash
+pnpm install
+cp .env.example .env.local
+pnpm dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+To run locally with the TinaCMS visual editor (`/admin`):
+
+```bash
+pnpm tina:dev
+```
+
+## Scripts
+
+| Command | Purpose |
+|---|---|
+| `pnpm dev` | Run Next.js dev server |
+| `pnpm tina:dev` | Run TinaCMS local GraphQL server + Next.js dev server (`/admin`) |
+| `pnpm build` | Build Next.js production bundle |
+| `pnpm tina:build` | Build TinaCMS admin bundle (`public/admin/`) and schema lockfile |
+| `pnpm start` | Start production Next.js server |
+| `pnpm typecheck` | Run TypeScript (`tsc --noEmit`) |
+| `pnpm lint` | Run ESLint |
+| `pnpm test` | Run Vitest unit & parity test suite |
+| `pnpm migrate:content` | Re-run live content migration scraper from `ilindenche.net` |
+| `pnpm r2:upload` | Upload staged media in `scripts/media-manifest.json` to Cloudflare R2 (`--dry-run` / `--patch-content`) |
+
+## Environment Variables
+
+Copy `.env.example` to `.env.local` and populate when enabling TinaCloud and Cloudflare R2:
+
+- `NEXT_PUBLIC_TINA_CLIENT_ID`, `TINA_TOKEN` — TinaCloud project credentials (register the kindergarten as Owner / Seat 1 first; see ADR-0001).
+- `S3_BUCKET`, `S3_REGION` (`auto`), `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` — Cloudflare R2 bucket credentials.
+- `NEXT_PUBLIC_S3_CDN_URL` — Public R2 URL: use `https://pub-<id>.r2.dev` during zero-DNS staging, then switch to `https://media.ilindenche.net` on launch day.
+
+## Project Structure
+
+```text
+├── content/                 # Git-managed TinaCMS content (JSON & MDX)
+│   ├── settings/            # SiteSettings singleton (announcement banner, buildings, contacts)
+│   ├── menus/               # WeeklyMenu entries (YYYY-MM-DD.json)
+│   ├── documents/           # Official documents across 8 municipal categories
+│   ├── events/              # EventPost (Събития) MDX files
+│   ├── projects/            # Active & archived Project MDX files
+│   ├── groups/              # ClassroomGroup (Групи) JSON files
+│   ├── albums/              # GalleryAlbum JSON files
+│   └── pages/               # Evergreen institutional & statutory StaticPage MDX files
+├── docs/
+│   ├── BLUEPRINT.md         # Consolidated build specification & rubric
+│   ├── LAUNCH-RUNBOOK.md    # Zero-DNS staging, SuperHosting DNS email & cutover checklist
+│   ├── STAFF-CHECKLIST-BG.md # Pre-launch Bulgarian confirmation checklist for staff
+│   └── adr/                 # Architecture Decision Records
+├── scripts/                 # Live-site migration & idempotent R2 upload scripts
+├── src/
+│   ├── app/                 # Next.js App Router pages, sitemap, robots, icon
+│   ├── components/          # Layout, menu, documents, editorial, page & shadcn/ui components
+│   ├── lib/                 # Content loaders, Zod schemas, redirects, BG slugifier, menu parser
+│   └── pages/api/s3/        # Hybrid Pages Router media handler for next-tinacms-s3
+├── tests/                   # Vitest unit & migration-parity tests
+├── tina/                    # TinaCMS config, Word paste field & EXIF-stripping R2 media store
+└── GLOSSARY.md              # Canonical Bulgarian & code domain vocabulary (formal „Вие“)
+```
+
+## Documentation
+
+- [`GLOSSARY.md`](./GLOSSARY.md) — Canonical domain terms and formal „Вие“ Bulgarian copy voice
+- [`docs/BLUEPRINT.md`](./docs/BLUEPRINT.md) — Full architectural & UX specification
+- [`docs/adr/0001-vercel-pro-tina-r2-stack.md`](./docs/adr/0001-vercel-pro-tina-r2-stack.md) — Stack & hosting decision record
+- [`docs/LAUNCH-RUNBOOK.md`](./docs/LAUNCH-RUNBOOK.md) — Zero-DNS R2 staging, SuperHosting DNS delegation email, cutover & Search Console guide
+- [`docs/STAFF-CHECKLIST-BG.md`](./docs/STAFF-CHECKLIST-BG.md) — Pre-launch content & legal confirmation checklist for kindergarten staff
