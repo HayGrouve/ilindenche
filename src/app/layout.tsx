@@ -3,6 +3,7 @@ import { Ubuntu } from "next/font/google";
 import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
+import { getSiteSettings } from "@/lib/content";
 import "./globals.css";
 
 const ubuntu = Ubuntu({
@@ -41,13 +42,20 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { announcement } = getSiteSettings();
+
   return (
     <html lang="bg" className={ubuntu.variable}>
       <body className="flex min-h-screen flex-col bg-background text-foreground">
         <a href="#main-content" className="skip-link">
           Към основното съдържание
         </a>
-        <AnnouncementBanner active={false} />
+        <AnnouncementBanner
+          active={announcement.active}
+          message={announcement.message}
+          linkHref={announcement.linkHref}
+          linkLabel={announcement.linkLabel}
+        />
         <Header />
         <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
           {children}

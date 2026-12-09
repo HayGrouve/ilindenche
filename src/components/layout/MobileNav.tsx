@@ -24,7 +24,7 @@ import {
 
 export function MobileNav() {
   const [open, setOpen] = React.useState(false);
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
 
   const handleClose = () => setOpen(false);
 
