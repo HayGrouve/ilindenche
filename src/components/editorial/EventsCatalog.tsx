@@ -8,9 +8,9 @@ import { formatEventCountBg, getDateYear } from "./format-bg-date";
 
 const YEAR_BUTTON =
   "inline-flex min-h-11 items-center rounded-md border-[1.5px] px-4 py-2 font-semibold tabular-nums transition-colors";
-const YEAR_BUTTON_ON = "border-[var(--brand)] bg-[var(--brand)] text-white";
+const YEAR_BUTTON_ON = "border-brand bg-brand text-white";
 const YEAR_BUTTON_OFF =
-  "border-input bg-white text-foreground hover:border-[var(--brand)] hover:text-[var(--brand)]";
+  "border-input bg-white text-foreground hover:border-brand hover:text-brand";
 
 export function EventsCatalog({ events }: { events: readonly EventPost[] }) {
   const years = React.useMemo(() => {
@@ -133,7 +133,7 @@ export function EventsCatalog({ events }: { events: readonly EventPost[] }) {
               </h2>
               <ul className="divide-y divide-border">
                 {group.items.map((event) => (
-                  <li key={event.slug}>
+                  <li key={event.slug} className="last:[&>article]:pb-0">
                     <EventCard
                       event={event}
                       priority={event.slug === firstSlug}

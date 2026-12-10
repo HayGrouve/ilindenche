@@ -2,14 +2,21 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { PhoneIcon } from "@phosphor-icons/react/dist/ssr";
+import { EventCard } from "@/components/editorial/EventCard";
+import { BuildingMapFigure } from "@/components/pages/BuildingMapFigure";
 import { TodayMenuHomeCard } from "@/components/pages/TodayMenuHomeCard";
 import {
-  formatBgLongDate,
-  getBgDateParts,
   getSofiaTodayInfo,
   keepNumeroTogether,
   toTelHref,
 } from "@/components/pages/format-bg";
+import {
+  BAND_PADDING,
+  CONTACT_LINK,
+  FACT_LIST,
+  FACT_TERM,
+  PAGE_CONTAINER,
+} from "@/components/pages/page-parts";
 import {
   getAllGroups,
   getLatestEvents,
@@ -43,13 +50,8 @@ export const metadata: Metadata = {
   },
 };
 
-const QUICK_ACTIONS = [
-  {
-    title: "Седмично меню",
-    description:
-      "Дневно и седмично меню с алергени за звената Детска градина и Ясла.",
-    href: "/sedmichno-menyu",
-  },
+/** Link tiles next to the „Днес в чинията“ widget (which covers the menu). */
+const LINK_TILES = [
   {
     title: "Прием (ИСОДЗ / kg.sofia.bg)",
     description:
@@ -70,29 +72,16 @@ const QUICK_ACTIONS = [
   },
 ] as const;
 
-/** Static OpenStreetMap previews, 800×450 (same files as the contacts page). */
-const BUILDING_MAPS: Readonly<Record<BuildingId, string>> = {
-  "building-1": "/images/map-sgrada-1.png",
-  "building-2": "/images/map-sgrada-2.png",
-};
-
-/** The weekly menu is covered by the „Днес в чинията“ widget next to the tiles. */
-const LINK_TILES = QUICK_ACTIONS.filter(
-  (item) => item.href !== "/sedmichno-menyu"
-);
-
 /** One solid fill per tile, in order: green, strong mint, white. */
 const TILE_FILLS = [
-  "bg-[var(--brand)] text-white hover:bg-[var(--brand-hover)] focus-visible:outline-white focus-visible:outline-offset-[-7px]",
-  "bg-[var(--mint-strong)] text-foreground hover:bg-[var(--mint-strong-hover)]",
+  "bg-brand text-white hover:bg-brand-hover focus-visible:outline-white focus-visible:outline-offset-[-7px]",
+  "bg-mint-strong text-foreground hover:bg-mint-strong-hover",
   "border border-border bg-white text-foreground hover:bg-secondary",
 ] as const;
 
-const CONTAINER = "mx-auto w-full max-w-6xl px-5 lg:px-8";
-const BAND_PADDING = "py-16 lg:py-24";
-const FACT_TERM = "type-meta font-semibold text-foreground";
-const FACT_VALUE = "type-h3 font-bold text-foreground";
-const BUILDING_TERM = "type-meta text-muted-foreground sm:pt-0.5";
+/** Term and value in the marigold facts strip (ink text only). */
+const STRIP_TERM = "type-meta font-semibold text-foreground";
+const STRIP_VALUE = "type-h3 font-bold text-foreground";
 
 export default function HomePage() {
   const settings = getSiteSettings();
@@ -117,10 +106,10 @@ export default function HomePage() {
       {/* 1. Hero on strong mint: welcome + two-photo composition */}
       <section
         aria-labelledby="hero-heading"
-        className="overflow-x-clip bg-[var(--mint-strong)]"
+        className="overflow-x-clip bg-mint-strong"
       >
         <div
-          className={`${CONTAINER} grid grid-cols-1 items-center gap-x-12 gap-y-12 pt-10 pb-16 lg:grid-cols-12 lg:pt-16 lg:pb-20`}
+          className={`${PAGE_CONTAINER} grid grid-cols-1 items-center gap-x-12 gap-y-12 pt-10 pb-16 lg:grid-cols-12 lg:pt-16 lg:pb-20`}
         >
           <div className="lg:col-span-6">
             <h1
@@ -152,7 +141,7 @@ export default function HomePage() {
             <div className="relative mx-auto aspect-[5/4] w-full max-w-lg lg:mr-0">
               <div
                 aria-hidden="true"
-                className="hero-rise absolute top-0 right-0 aspect-square w-[46%] rounded-md bg-[var(--brand-accent)]"
+                className="hero-rise absolute top-0 right-0 aspect-square w-[46%] rounded-md bg-brand-accent"
               />
               <div className="hero-rise absolute top-[5%] right-[5%] aspect-[4/3] w-[68%] overflow-hidden rounded-md bg-secondary">
                 <Image
@@ -164,7 +153,7 @@ export default function HomePage() {
                   className="object-cover object-center"
                 />
               </div>
-              <div className="hero-rise absolute bottom-0 left-0 aspect-[3/2] w-[62%] overflow-hidden rounded-md border-4 border-[var(--mint-strong)] bg-secondary">
+              <div className="hero-rise absolute bottom-0 left-0 aspect-[3/2] w-[62%] overflow-hidden rounded-md border-4 border-mint-strong bg-secondary">
                 <Image
                   src={BUILDING_PHOTOS["building-1"].src}
                   alt={BUILDING_PHOTOS["building-1"].alt}
@@ -180,25 +169,25 @@ export default function HomePage() {
       </section>
 
       {/* 2. Facts on a compact solid marigold strip (ink text only) */}
-      <div className="bg-[var(--brand-accent)]">
+      <div className="bg-brand-accent">
         <dl
-          className={`${CONTAINER} grid grid-cols-2 gap-x-8 gap-y-6 py-8 sm:grid-cols-3 sm:gap-x-12 sm:py-10 lg:py-12`}
+          className={`${PAGE_CONTAINER} grid grid-cols-2 gap-x-8 gap-y-6 py-8 sm:grid-cols-3 sm:gap-x-12 sm:py-10 lg:py-12`}
         >
           <div>
-            <dt className={FACT_TERM}>Работно време</dt>
-            <dd className={`${FACT_VALUE} tabular-nums`}>07:00 – 19:00 ч.</dd>
+            <dt className={STRIP_TERM}>Работно време</dt>
+            <dd className={`${STRIP_VALUE} tabular-nums`}>07:00 – 19:00 ч.</dd>
             <dd className="text-foreground">понеделник – петък</dd>
           </div>
           <div>
-            <dt className={FACT_TERM}>Сгради</dt>
-            <dd className={FACT_VALUE}>
+            <dt className={STRIP_TERM}>Сгради</dt>
+            <dd className={STRIP_VALUE}>
               {settings.building1.label} и {settings.building2.label}
             </dd>
             <dd className="text-foreground">в район „Илинден“</dd>
           </div>
           <div>
-            <dt className={FACT_TERM}>Групи</dt>
-            <dd className={`${FACT_VALUE} tabular-nums`}>
+            <dt className={STRIP_TERM}>Групи</dt>
+            <dd className={`${STRIP_VALUE} tabular-nums`}>
               {groups.length} групи
             </dd>
             <dd className="text-foreground">Ясла и Детска градина</dd>
@@ -208,7 +197,7 @@ export default function HomePage() {
 
       {/* 3. Most-used: today's menu widget (large cell) + three solid link tiles */}
       <section aria-labelledby="quick-actions-heading">
-        <div className={`${CONTAINER} ${BAND_PADDING}`}>
+        <div className={`${PAGE_CONTAINER} ${BAND_PADDING}`}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
             <h2 id="quick-actions-heading" className="section-heading">
               Най-търсено от родителите
@@ -246,7 +235,7 @@ export default function HomePage() {
 
       {/* 4. Latest Събития on a white band: typographic date + title + summary */}
       <section aria-labelledby="latest-events-heading" className="bg-white">
-        <div className={`${CONTAINER} ${BAND_PADDING}`}>
+        <div className={`${PAGE_CONTAINER} ${BAND_PADDING}`}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b-2 border-foreground pb-5">
             <h2 id="latest-events-heading" className="section-heading">
               Последни събития
@@ -268,61 +257,11 @@ export default function HomePage() {
             </p>
           ) : (
             <ul className="divide-y divide-border">
-              {latestEvents.map((event) => {
-                const dateParts = getBgDateParts(event.date);
-                return (
-                  <li key={event.slug}>
-                    <article className="group relative grid grid-cols-[4.5rem_1fr] items-start gap-x-5 py-8 sm:grid-cols-[8.5rem_1fr_auto] sm:gap-x-8 lg:py-10">
-                      <time
-                        dateTime={event.date}
-                        className="block text-foreground tabular-nums"
-                      >
-                        <span className="sr-only">
-                          {formatBgLongDate(event.date)}
-                        </span>
-                        {dateParts ? (
-                          <span aria-hidden="true" className="block">
-                            <span className="block type-h1 leading-none font-extrabold text-[var(--brand)]">
-                              {dateParts.day}
-                            </span>
-                            <span className="mt-1.5 block type-meta leading-snug font-semibold">
-                              {dateParts.monthName}{" "}
-                              <span className="block sm:inline">
-                                {dateParts.year}
-                              </span>
-                            </span>
-                          </span>
-                        ) : null}
-                      </time>
-
-                      <div className="min-w-0">
-                        <h3 className="type-lead font-bold text-foreground sm:type-h3">
-                          <Link
-                            href={`/sabitiya/${event.slug}`}
-                            className="rounded-sm decoration-[1.5px] underline-offset-4 transition-colors group-hover:text-[var(--brand)] group-hover:underline after:absolute after:inset-0"
-                          >
-                            {event.title}
-                          </Link>
-                        </h3>
-                        <p className="mt-2 line-clamp-2 max-w-[68ch] text-foreground">
-                          {event.summary}
-                        </p>
-                      </div>
-
-                      {event.coverImage ? (
-                        <div className="hidden aspect-[4/3] w-50 shrink-0 overflow-hidden rounded-md bg-secondary sm:block">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={event.coverImage}
-                            alt={event.coverAlt ?? event.title}
-                            className="h-full w-full object-cover"
-                          />
-                        </div>
-                      ) : null}
-                    </article>
-                  </li>
-                );
-              })}
+              {latestEvents.map((event) => (
+                <li key={event.slug}>
+                  <EventCard event={event} />
+                </li>
+              ))}
             </ul>
           )}
         </div>
@@ -330,7 +269,7 @@ export default function HomePage() {
 
       {/* 5. „Нашите сгради“ on page mint: static maps (photos are in the hero) */}
       <section aria-labelledby="buildings-heading">
-        <div className={`${CONTAINER} ${BAND_PADDING}`}>
+        <div className={`${PAGE_CONTAINER} ${BAND_PADDING}`}>
           <h2 id="buildings-heading" className="section-heading">
             Нашите сгради
           </h2>
@@ -342,29 +281,7 @@ export default function HomePage() {
           <div className="mt-10 grid grid-cols-1 gap-x-12 gap-y-14 md:grid-cols-2">
             {buildings.map((building) => (
               <article key={building.id}>
-                {/* 800×450 source: capped below md so it is never upscaled */}
-                <figure className="max-w-xl md:max-w-none">
-                  <div className="relative aspect-[16/9] w-full overflow-hidden rounded-md border border-border bg-secondary">
-                    <Image
-                      src={BUILDING_MAPS[building.id]}
-                      alt={`Карта на местоположението на ${building.label} – ${building.address}`}
-                      fill
-                      sizes="(max-width: 768px) min(100vw, 576px), 552px"
-                      className="object-cover object-center"
-                    />
-                  </div>
-                  <figcaption className="mt-1.5 type-meta text-muted-foreground">
-                    <a
-                      href="https://www.openstreetmap.org/copyright"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rounded-sm underline decoration-1 underline-offset-2 hover:text-foreground"
-                    >
-                      © OpenStreetMap
-                      <span className="sr-only"> (отваря се в нов прозорец)</span>
-                    </a>
-                  </figcaption>
-                </figure>
+                <BuildingMapFigure building={building} />
 
                 <h3 className="mt-5 type-h3 font-bold text-foreground">
                   {building.label}
@@ -376,17 +293,14 @@ export default function HomePage() {
                   <p className="mt-3 max-w-[60ch]">{building.notes}</p>
                 ) : null}
 
-                <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-[9rem_1fr]">
-                  <dt className={BUILDING_TERM}>Адрес</dt>
+                <dl className={`${FACT_LIST} mt-6`}>
+                  <dt className={FACT_TERM}>Адрес</dt>
                   <dd>{building.address}</dd>
-                  <dt className={BUILDING_TERM}>Работно време</dt>
+                  <dt className={FACT_TERM}>Работно време</dt>
                   <dd className="tabular-nums">{building.workingHours}</dd>
-                  <dt className={BUILDING_TERM}>Телефон</dt>
+                  <dt className={FACT_TERM}>Телефон</dt>
                   <dd>
-                    <a
-                      href={toTelHref(building.phone)}
-                      className="inline-flex items-center gap-2 font-bold text-[var(--brand)] tabular-nums underline decoration-[1.5px] underline-offset-4 transition-colors hover:text-[var(--brand-deep)]"
-                    >
+                    <a href={toTelHref(building.phone)} className={CONTACT_LINK}>
                       <PhoneIcon className="size-5 shrink-0" aria-hidden="true" />
                       {building.phone}
                     </a>

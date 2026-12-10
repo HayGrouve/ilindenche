@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Breadcrumbs } from "@/components/editorial/Breadcrumbs";
+import {
+  FACT_TERM,
+  PAGE_CONTAINER,
+  PageHeader,
+} from "@/components/pages/page-parts";
 import { EditorialProse } from "@/components/editorial/EditorialProse";
 import { PhotoGallery } from "@/components/editorial/PhotoGallery";
 import {
@@ -11,7 +15,7 @@ import {
   resolveImageAlt,
 } from "@/lib/content";
 
-const META_TERM = "type-meta text-muted-foreground sm:pt-0.5";
+
 
 export const dynamicParams = false;
 
@@ -58,31 +62,25 @@ export default async function ProjectDetailPage({
   const coverAlt = resolveImageAlt(project.coverAlt, project.title);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 pt-8 lg:px-8 lg:pt-10">
-      <Breadcrumbs
-        items={[
-          { label: "Начало", href: "/" },
-          { label: "Проекти", href: "/proekti" },
-          { label: project.shortTitle ?? project.title },
-        ]}
-      />
-
+    <div className={PAGE_CONTAINER}>
       <article>
-        <header className="max-w-4xl">
-          <h1 className="type-h1 font-extrabold text-foreground">{project.title}</h1>
-
-          <p className="mt-5 max-w-[65ch] type-lead text-foreground">
-            {project.summary}
-          </p>
-
+        <PageHeader
+          className="max-w-4xl"
+          breadcrumbs={[
+            { label: "Проекти", href: "/proekti" },
+            { label: project.shortTitle ?? project.title },
+          ]}
+          title={project.title}
+          lead={project.summary}
+        >
           <dl className="mt-8 grid grid-cols-1 gap-x-8 gap-y-1 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-y-3">
-            <dt className={META_TERM}>Статус</dt>
+            <dt className={FACT_TERM}>Статус</dt>
             <dd className="mb-3 font-semibold text-foreground sm:mb-0">
               {isActive ? "Активен проект" : "Архив"}
             </dd>
             {project.period ? (
               <>
-                <dt className={META_TERM}>Период</dt>
+                <dt className={FACT_TERM}>Период</dt>
                 <dd className="mb-3 text-foreground tabular-nums sm:mb-0">
                   {project.period} г.
                 </dd>
@@ -90,16 +88,16 @@ export default async function ProjectDetailPage({
             ) : null}
             {project.fundingSource ? (
               <>
-                <dt className={META_TERM}>Финансираща рамка</dt>
+                <dt className={FACT_TERM}>Финансираща рамка</dt>
                 <dd className="text-foreground">{project.fundingSource}</dd>
               </>
             ) : null}
           </dl>
-        </header>
+        </PageHeader>
 
         {project.coverImage ? (
           <figure className="mt-10 max-w-4xl lg:mt-12">
-            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-md bg-[var(--mint-strong)]">
+            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-md bg-mint-strong">
               <Image
                 src={project.coverImage}
                 alt={coverAlt}

@@ -127,14 +127,14 @@ export function PhotoGallery({
     }
 
     return (
-      <p className="max-w-[65ch] rounded-md bg-[var(--mint-strong)] px-5 py-5 text-foreground sm:px-6">
+      <p className="max-w-[65ch] rounded-md bg-mint-strong px-5 py-5 text-foreground sm:px-6">
         {emptyMessage}
       </p>
     );
   }
 
   const controlButton =
-    "inline-grid size-11 shrink-0 place-items-center rounded-md bg-white text-foreground transition-colors hover:bg-[var(--mint-strong)] focus-visible:outline-white";
+    "inline-grid size-11 shrink-0 place-items-center rounded-md bg-white text-foreground transition-colors hover:bg-mint-strong focus-visible:outline-white";
 
   return (
     <section aria-label={heading ?? "Фотогалерия"}>
@@ -161,7 +161,7 @@ export function PhotoGallery({
                 aria-label={`Отворете снимка ${index + 1} от ${photos.length}: ${alt}`}
                 className="block w-full rounded-md text-left"
               >
-                <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-md bg-[var(--mint-strong)]">
+                <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-md bg-mint-strong">
                   <Image
                     src={photo.src}
                     alt={alt}
@@ -204,7 +204,7 @@ export function PhotoGallery({
               type="button"
               onClick={closeLightbox}
               aria-label="Затворете прегледа на снимката"
-              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-white px-4 py-2 font-semibold text-foreground transition-colors hover:bg-[var(--mint-strong)] focus-visible:outline-white"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-white px-4 py-2 font-semibold text-foreground transition-colors hover:bg-mint-strong focus-visible:outline-white"
             >
               <XIcon className="size-5" aria-hidden="true" />
               Затворете
@@ -253,7 +253,7 @@ export function PhotoGallery({
               {activePhoto.caption ??
                 clientFallbackAlt(activePhoto, fallbackTitle, activeIndex)}
             </p>
-            <p className="type-meta text-[var(--brand-deep-muted)]">
+            <p className="type-meta text-brand-deep-muted">
               Използвайте стрелките наляво/надясно за смяна на снимка и клавиша
               Escape за затваряне.
             </p>

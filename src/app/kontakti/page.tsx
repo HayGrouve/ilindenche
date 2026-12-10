@@ -8,6 +8,8 @@ import { BuildingMapCard } from "@/components/pages/BuildingMapCard";
 import { CopyEmailButton } from "@/components/pages/CopyEmailButton";
 import { toTelHref } from "@/components/pages/format-bg";
 import {
+  BAND_PADDING,
+  BAND_PADDING_TOP,
   CONTACT_LINK,
   FACT_LIST,
   FACT_LIST_HALF,
@@ -63,7 +65,7 @@ export default function KontaktiPage() {
 
       {/* The two buildings on a white band */}
       <section aria-labelledby="buildings-contacts-heading" className="bg-white">
-        <div className={`${PAGE_CONTAINER} py-12 lg:py-20`}>
+        <div className={`${PAGE_CONTAINER} ${BAND_PADDING}`}>
           <h2 id="buildings-contacts-heading" className="section-heading">
             Нашите две сгради
           </h2>
@@ -122,7 +124,7 @@ export default function KontaktiPage() {
 
       {/* Director & data protection officer, back on the page mint */}
       <section aria-labelledby="admin-contacts-heading">
-        <div className={`${PAGE_CONTAINER} pt-12 lg:pt-20`}>
+        <div className={`${PAGE_CONTAINER} ${BAND_PADDING_TOP}`}>
           <h2
             id="admin-contacts-heading"
             className="section-heading border-b-2 border-foreground pb-5"

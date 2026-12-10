@@ -7,6 +7,7 @@ import {
   CONTACT_LINK,
   FACT_LIST,
   FACT_TERM,
+  PAGE_BODY_GAP,
   PAGE_CONTAINER,
   PageHeader,
   SideLinks,
@@ -72,9 +73,12 @@ export default async function GroupDetailPage({
           { label: group.name },
         ]}
         title={group.name}
+        lead={group.motto ? `„${group.motto}“` : undefined}
       />
 
-      <div className="mt-10 grid grid-cols-1 items-start gap-x-16 gap-y-14 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div
+        className={`${PAGE_BODY_GAP} grid grid-cols-1 items-start gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_18rem]`}
+      >
         <article className="min-w-0">
           <dl className={FACT_LIST}>
             <dt className={FACT_TERM}>Звено</dt>
@@ -102,16 +106,8 @@ export default async function GroupDetailPage({
             </div>
           ) : null}
 
-          {group.motto ? (
-            <blockquote className="mt-10 max-w-[68ch] rounded-md bg-[var(--mint-strong)] px-5 py-4 sm:px-6 sm:py-5">
-              <p className="type-lead font-semibold text-foreground">
-                „{group.motto}“
-              </p>
-            </blockquote>
-          ) : null}
-
           {group.description ? (
-            <section aria-labelledby="group-about-heading" className="mt-12">
+            <section aria-labelledby="group-about-heading" className="mt-10">
               <h2 id="group-about-heading" className="section-heading">
                 За групата
               </h2>
@@ -120,7 +116,7 @@ export default async function GroupDetailPage({
           ) : null}
 
           {/* Staff roles */}
-          <section aria-labelledby="group-staff-heading" className="mt-12">
+          <section aria-labelledby="group-staff-heading" className="mt-10">
             <h2
               id="group-staff-heading"
               className="section-heading border-b-2 border-foreground pb-4"
@@ -148,7 +144,7 @@ export default async function GroupDetailPage({
             )}
           </section>
 
-          <p className="mt-10">
+          <p className="mt-8">
             <Link href="/ekip" className="link-text">
               Обратно към всички групи
             </Link>

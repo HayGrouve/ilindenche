@@ -25,12 +25,12 @@ export function EventCard({
   const dateParts = getBgDateParts(event.date);
 
   return (
-    <article className="group relative grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-x-5 py-8 sm:grid-cols-[8.5rem_minmax(0,1fr)_auto] sm:gap-x-8 lg:py-10">
+    <article className="relative grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-x-5 py-8 sm:grid-cols-[8.5rem_minmax(0,1fr)_auto] sm:gap-x-8 lg:py-10">
       <time dateTime={event.date} className="block text-foreground tabular-nums">
         <span className="sr-only">{formatBgDateLong(event.date)}</span>
         {dateParts ? (
           <span aria-hidden="true" className="block">
-            <span className="block type-h1 leading-none font-extrabold text-[var(--brand)]">
+            <span className="block type-h1 leading-none font-extrabold text-brand">
               {dateParts.day}
             </span>
             <span className="mt-1.5 block type-meta leading-snug font-semibold">
@@ -45,7 +45,7 @@ export function EventCard({
         <h3 className="type-lead font-bold text-foreground sm:type-h3">
           <Link
             href={href}
-            className="rounded-sm decoration-[1.5px] underline-offset-4 transition-colors group-hover:text-[var(--brand)] group-hover:underline after:absolute after:inset-0"
+            className="link-cover"
           >
             {event.title}
           </Link>
@@ -56,7 +56,7 @@ export function EventCard({
       </div>
 
       {event.coverImage ? (
-        <div className="relative hidden aspect-[4/3] w-50 shrink-0 overflow-hidden rounded-md bg-[var(--mint-strong)] sm:block">
+        <div className="relative hidden aspect-[4/3] w-50 shrink-0 overflow-hidden rounded-md bg-mint-strong sm:block">
           <Image
             src={event.coverImage}
             alt={coverAlt}

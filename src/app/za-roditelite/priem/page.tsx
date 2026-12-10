@@ -98,7 +98,6 @@ export default function PriemPage() {
     <StaticPageTemplate
       title={page.title}
       subtitle={page.subtitle}
-      sectionLabel="За родителите"
       breadcrumbs={[{ label: "За родителите" }, { label: page.title }]}
       updatedAt={page.updatedAt}
       markdownBody={page.body}

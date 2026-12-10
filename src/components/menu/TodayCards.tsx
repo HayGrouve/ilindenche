@@ -193,15 +193,31 @@ export function TodayCards({
 
                 {/* Marigold bar: this day has a dish with a picked allergen */}
                 {dayAllergenHits > 0 ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-1 bg-brand-accent"
-                  />
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-1 bg-brand-accent"
+                    />
+                    <span className="sr-only">
+                      , маркирани ястия: {dayAllergenHits}
+                    </span>
+                  </>
                 ) : null}
               </button>
             );
           })}
         </div>
+
+        {/* Key for the marigold bar under a day cell */}
+        {selectedAllergens.length > 0 ? (
+          <p
+            aria-hidden="true"
+            className="mt-3 flex items-center gap-2 type-meta text-muted-foreground"
+          >
+            <span className="h-1 w-6 shrink-0 bg-brand-accent" />
+            Дни с маркирани ястия
+          </p>
+        ) : null}
 
         {resolvedMenu.unit === "nursery" && currentDay.hasNurseryDiff ? (
           <p className={cn(NURSERY_DIFF_CLASS, "mt-5")}>Има разлика в Ясла</p>

@@ -89,7 +89,6 @@ export default function DostapDoInformatsiyaPage() {
     <StaticPageTemplate
       title={page.title}
       subtitle={page.subtitle}
-      sectionLabel="Прозрачност"
       breadcrumbs={[{ label: "Прозрачност" }, { label: page.title }]}
       updatedAt={page.updatedAt}
       markdownBody={page.body}

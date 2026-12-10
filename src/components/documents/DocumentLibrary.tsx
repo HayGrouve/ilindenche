@@ -38,6 +38,7 @@ export interface DocumentLibraryProps {
   totalCounts: Readonly<Record<DocumentCategory, number>>;
   activeCategory: DocumentCategory | null;
   siteInfo: DocumentLibrarySiteInfo;
+  className?: string;
 }
 
 function getDocumentFileAction(fileUrl: string): {
@@ -58,12 +59,10 @@ function getDocumentFileAction(fileUrl: string): {
 }
 
 const NOTE_BLOCK =
-  "flex flex-col gap-x-8 gap-y-4 rounded-md bg-[var(--mint-strong)] px-5 py-5 sm:px-6 md:flex-row md:items-center md:justify-between";
+  "flex flex-col gap-x-8 gap-y-4 rounded-md bg-mint-strong px-5 py-5 sm:px-6 md:flex-row md:items-center md:justify-between";
 const NOTE_HEADING = "type-lead font-bold text-foreground";
 const NOTE_TEXT = "mt-1.5 max-w-[65ch] text-foreground";
-/** Inline link inside a paragraph: `.link-text` without its block padding. */
-const INLINE_LINK =
-  "font-semibold text-[var(--brand)] underline decoration-[1.5px] underline-offset-4 transition-colors hover:text-[var(--brand-deep)]";
+const INLINE_LINK = "link-inline";
 
 function StatutoryNoteBanner({
   category,
@@ -168,11 +167,13 @@ function StatutoryNoteBanner({
   return null;
 }
 
+/** Below `lg` a wrapping row of 44px toggle links with a 3:1 edge; from `lg`
+    a plain borderless list beside the documents. */
 const CATEGORY_LINK =
-  "flex min-h-11 shrink-0 items-center justify-between gap-3 rounded-md px-3.5 py-2 leading-snug whitespace-nowrap transition-colors lg:whitespace-normal";
-const CATEGORY_LINK_ON = "bg-[var(--brand)] font-bold text-white";
+  "flex min-h-11 items-center justify-between gap-3 rounded-md border px-3.5 py-1.5 leading-snug transition-colors lg:border-transparent lg:py-2";
+const CATEGORY_LINK_ON = "border-brand bg-brand font-bold text-white lg:border-brand";
 const CATEGORY_LINK_OFF =
-  "font-medium text-foreground hover:bg-[var(--mint-strong)]";
+  "border-input bg-white font-medium text-foreground hover:bg-mint-strong lg:bg-transparent";
 
 function CategoryLink({
   href,
@@ -213,6 +214,7 @@ export function DocumentLibrary({
   totalCounts,
   activeCategory,
   siteInfo,
+  className,
 }: DocumentLibraryProps) {
   const [query, setQuery] = React.useState("");
   const [showArchived, setShowArchived] = React.useState(false);
@@ -269,9 +271,14 @@ export function DocumentLibrary({
   };
 
   return (
-    <div className="grid grid-cols-1 items-start gap-x-12 gap-y-8 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
-      {/* Categories: one nav. A scrollable row below lg, a plain list beside
-          the documents from lg. Padding keeps focus rings inside the scroller. */}
+    <div
+      className={cn(
+        "grid grid-cols-1 items-start gap-x-12 gap-y-8 lg:grid-cols-[16.5rem_minmax(0,1fr)]",
+        className
+      )}
+    >
+      {/* Categories: one nav. Wrapping toggle links below lg (nothing scrolls
+          sideways), a plain list beside the documents from lg. */}
       <nav
         aria-labelledby="document-categories-heading"
         className="min-w-0 lg:sticky lg:top-24"
@@ -282,8 +289,8 @@ export function DocumentLibrary({
         >
           Категории документи
         </h2>
-        <ul className="-mx-5 mt-1 flex gap-1 overflow-x-auto px-5 py-2 lg:mx-0 lg:mt-2 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:p-0">
-          <li className="shrink-0 lg:shrink">
+        <ul className="mt-3 flex flex-wrap gap-2 lg:mt-2 lg:flex-col lg:flex-nowrap lg:gap-0.5">
+          <li className="max-w-full">
             <CategoryLink
               href="/dokumenti"
               label="Всички документи"
@@ -292,7 +299,7 @@ export function DocumentLibrary({
             />
           </li>
           {DOCUMENT_CATEGORIES.map((category) => (
-            <li key={category} className="shrink-0 lg:shrink">
+            <li key={category} className="max-w-full">
               <CategoryLink
                 href={`/dokumenti/${category}`}
                 label={DOCUMENT_CATEGORY_LABELS[category]}
@@ -327,10 +334,13 @@ export function DocumentLibrary({
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="напр. правилник, заявление, бюджет, протокол..."
+                placeholder="напр. правилник, заявление"
                 aria-label="Търсене в документите по ключова дума"
                 autoComplete="off"
-                className="pr-12 pl-11 [&::-webkit-search-cancel-button]:hidden"
+                className={cn(
+                  "pl-11 text-ellipsis [&::-webkit-search-cancel-button]:hidden",
+                  query.length > 0 ? "pr-12" : "pr-3"
+                )}
               />
               {query.length > 0 ? (
                 <button
@@ -346,9 +356,7 @@ export function DocumentLibrary({
           </div>
 
           {/* Live results summary */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
-            <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-              <p aria-live="polite" className="text-foreground tabular-nums">
+          <p aria-live="polite" className="mt-4 text-foreground tabular-nums">
                 {filteredDocuments.length === 0
                   ? "Няма намерени документи"
                   : `Показани: ${formatDocumentCountBg(filteredDocuments.length)}`}
@@ -363,21 +371,13 @@ export function DocumentLibrary({
                     , скрити архивни: {archivedCountInScope}
                   </span>
                 ) : null}
-              </p>
+          </p>
 
-              {hasActiveFilters ? (
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="link-text rounded-sm"
-                >
-                  Изчистете филтрите
-                </button>
-              ) : null}
-            </div>
-
-            {/* „Покажете архивни“ switch */}
-            <div className="flex min-h-11 shrink-0 items-center justify-between gap-4">
+          {/* „Покажете архивни“ switch, then the reset link. The link is
+              always there (disabled while nothing is filtered), so nothing
+              moves when it becomes available. */}
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-x-8">
+            <label className="flex min-h-11 cursor-pointer items-center gap-4">
               <span
                 id="show-archived-label"
                 className="font-semibold text-foreground"
@@ -399,7 +399,7 @@ export function DocumentLibrary({
                 className={cn(
                   "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 px-0.5 transition-colors",
                   showArchived
-                    ? "border-[var(--brand)] bg-[var(--brand)]"
+                    ? "border-brand bg-brand"
                     : "border-muted-foreground bg-white"
                 )}
               >
@@ -413,7 +413,16 @@ export function DocumentLibrary({
                   )}
                 />
               </button>
-            </div>
+            </label>
+
+            <button
+              type="button"
+              onClick={resetFilters}
+              disabled={!hasActiveFilters}
+              className="link-text"
+            >
+              Изчистете филтрите
+            </button>
           </div>
         </div>
 
@@ -465,7 +474,7 @@ export function DocumentLibrary({
                 return (
                   <li
                     key={doc.slug}
-                    className="flex flex-col gap-x-8 gap-y-5 py-7 md:flex-row md:items-start md:justify-between"
+                    className="flex flex-col gap-x-8 gap-y-5 py-7 last:pb-0 md:flex-row md:items-start md:justify-between"
                   >
                     <div className="min-w-0 flex-1">
                       <h3 className="type-h3 font-bold text-foreground">
@@ -485,7 +494,7 @@ export function DocumentLibrary({
                             ,{" "}
                             <Link
                               href={`/dokumenti/${doc.category}`}
-                              className="rounded-sm py-2 underline decoration-1 underline-offset-4 transition-colors hover:text-foreground"
+                              className="rounded-md underline decoration-1 underline-offset-4 transition-colors hover:text-foreground"
                             >
                               {DOCUMENT_CATEGORY_LABELS[doc.category]}
                             </Link>
@@ -514,7 +523,7 @@ export function DocumentLibrary({
 
                       {/* Accessibility summary for wet-signed / scanned PDFs */}
                       {doc.accessibilitySummary ? (
-                        <p className="mt-4 max-w-[65ch] rounded-md bg-[var(--mint-strong)] px-4 py-3 type-meta text-foreground">
+                        <p className="mt-3 max-w-[65ch] type-meta text-foreground">
                           <span className="font-bold">
                             Резюме за достъпност:
                           </span>{" "}
@@ -551,7 +560,7 @@ export function DocumentLibrary({
                           rel="noopener noreferrer"
                           className={
                             doc.file
-                              ? "link-text inline-flex items-center gap-2 rounded-sm whitespace-nowrap"
+                              ? "link-text inline-flex items-center gap-2 whitespace-nowrap"
                               : "btn-pill-outline whitespace-nowrap"
                           }
                         >

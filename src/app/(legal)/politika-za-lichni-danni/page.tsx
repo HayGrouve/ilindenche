@@ -103,7 +103,6 @@ export default function PolitikaZaLichniDanniPage() {
     <StaticPageTemplate
       title={page.title}
       subtitle={page.subtitle}
-      sectionLabel="Правна информация"
       breadcrumbs={[{ label: "Правна информация" }, { label: page.title }]}
       updatedAt={page.updatedAt}
       markdownBody={page.body}

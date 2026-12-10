@@ -44,9 +44,9 @@ function resolveDayKeyForIso(
 
 const SURFACE = "card-dvor flex h-full flex-col overflow-hidden";
 /** Solid green title block: the widget is the lively cell of the homepage. */
-const HEADER = "bg-[var(--brand)] px-5 py-5 text-white sm:px-7 sm:py-6";
+const HEADER = "bg-brand px-5 py-5 text-white sm:px-7 sm:py-6";
 const BODY = "flex flex-1 flex-col p-5 sm:p-7";
-const MEAL_TERM = "type-meta font-semibold text-[var(--brand)]";
+const MEAL_TERM = "type-meta font-semibold text-brand";
 const MEAL_UNIT_NOTE = "font-medium text-muted-foreground";
 
 export function TodayMenuHomeCard({
@@ -162,12 +162,7 @@ export function TodayMenuHomeCard({
               type="button"
               onClick={() => setUnit(option.id)}
               aria-pressed={unit === option.id}
-              className={cn(
-                "relative min-h-11 border px-2 type-meta font-semibold transition-colors first:rounded-l-md last:-ml-px last:rounded-r-md focus-visible:z-20",
-                unit === option.id
-                  ? "z-10 border-[var(--brand)] bg-[var(--brand)] text-white"
-                  : "border-input bg-white text-foreground hover:bg-[var(--brand-soft)]"
-              )}
+              className="segment"
             >
               {option.label}
             </button>
@@ -193,8 +188,8 @@ export function TodayMenuHomeCard({
                   className={cn(
                     "flex min-h-14 flex-col items-center justify-center rounded-md border px-1 leading-tight transition-colors",
                     selected
-                      ? "border-[var(--brand)] bg-[var(--brand)] text-white"
-                      : "border-input bg-white text-foreground hover:border-[var(--brand)] hover:bg-[var(--brand-soft)]"
+                      ? "border-brand bg-brand text-white"
+                      : "border-input bg-white text-foreground hover:border-brand hover:bg-brand-soft"
                   )}
                 >
                   <span className="type-body leading-tight font-semibold">{day.shortLabel}</span>
@@ -216,7 +211,7 @@ export function TodayMenuHomeCard({
         {activeMenu.hasStructuredMeals && selectedDay ? (
           <div className="mt-7 mb-6">
             {isSelectedToday ? (
-              <p className="type-meta font-semibold text-[var(--brand)]">Днес</p>
+              <p className="type-meta font-semibold text-brand">Днес</p>
             ) : null}
             <p className="type-h3 font-bold text-foreground tabular-nums">
               {selectedDay.dayLabel}, {selectedDay.date}

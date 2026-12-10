@@ -17,6 +17,7 @@ import {
   ALLERGEN_TAG_HIT_CLASS,
   ALLERGEN_TAG_IDLE_CLASS,
   NURSERY_DIFF_CLASS,
+  getMatchingAllergens,
 } from "./menu-helpers";
 
 export interface DesktopWeekTableProps {
@@ -37,6 +38,11 @@ function MealTableCell({
   snack10?: string;
   selectedAllergens: readonly AllergenKey[];
 }) {
+  const matchedAllergens = getMatchingAllergens(
+    slot.allergens,
+    selectedAllergens
+  );
+
   return (
     <td className="px-4 py-4 align-top leading-normal text-foreground">
       {slot.isNurseryDiff ? (
@@ -56,6 +62,7 @@ function MealTableCell({
 
       {slot.allergens.length > 0 ? (
         <div className="mt-2 flex flex-wrap gap-1">
+          <span className="sr-only">Алергени:</span>
           {slot.allergens.map((allergen) => (
             <span
               key={allergen}
@@ -70,6 +77,12 @@ function MealTableCell({
             </span>
           ))}
         </div>
+      ) : null}
+
+      {matchedAllergens.length > 0 ? (
+        <p className="sr-only">
+          Съдържа: {matchedAllergens.map((a) => ALLERGEN_LABELS[a]).join(", ")}
+        </p>
       ) : null}
     </td>
   );
@@ -101,7 +114,7 @@ export function DesktopWeekTable({
             {resolvedMenu.weekLabel}
           </caption>
           <thead>
-            <tr className="border-b border-border bg-[var(--mint-strong)]">
+            <tr className="border-b border-border bg-mint-strong">
               <th scope="col" className={cn(HEAD_CELL, "w-[136px] sm:pl-7")}>
                 Ден
               </th>
@@ -129,7 +142,7 @@ export function DesktopWeekTable({
               return (
                 <tr
                   key={day.dayKey}
-                  className={isToday ? "bg-[var(--mint-strong)]/40" : undefined}
+                  className={isToday ? "bg-mint-strong/40" : undefined}
                 >
                   <th
                     scope="row"

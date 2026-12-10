@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DocumentLibrary } from "@/components/documents/DocumentLibrary";
-import { Breadcrumbs } from "@/components/editorial/Breadcrumbs";
+import {
+  PAGE_BODY_GAP,
+  PAGE_CONTAINER,
+  PageHeader,
+} from "@/components/pages/page-parts";
 import {
   getAllDocuments,
   getDocumentCategoryCounts,
@@ -83,25 +87,15 @@ export default async function DocumentCategoryPage({
   const settings = getSiteSettings();
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 pt-8 lg:px-8 lg:pt-10">
-      <Breadcrumbs
-        items={[
-          { label: "Начало", href: "/" },
-          { label: "Документи", href: "/dokumenti" },
-          { label },
-        ]}
+    <div className={PAGE_CONTAINER}>
+      <PageHeader
+        breadcrumbs={[{ label: "Документи", href: "/dokumenti" }, { label }]}
+        title={label}
+        lead={CATEGORY_DESCRIPTIONS[category]}
       />
 
-      <header className="mb-10 lg:mb-14">
-        <h1 className="type-h1 font-extrabold text-foreground">
-          {label}
-        </h1>
-        <p className="mt-5 max-w-[65ch] type-lead text-foreground">
-          {CATEGORY_DESCRIPTIONS[category]}
-        </p>
-      </header>
-
       <DocumentLibrary
+        className={PAGE_BODY_GAP}
         documents={documents}
         activeCounts={activeCounts}
         totalCounts={totalCounts}

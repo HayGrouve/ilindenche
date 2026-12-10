@@ -22,9 +22,8 @@ import {
 } from "./nav-data";
 
 const ROW_CLASS =
-  "flex min-h-12 items-center border-b border-border px-5 py-2.5 leading-snug text-foreground transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] focus-visible:outline-offset-[-3px]";
-const ROW_ACTIVE_CLASS =
-  "font-bold text-[var(--brand)] shadow-[inset_3px_0_0_var(--brand)]";
+  "flex min-h-12 items-center border-b border-l-3 border-border border-l-transparent py-2.5 pr-5 pl-4.5 leading-snug text-foreground transition-colors hover:bg-brand-soft hover:text-brand focus-visible:outline-offset-[-3px]";
+const ROW_ACTIVE_CLASS = "border-l-brand font-bold text-brand";
 
 export function MobileNav() {
   const [open, setOpen] = React.useState(false);
@@ -78,9 +77,8 @@ export function MobileNav() {
               onClick={handleClose}
               aria-current={isActive("/sedmichno-menyu") ? "page" : undefined}
               className={cn(
-                "flex min-h-12 items-center justify-center rounded-md bg-[var(--brand-accent)] px-4 type-body font-semibold text-foreground transition-colors hover:bg-[var(--brand-accent-hover)]",
-                isActive("/sedmichno-menyu") &&
-                  "shadow-[inset_0_-3px_0_var(--brand)]"
+                "flex min-h-12 items-center justify-center rounded-md border-y-3 border-transparent bg-brand-accent px-4 type-body font-semibold text-foreground transition-colors hover:bg-brand-accent-hover",
+                isActive("/sedmichno-menyu") && "border-b-brand"
               )}
             >
               Седмично меню

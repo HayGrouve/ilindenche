@@ -41,7 +41,6 @@ export default function RoditelskiSreshtiPage() {
     <StaticPageTemplate
       title={page.title}
       subtitle={page.subtitle}
-      sectionLabel="За родителите"
       breadcrumbs={[
         { label: "За родителите", href: "/za-roditelite/priem" },
         { label: page.title },

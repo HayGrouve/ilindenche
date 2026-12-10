@@ -68,7 +68,6 @@ export default function KoiSmeNiePage() {
     <StaticPageTemplate
       title={page.title}
       subtitle={page.subtitle}
-      sectionLabel="За нас"
       breadcrumbs={[{ label: "За нас" }, { label: page.title }]}
       updatedAt={page.updatedAt}
       markdownBody={page.body}

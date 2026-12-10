@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { DocumentLibrary } from "@/components/documents/DocumentLibrary";
-import { Breadcrumbs } from "@/components/editorial/Breadcrumbs";
+import {
+  PAGE_BODY_GAP,
+  PAGE_CONTAINER,
+  PageHeader,
+} from "@/components/pages/page-parts";
 import {
   getAllDocuments,
   getDocumentCategoryCounts,
@@ -23,23 +27,15 @@ export default function DocumentsPage() {
   const settings = getSiteSettings();
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 pt-8 lg:px-8 lg:pt-10">
-      <Breadcrumbs
-        items={[{ label: "Начало", href: "/" }, { label: "Документи" }]}
+    <div className={PAGE_CONTAINER}>
+      <PageHeader
+        breadcrumbs={[{ label: "Документи" }]}
+        title="Документи"
+        lead="Тук ще откриете актуалните официални документи, бланки за родители, бюджетни отчети и записи на Обществения съвет на ДГ № 52 „Илинденче“. Използвайте търсачката или изберете категория документи."
       />
 
-      <header className="mb-10 lg:mb-14">
-        <h1 className="type-h1 font-extrabold text-foreground">
-          Документи
-        </h1>
-        <p className="mt-5 max-w-[65ch] type-lead text-foreground">
-          Тук ще откриете актуалните официални документи, бланки за родители,
-          бюджетни отчети и записи на Обществения съвет на ДГ № 52 „Илинденче“.
-          Използвайте търсачката или изберете категория документи.
-        </p>
-      </header>
-
       <DocumentLibrary
+        className={PAGE_BODY_GAP}
         documents={documents}
         activeCounts={activeCounts}
         totalCounts={totalCounts}

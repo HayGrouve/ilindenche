@@ -1,5 +1,6 @@
 import * as React from "react";
 import Link from "next/link";
+import { PROSE_LINK } from "@/components/pages/page-parts";
 import { classifySafeHref } from "@/components/shared/url-safety";
 import { cn } from "@/lib/utils";
 
@@ -35,9 +36,7 @@ export function extractAttachedPdfs(markdown: string): AttachedPdfLink[] {
   return results;
 }
 
-/** Inline `.link-text` without its block padding (keeps line height even). */
-const PROSE_LINK =
-  "font-semibold text-[var(--brand)] underline decoration-[1.5px] underline-offset-4 transition-colors hover:text-[var(--brand-deep)]";
+
 
 function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
@@ -111,7 +110,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
       nodes.push(
         <code
           key={key}
-          className="rounded-md bg-[var(--mint-strong)] px-1.5 py-0.5 font-medium text-foreground"
+          className="rounded-md bg-mint-strong px-1.5 py-0.5 font-medium text-foreground"
         >
           {match[5]}
         </code>
@@ -287,7 +286,7 @@ export function EditorialProse({
             return (
               <ul
                 key={key}
-                className="flex list-disc flex-col gap-2 pl-6 marker:text-[var(--brand)]"
+                className="flex list-disc flex-col gap-2 pl-6 marker:text-brand"
               >
                 {block.items.map((item, itemIdx) => (
                   <li key={`${key}-li-${itemIdx}`} className="pl-1">
@@ -301,7 +300,7 @@ export function EditorialProse({
             return (
               <ol
                 key={key}
-                className="flex list-decimal flex-col gap-2 pl-6 marker:font-semibold marker:text-[var(--brand)]"
+                className="flex list-decimal flex-col gap-2 pl-6 marker:font-semibold marker:text-brand"
               >
                 {block.items.map((item, itemIdx) => (
                   <li key={`${key}-li-${itemIdx}`} className="pl-1">
@@ -315,7 +314,7 @@ export function EditorialProse({
             return (
               <blockquote
                 key={key}
-                className="my-1 rounded-md bg-[var(--mint-strong)] px-5 py-4 text-foreground"
+                className="my-1 rounded-md bg-mint-strong px-5 py-4 text-foreground"
               >
                 {block.lines.map((line, lineIdx) => (
                   <p key={`${key}-q-${lineIdx}`}>

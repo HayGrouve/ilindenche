@@ -2,15 +2,13 @@ import * as React from "react";
 import type { BreadcrumbItem } from "@/components/editorial/Breadcrumbs";
 import { MarkdownProse } from "./MarkdownProse";
 import { formatBgShortDate } from "./format-bg";
-import { PAGE_CONTAINER, PageHeader } from "./page-parts";
+import { PAGE_BODY_GAP, PAGE_CONTAINER, PageHeader } from "./page-parts";
 
 export type { BreadcrumbItem };
 
 export interface StaticPageTemplateProps {
   title: string;
   subtitle?: string;
-  /** Kept for callers; the section is already named in the breadcrumbs. */
-  sectionLabel?: string;
   breadcrumbs: readonly BreadcrumbItem[];
   updatedAt?: string;
   markdownBody?: string;
@@ -49,8 +47,8 @@ export function StaticPageTemplate({
       <div
         className={
           aside
-            ? "mt-10 grid grid-cols-1 items-start gap-x-16 gap-y-14 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_18rem]"
-            : "mt-10 lg:mt-14"
+            ? `${PAGE_BODY_GAP} grid grid-cols-1 items-start gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1fr)_18rem]`
+            : PAGE_BODY_GAP
         }
       >
         <article className={aside || wide ? "min-w-0" : "min-w-0 max-w-3xl"}>

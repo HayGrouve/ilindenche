@@ -16,8 +16,8 @@ import {
 
 /** Plain text nav item; the current section gets a 2px green underline. */
 const NAV_LINK_CLASS =
-  "inline-flex h-10 items-center rounded-sm border-y-2 border-transparent type-body font-medium whitespace-nowrap text-foreground transition-colors hover:text-[var(--brand)]";
-const NAV_LINK_ACTIVE_CLASS = "border-b-[var(--brand)] text-[var(--brand)]";
+  "inline-flex h-10 items-center rounded-md border-y-2 border-transparent type-body font-medium whitespace-nowrap text-foreground transition-colors hover:text-brand";
+const NAV_LINK_ACTIVE_CLASS = "border-b-brand text-brand";
 
 function NavDropdown({
   dropdown,
@@ -108,14 +108,14 @@ function NavDropdown({
                     onClick={onClose}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex flex-col gap-0.5 rounded-sm px-3 py-2.5 transition-colors hover:bg-[var(--brand-soft)]",
-                      active && "bg-[var(--brand-soft)]"
+                      "flex flex-col gap-0.5 rounded-md px-3 py-2.5 transition-colors hover:bg-brand-soft",
+                      active && "bg-brand-soft"
                     )}
                   >
                     <span
                       className={cn(
                         "type-body leading-snug font-semibold text-foreground",
-                        active && "text-[var(--brand)]"
+                        active && "text-brand"
                       )}
                     >
                       {item.label}
@@ -160,7 +160,7 @@ export function Header() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 lg:h-18 lg:gap-6 lg:px-8">
         <Link
           href="/"
-          className="inline-flex min-w-0 items-center gap-3 rounded-sm"
+          className="inline-flex min-w-0 items-center gap-3 rounded-md"
         >
           <LogoMark size={40} />
           <span className="min-w-0 type-lead leading-tight font-bold text-foreground min-[380px]:whitespace-nowrap">
@@ -195,8 +195,8 @@ export function Header() {
                       href={item.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "inline-flex h-10 items-center rounded-md bg-[var(--brand-accent)] px-3.5 type-body font-semibold whitespace-nowrap text-foreground transition-colors hover:bg-[var(--brand-accent-hover)]",
-                        active && "shadow-[inset_0_-3px_0_var(--brand)]"
+                        "inline-flex h-10 items-center rounded-md border-y-3 border-transparent bg-brand-accent px-3.5 type-body font-semibold whitespace-nowrap text-foreground transition-colors hover:bg-brand-accent-hover",
+                        active && "border-b-brand"
                       )}
                     >
                       {item.label}

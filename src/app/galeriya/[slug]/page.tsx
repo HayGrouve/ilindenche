@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Breadcrumbs } from "@/components/editorial/Breadcrumbs";
+import {
+  PAGE_BODY_GAP,
+  PAGE_CONTAINER,
+  PageHeader,
+} from "@/components/pages/page-parts";
 import { PhotoGallery } from "@/components/editorial/PhotoGallery";
 import {
   formatBgDateLong,
@@ -53,35 +57,32 @@ export default async function GalleryAlbumPage({
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 pt-8 lg:px-8 lg:pt-10">
-      <Breadcrumbs
-        items={[
-          { label: "Начало", href: "/" },
+    <div className={PAGE_CONTAINER}>
+      <PageHeader
+        className="max-w-4xl"
+        breadcrumbs={[
           { label: "Галерия", href: "/galeriya" },
           { label: album.title },
         ]}
+        title={album.title}
+        dateline={
+          <>
+            <time dateTime={album.date}>{formatBgDateLong(album.date)}</time>
+            {album.photos.length > 0
+              ? `, ${formatPhotoCountBg(album.photos.length)}`
+              : null}
+          </>
+        }
+        lead={album.description}
       />
 
-      <header className="mb-10 max-w-4xl lg:mb-14">
-        <h1 className="type-h1 font-extrabold text-foreground">{album.title}</h1>
-        <p className="mt-5 font-semibold text-foreground tabular-nums">
-          <time dateTime={album.date}>{formatBgDateLong(album.date)}</time>
-          {album.photos.length > 0
-            ? `, ${formatPhotoCountBg(album.photos.length)}`
-            : null}
-        </p>
-        {album.description ? (
-          <p className="mt-4 max-w-[65ch] type-lead text-foreground">
-            {album.description}
-          </p>
-        ) : null}
-      </header>
-
-      <PhotoGallery
-        photos={album.photos}
-        fallbackTitle={album.title}
-        emptyMessage="Снимките в този албум предстои да бъдат публикувани скоро."
-      />
+      <div className={PAGE_BODY_GAP}>
+        <PhotoGallery
+          photos={album.photos}
+          fallbackTitle={album.title}
+          emptyMessage="Снимките в този албум предстои да бъдат публикувани скоро."
+        />
+      </div>
 
       <nav
         aria-label="Навигация към всички албуми"

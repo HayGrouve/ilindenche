@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FilePdfIcon } from "@phosphor-icons/react/dist/ssr";
-import { Breadcrumbs } from "@/components/editorial/Breadcrumbs";
+import { PAGE_CONTAINER, PageHeader } from "@/components/pages/page-parts";
 import {
   EditorialProse,
   extractAttachedPdfs,
@@ -57,29 +57,24 @@ export default async function EventDetailPage({
   const coverAlt = resolveImageAlt(event.coverAlt, event.title);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 pt-8 lg:px-8 lg:pt-10">
-      <Breadcrumbs
-        items={[
-          { label: "Начало", href: "/" },
-          { label: "Събития", href: "/sabitiya" },
-          { label: event.title },
-        ]}
-      />
-
+    <div className={PAGE_CONTAINER}>
       <article>
-        <header className="max-w-4xl">
-          <h1 className="type-h1 font-extrabold text-foreground">{event.title}</h1>
-          <p className="mt-5 font-semibold text-foreground tabular-nums">
+        <PageHeader
+          className="max-w-4xl"
+          breadcrumbs={[
+            { label: "Събития", href: "/sabitiya" },
+            { label: event.title },
+          ]}
+          title={event.title}
+          dateline={
             <time dateTime={event.date}>{formatBgDateLong(event.date)}</time>
-          </p>
-          <p className="mt-4 max-w-[65ch] type-lead text-foreground">
-            {event.summary}
-          </p>
-        </header>
+          }
+          lead={event.summary}
+        />
 
         {event.coverImage ? (
           <figure className="mt-10 max-w-4xl lg:mt-12">
-            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-md bg-[var(--mint-strong)]">
+            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-md bg-mint-strong">
               <Image
                 src={event.coverImage}
                 alt={coverAlt}

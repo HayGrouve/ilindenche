@@ -35,7 +35,7 @@ export default function DnevenRezhimPage() {
       </SidePanel>
 
       {/* The page's one marigold highlight (ink text only) */}
-      <div className="rounded-md bg-[var(--brand-accent)] p-5 text-foreground">
+      <div className="rounded-md bg-brand-accent p-5 text-foreground">
         <h2 className="type-lead font-bold">Седмично меню</h2>
         <p className="mt-2">
           Вижте актуалното меню за закуска, обяд и следобедна закуска в Детска
@@ -62,7 +62,6 @@ export default function DnevenRezhimPage() {
     <StaticPageTemplate
       title={page.title}
       subtitle={page.subtitle}
-      sectionLabel="За родителите"
       breadcrumbs={[
         { label: "За родителите", href: "/za-roditelite/priem" },
         { label: page.title },

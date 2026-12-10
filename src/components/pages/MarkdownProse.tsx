@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr";
 import { classifySafeHref } from "@/components/shared/url-safety";
 import { cn } from "@/lib/utils";
+import { PROSE_LINK } from "./page-parts";
 
 type MarkdownBlock =
   | { type: "heading"; level: number; text: string }
@@ -150,8 +151,7 @@ function parseMarkdownBlocks(source: string): MarkdownBlock[] {
 /** Readable measure for running text; tables may use the full column. */
 const MEASURE = "max-w-[68ch]";
 
-/** Inline text link; long URLs used as link text may break anywhere. */
-const PROSE_LINK = "link-text [overflow-wrap:anywhere]";
+
 
 const INLINE_TOKEN_SOURCE =
   String.raw`\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|` +
@@ -435,7 +435,7 @@ export function MarkdownProse({
             <blockquote
               key={key}
               className={cn(
-                "space-y-2 rounded-md bg-[var(--mint-strong)] px-5 py-4",
+                "space-y-2 rounded-md bg-mint-strong px-5 py-4",
                 MEASURE
               )}
             >

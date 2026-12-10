@@ -79,7 +79,6 @@ export default function ProfilNaKupuvachaPage() {
     <StaticPageTemplate
       title={page.title}
       subtitle={page.subtitle}
-      sectionLabel="Прозрачност"
       breadcrumbs={[
         { label: "За нас", href: "/za-nas/koi-sme-nie" },
         { label: page.title },

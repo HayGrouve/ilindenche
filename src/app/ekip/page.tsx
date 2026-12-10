@@ -6,6 +6,8 @@ import {
 import { GroupDirectory } from "@/components/pages/GroupDirectory";
 import { toTelHref } from "@/components/pages/format-bg";
 import {
+  BAND_PADDING,
+  BAND_PADDING_TOP,
   CONTACT_LINK,
   FACT_LIST_HALF,
   FACT_TERM,
@@ -57,7 +59,7 @@ export default function EkipPage() {
 
       {/* Leadership & administration on a white band */}
       <section aria-labelledby="leadership-heading" className="bg-white">
-        <div className={`${PAGE_CONTAINER} py-12 lg:py-20`}>
+        <div className={`${PAGE_CONTAINER} ${BAND_PADDING}`}>
           <h2 id="leadership-heading" className="section-heading">
             Ръководство и администрация
           </h2>
@@ -115,7 +117,7 @@ export default function EkipPage() {
       </section>
 
       {/* All groups, one column per building */}
-      <div className={`${PAGE_CONTAINER} pt-12 lg:pt-20`}>
+      <div className={`${PAGE_CONTAINER} ${BAND_PADDING_TOP}`}>
         <GroupDirectory
           groups={groups}
           buildingAddresses={{

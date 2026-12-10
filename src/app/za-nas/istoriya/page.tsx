@@ -39,7 +39,6 @@ export default function IstoriyaPage() {
     <StaticPageTemplate
       title={page.title}
       subtitle={page.subtitle}
-      sectionLabel="За нас"
       breadcrumbs={[
         { label: "За нас", href: "/za-nas/koi-sme-nie" },
         { label: page.title },

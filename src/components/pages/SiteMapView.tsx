@@ -51,7 +51,6 @@ const LEGAL_LINKS = [
 ] as const;
 
 export interface SiteMapViewProps {
-  sectionLabel: string;
   breadcrumbs: readonly BreadcrumbItem[];
 }
 
@@ -60,7 +59,7 @@ const HEADING = "type-h3 font-bold text-foreground";
 const LIST = "mt-4 space-y-3";
 const META = "block type-meta text-muted-foreground tabular-nums";
 
-export function SiteMapView({ sectionLabel, breadcrumbs }: SiteMapViewProps) {
+export function SiteMapView({ breadcrumbs }: SiteMapViewProps) {
   const categoryCounts = getDocumentCategoryCounts();
   const groups = getAllGroups();
   const projects = getAllProjects();
@@ -71,7 +70,6 @@ export function SiteMapView({ sectionLabel, breadcrumbs }: SiteMapViewProps) {
     <StaticPageTemplate
       title="Карта на сайта"
       subtitle="Пълен преглед на всички страници, категории документи, групи, проекти и събития в сайта на ДГ № 52 „Илинденче“."
-      sectionLabel={sectionLabel}
       breadcrumbs={breadcrumbs}
       wide
     >

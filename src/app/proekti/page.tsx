@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Breadcrumbs } from "@/components/editorial/Breadcrumbs";
+import {
+  PAGE_BODY_GAP,
+  PAGE_CONTAINER,
+  PageHeader,
+} from "@/components/pages/page-parts";
 import { getAllProjects, resolveImageAlt } from "@/lib/content";
 import type { Project } from "@/lib/types";
 
@@ -21,42 +25,44 @@ function ProjectRow({ project }: { project: Project }) {
   const coverAlt = resolveImageAlt(project.coverAlt, project.title);
 
   return (
-    <article className="group relative grid grid-cols-1 gap-x-12 gap-y-5 py-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-10">
+    <article className="relative grid grid-cols-1 gap-x-12 gap-y-5 py-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-10">
       <div className="min-w-0">
         <h3 className="type-h3 font-bold text-foreground">
           <Link
             href={`/proekti/${project.slug}`}
-            className="rounded-sm decoration-[1.5px] underline-offset-4 transition-colors group-hover:text-[var(--brand)] group-hover:underline after:absolute after:inset-0"
+            className="link-cover"
           >
             {project.title}
           </Link>
         </h3>
 
-        {project.period || project.fundingSource ? (
-          <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
-            {project.period ? (
-              <>
-                <dt className={META_TERM}>Период</dt>
-                <dd className="type-meta text-foreground tabular-nums">
-                  {project.period} г.
-                </dd>
-              </>
-            ) : null}
-            {project.fundingSource ? (
-              <>
-                <dt className={META_TERM}>Финансиране</dt>
-                <dd className="type-meta text-foreground">
-                  {project.fundingSource}
-                </dd>
-              </>
-            ) : null}
-          </dl>
-        ) : null}
+        <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
+          <dt className={META_TERM}>Статус</dt>
+          <dd className="type-meta text-foreground">
+            {project.status === "active" ? "Активен проект" : "Архив"}
+          </dd>
+          {project.period ? (
+            <>
+              <dt className={META_TERM}>Период</dt>
+              <dd className="type-meta text-foreground tabular-nums">
+                {project.period} г.
+              </dd>
+            </>
+          ) : null}
+          {project.fundingSource ? (
+            <>
+              <dt className={META_TERM}>Финансиране</dt>
+              <dd className="type-meta text-foreground">
+                {project.fundingSource}
+              </dd>
+            </>
+          ) : null}
+        </dl>
       </div>
 
       <div className="min-w-0">
         {project.coverImage ? (
-          <div className="relative mb-5 aspect-[16/9] w-full max-w-md overflow-hidden rounded-md bg-[var(--mint-strong)]">
+          <div className="relative mb-5 aspect-[16/9] w-full max-w-md overflow-hidden rounded-md bg-mint-strong">
             <Image
               src={project.coverImage}
               alt={coverAlt}
@@ -86,21 +92,14 @@ export default function ProjectsPage() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 pt-8 lg:px-8 lg:pt-10">
-      <Breadcrumbs
-        items={[{ label: "Начало", href: "/" }, { label: "Проекти" }]}
+    <div className={PAGE_CONTAINER}>
+      <PageHeader
+        breadcrumbs={[{ label: "Проекти" }]}
+        title="Проекти"
+        lead="Общински, национални и европейски образователни проекти, чрез които обогатяваме средата, подкрепата за децата и партньорството с родителите в ДГ № 52 „Илинденче“."
       />
 
-      <header className="mb-10 lg:mb-14">
-        <h1 className="type-h1 font-extrabold text-foreground">Проекти</h1>
-        <p className="mt-5 max-w-[65ch] type-lead text-foreground">
-          Общински, национални и европейски образователни проекти, чрез които
-          обогатяваме средата, подкрепата за децата и партньорството с
-          родителите в ДГ № 52 „Илинденче“.
-        </p>
-      </header>
-
-      <div className="flex flex-col gap-14 lg:gap-20">
+      <div className={`${PAGE_BODY_GAP} flex flex-col gap-14 lg:gap-20`}>
         <section aria-labelledby="active-projects-heading">
           <div className={GROUP_HEADER}>
             <h2 id="active-projects-heading" className="section-heading">
@@ -115,7 +114,7 @@ export default function ProjectsPage() {
           {activeProjects.length > 0 ? (
             <ul className="divide-y divide-border">
               {activeProjects.map((project) => (
-                <li key={project.slug}>
+                <li key={project.slug} className="last:[&>article]:pb-0">
                   <ProjectRow project={project} />
                 </li>
               ))}
@@ -143,7 +142,7 @@ export default function ProjectsPage() {
 
             <ul className="divide-y divide-border">
               {archivedProjects.map((project) => (
-                <li key={project.slug}>
+                <li key={project.slug} className="last:[&>article]:pb-0">
                   <ProjectRow project={project} />
                 </li>
               ))}

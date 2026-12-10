@@ -37,7 +37,7 @@ export function AnnouncementBanner({
     <div
       role="region"
       aria-label="Извънредно съобщение"
-      className="border-b border-[var(--brand-accent)] bg-[var(--band-warm)] text-foreground"
+      className="border-b border-brand-accent bg-band-warm text-foreground"
     >
       <div className="mx-auto flex max-w-6xl items-start gap-4 px-5 py-2 lg:px-8">
         <p className="min-w-0 flex-1 py-2 type-body leading-snug">

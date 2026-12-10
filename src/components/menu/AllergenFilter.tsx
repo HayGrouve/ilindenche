@@ -61,10 +61,11 @@ export function AllergenFilter({
               aria-pressed={active}
               onClick={() => onToggle(key)}
               className={cn(
-                "min-h-11 rounded-md border px-4 font-semibold text-foreground transition-colors",
+                "min-h-11 rounded-md text-foreground transition-colors",
+                // Selected: marigold, a 2px ink edge and bold text (not colour alone)
                 active
-                  ? "border-foreground bg-brand-accent hover:bg-[var(--brand-accent-hover)]"
-                  : "border-input bg-white hover:border-brand hover:bg-brand-soft"
+                  ? "border-2 border-foreground bg-brand-accent px-[calc(1rem-1px)] font-bold hover:bg-brand-accent-hover"
+                  : "border border-input bg-white px-4 font-semibold hover:border-brand hover:bg-brand-soft"
               )}
             >
               {ALLERGEN_LABELS[key]}

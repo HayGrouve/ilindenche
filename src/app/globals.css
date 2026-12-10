@@ -33,9 +33,17 @@
  *   deep forest (white text). A section divider under a heading is a 2px ink
  *   rule, used sparingly; 1px pale rules only separate rows in a list. A band
  *   is a full-width element whose content sits in `max-w-6xl px-5 lg:px-8`
- *   with `py-16 lg:py-24`. `.card-dvor` (white, bordered) is only for a
- *   self-contained tool. <main> owns the gap above the footer; a page whose
- *   last band must touch the footer sets `data-flush-footer` on its root.
+ *   (`PAGE_CONTAINER`) with `py-16 lg:py-24` (`BAND_PADDING`; the last band
+ *   of a page on page mint uses `BAND_PADDING_TOP`). `.card-dvor` (white,
+ *   bordered) is only for a self-contained tool. <main> owns the gap above
+ *   the footer (64px): pages add no bottom margin or padding of their own. A
+ *   page whose last band must touch the footer sets `data-flush-footer` on
+ *   its root. Every inner page starts with `<PageHeader>` (page-parts.tsx).
+ *
+ * Borders — `--border` (pale) is decorative: hairlines between rows, frames
+ *   of photos and cards. `--input` (3:1 on white, page mint and strong mint)
+ *   is the edge of anything operable: inputs, selects, unpressed toggles,
+ *   day cells, segmented controls. Never use `border-border` on a control.
  *
  * Text colour — paragraphs are ink (`text-foreground`). Muted green
  *   (`text-muted-foreground`) is for meta only: dates, dt labels, captions,
@@ -44,9 +52,16 @@
  * Motion — colour/underline transitions only, plus one load moment on the
  *   homepage hero (`.hero-rise`), disabled under prefers-reduced-motion.
  *
- * Links and buttons — `.link-text` for text links (green, 600, underlined,
- *   nothing appended). `.btn-pill` primary, `.btn-pill-outline` secondary
- *   (legacy names, 6px rectangles, 44px tall). Marigold is the single accent.
+ * Links and buttons — `.link-text` for standalone text links (green, 600,
+ *   underlined, nothing appended; its vertical padding gives a 44px tap
+ *   target without moving the line). `.link-inline` is the same link inside
+ *   a sentence, without the padding. `.link-cover` is the title link of a
+ *   list row: its ::after covers the nearest `relative` ancestor, so the
+ *   whole row is one target. `.btn-pill` primary, `.btn-pill-outline`
+ *   secondary (legacy names, 6px rectangles, 44px tall). `.segment` is one
+ *   half of a joined two-option control; state comes from `aria-pressed` /
+ *   `aria-selected`. A selected toggle is never marked by colour alone.
+ *   Marigold is the single accent.
  *
  * Icons — functional only (phone, external link, PDF/download, print, menu,
  *   close, dropdown chevron). Phosphor `regular` weight, no icon badges.
@@ -80,8 +95,10 @@
   --accent: var(--brand-accent);
   --accent-foreground: #132E20;
   --destructive: #B42318;
-  --border: #D3E3D8;
-  --input: #B9CFC0;
+  --border: #D3E3D8;       /* Decorative hairlines only */
+  /* Edge of operable controls: 4.05:1 on #FFFFFF, 3.73:1 on page mint,
+     3.13:1 on strong mint (WCAG 1.4.11 needs 3:1). */
+  --input: #5F8771;
   --ring: var(--brand);
 
   /* Shape Tokens */
@@ -114,6 +131,12 @@
   --color-brand-deep: var(--brand-deep);
   --color-brand-soft: var(--brand-soft);
   --color-brand-accent: var(--brand-accent);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-accent-hover: var(--brand-accent-hover);
+  --color-brand-deep-muted: var(--brand-deep-muted);
+  --color-band-warm: var(--band-warm);
+  --color-mint-strong: var(--mint-strong);
+  --color-mint-strong-hover: var(--mint-strong-hover);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -352,19 +375,95 @@
 }
 
 /* Text link: green, semibold, underlined. Nothing appended.
-   Inline vertical padding enlarges the tap area without moving the line. */
-.link-text {
-  padding-block: 0.625rem;
-  color: var(--brand);
-  font-weight: 600;
-  text-decoration-line: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 4px;
-  transition: color 150ms ease;
-}
+   `.link-text` is the standalone link: inline vertical padding lifts the tap
+   area to 44px without moving the line. `.link-inline` is the same link
+   inside a sentence, without the padding. */
+@layer components {
+  .link-text,
+  .link-inline {
+    border-radius: var(--radius);
+    color: var(--brand);
+    font-weight: 600;
+    text-decoration-line: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    transition: color 150ms ease;
+  }
 
-.link-text:hover {
-  color: var(--brand-deep);
+  .link-text {
+    padding-block: 0.75rem;
+  }
+
+  .link-text:hover,
+  .link-inline:hover {
+    color: var(--brand-deep);
+  }
+
+  /* A text button with nothing to do keeps its place, quietly. */
+  .link-text:disabled {
+    color: var(--muted-foreground);
+    text-decoration-line: none;
+    cursor: default;
+  }
+  /* Title link of a list row. The row (`relative`) becomes one target. */
+  .link-cover {
+    border-radius: var(--radius);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    transition: color 150ms ease;
+  }
+
+  .link-cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .link-cover:hover {
+    color: var(--brand);
+    text-decoration-line: underline;
+  }
+
+  /* One half of a joined two-option control (unit switch, view switch).
+     Selected = solid green and bold; unselected = white with a 3:1 edge. */
+  .segment {
+    position: relative;
+    min-height: 2.75rem;
+    border: 1px solid var(--input);
+    background-color: #FFFFFF;
+    color: var(--foreground);
+    padding: 0.375rem 0.75rem;
+    font-size: var(--type-meta);
+    font-weight: 600;
+    line-height: 1.25;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+
+  .segment:first-child {
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+
+  .segment:last-child {
+    margin-left: -1px;
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+
+  .segment:hover {
+    background-color: var(--brand-soft);
+  }
+
+  .segment[aria-pressed="true"],
+  .segment[aria-selected="true"] {
+    z-index: 10;
+    border-color: var(--brand);
+    background-color: var(--brand);
+    color: #FFFFFF;
+    font-weight: 700;
+  }
+
+  .segment:focus-visible {
+    z-index: 20;
+  }
 }
 
 /* The one allowed contained surface (self-contained tools only). */

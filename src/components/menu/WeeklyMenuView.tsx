@@ -6,6 +6,11 @@ import {
   FilePdfIcon,
   PrinterIcon,
 } from "@phosphor-icons/react";
+import {
+  PAGE_BODY_GAP,
+  PAGE_CONTAINER,
+  PageHeader,
+} from "@/components/pages/page-parts";
 import { resolveMenuForUnit } from "@/lib/menu-parser";
 import type {
   AgeUnit,
@@ -42,14 +47,8 @@ export interface WeeklyMenuViewProps {
 
 type DesktopViewMode = "auto" | "day";
 
-const CONTAINER =
-  "mx-auto w-full max-w-6xl px-5 pt-10 lg:px-8 lg:pt-14 print:hidden";
-/** One half of a joined two-segment control (same as the homepage widget). */
-const SEGMENT =
-  "relative min-h-11 border px-3 py-1.5 type-meta leading-tight font-semibold transition-colors first:rounded-l-md last:-ml-px last:rounded-r-md focus-visible:z-20";
-const SEGMENT_ON = "z-10 border-brand bg-brand text-white";
-const SEGMENT_OFF =
-  "border-input bg-white text-foreground hover:bg-brand-soft";
+const CONTAINER = `${PAGE_CONTAINER} print:hidden`;
+const BREADCRUMBS = [{ label: "Седмично меню" }] as const;
 
 export function WeeklyMenuView({
   activeMenu,
@@ -168,26 +167,27 @@ export function WeeklyMenuView({
   if (!displayedMenu) {
     return (
       <div className={CONTAINER}>
-        <header>
-          <h1 className="type-h1 font-extrabold text-foreground">
-            Седмично меню
-          </h1>
-          <p className="mt-5 max-w-[62ch] type-lead text-foreground">
-            В момента няма публикувано седмично меню. При въпроси относно
-            храненето на децата можете да се свържете с администрацията на{" "}
-            <a
-              href={`tel:${siteSettings.building1.phone.replace(/\s+/g, "")}`}
-              className="link-text tabular-nums"
-            >
-              {siteSettings.building1.phone}
-            </a>{" "}
-            или на{" "}
-            <a href={`mailto:${siteSettings.email}`} className="link-text">
-              {siteSettings.email}
-            </a>
-            .
-          </p>
-        </header>
+        <PageHeader
+          breadcrumbs={BREADCRUMBS}
+          title="Седмично меню"
+          lead={
+            <>
+              В момента няма публикувано седмично меню. При въпроси относно
+              храненето на децата можете да се свържете с администрацията на{" "}
+              <a
+                href={`tel:${siteSettings.building1.phone.replace(/\s+/g, "")}`}
+                className="link-inline tabular-nums"
+              >
+                {siteSettings.building1.phone}
+              </a>{" "}
+              или на{" "}
+              <a href={`mailto:${siteSettings.email}`} className="link-inline">
+                {siteSettings.email}
+              </a>
+              .
+            </>
+          }
+        />
       </div>
     );
   }
@@ -208,11 +208,30 @@ export function WeeklyMenuView({
   return (
     <>
       <div className={CONTAINER}>
+        {/* Page header: title, week, intro and actions sit on the page */}
+        <PageHeader
+          breadcrumbs={BREADCRUMBS}
+          title="Седмично меню"
+          dateline={<>Седмица {weekLabel}</>}
+          lead="Изберете звеното на Вашето дете, за да видите седмичното меню по дни, да отбележите алергени или да отпечатате лист за информационното табло."
+        >
+          {/* Print + original PDF actions */}
+          {!pdfOnly ? (
+            <div className="mt-6 flex flex-wrap items-center gap-x-7">
+              <button type="button" onClick={handlePrint} className="btn-pill">
+                <PrinterIcon className="size-5 shrink-0" aria-hidden="true" />
+                Версия за печат (табло)
+              </button>
+              <SecondaryPdfLinks links={pdfLinks} activeUnit={unit} />
+            </div>
+          ) : null}
+        </PageHeader>
+
         {/* Archive viewing banner */}
         {isViewingArchive ? (
           <div
             role="status"
-            className="mb-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-md bg-[var(--mint-strong)] px-5 py-4 text-foreground sm:px-7"
+            className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-md bg-mint-strong px-5 py-4 text-foreground sm:px-7"
           >
             <p>
               Разглеждате архивно седмично меню за{" "}
@@ -228,34 +247,10 @@ export function WeeklyMenuView({
           </div>
         ) : null}
 
-        {/* Page header: title, week, intro and actions sit on the page */}
-        <header>
-          <h1 className="type-h1 font-extrabold text-foreground">
-            Седмично меню
-          </h1>
-          <p className="mt-3 type-h3 font-bold text-brand tabular-nums">
-            Седмица {weekLabel}
-          </p>
-          <p className="mt-5 max-w-[62ch] type-lead text-foreground">
-            Изберете звеното на Вашето дете, за да видите седмичното меню по
-            дни, да отбележите алергени или да отпечатате лист за
-            информационното табло.
-          </p>
-
-          {/* Print + original PDF actions */}
-          {!pdfOnly ? (
-            <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-2">
-              <button type="button" onClick={handlePrint} className="btn-pill">
-                <PrinterIcon className="size-5 shrink-0" aria-hidden="true" />
-                Версия за печат (табло)
-              </button>
-              <SecondaryPdfLinks links={pdfLinks} activeUnit={unit} />
-            </div>
-          ) : null}
-        </header>
-
         {/* Звено switch + desktop view switch */}
-        <div className="mt-10 flex flex-col gap-3 lg:mt-14 lg:flex-row lg:items-center lg:justify-between">
+        <div
+          className={`${PAGE_BODY_GAP} flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between`}
+        >
           <div
             role="tablist"
             aria-label="Изберете звено"
@@ -277,10 +272,10 @@ export function WeeklyMenuView({
                   tabIndex={isSelected ? 0 : -1}
                   onClick={() => setUnit(option.value)}
                   onKeyDown={(event) => handleUnitKeyDown(event, idx)}
-                  className={cn(SEGMENT, isSelected ? SEGMENT_ON : SEGMENT_OFF)}
+                  className="segment"
                 >
                   <span className="whitespace-nowrap">{option.label}</span>{" "}
-                  <span className="font-medium whitespace-nowrap">
+                  <span className="whitespace-nowrap">
                     ({option.ageRange})
                   </span>
                 </button>
@@ -298,10 +293,7 @@ export function WeeklyMenuView({
                 type="button"
                 aria-pressed={desktopViewMode === "auto"}
                 onClick={() => setDesktopViewMode("auto")}
-                className={cn(
-                  SEGMENT,
-                  desktopViewMode === "auto" ? SEGMENT_ON : SEGMENT_OFF
-                )}
+                className="segment"
               >
                 Цялата седмица
               </button>
@@ -309,10 +301,7 @@ export function WeeklyMenuView({
                 type="button"
                 aria-pressed={desktopViewMode === "day"}
                 onClick={() => setDesktopViewMode("day")}
-                className={cn(
-                  SEGMENT,
-                  desktopViewMode === "day" ? SEGMENT_ON : SEGMENT_OFF
-                )}
+                className="segment"
               >
                 По дни
               </button>
@@ -391,7 +380,7 @@ export function WeeklyMenuView({
               ) : null}
 
               {/* Allergen & nutrition disclaimer note */}
-              <p className="mt-8 rounded-md bg-[var(--mint-strong)] px-5 py-4 text-foreground sm:px-7 sm:py-5">
+              <p className="mt-8 rounded-md bg-mint-strong px-5 py-4 text-foreground sm:px-7 sm:py-5">
                 Възможни са промени в седмичното меню при доставка на сезонни
                 продукти. При хранителни алергии или специален режим на Вашето
                 дете, моля уведомете медицинската сестра в съответната сграда.

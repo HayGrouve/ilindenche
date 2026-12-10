@@ -58,11 +58,11 @@ export function GroupDirectory({
 
               <ul className="divide-y divide-border">
                 {buildingGroups.map((group) => (
-                  <li key={group.slug} className="py-6">
+                  <li key={group.slug} className="py-6 last:pb-0">
                     <h4 className="type-lead font-bold text-foreground">
                       <Link
                         href={`/ekip/${group.slug}`}
-                        className="rounded-sm text-primary underline decoration-[1.5px] underline-offset-4 transition-colors hover:text-brand-deep"
+                        className="link-inline -my-2 inline-flex min-h-11 items-center font-bold"
                       >
                         {group.name}
                       </Link>

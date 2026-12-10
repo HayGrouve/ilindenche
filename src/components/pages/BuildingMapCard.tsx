@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import type { BuildingContact } from "@/lib/types";
+import { BuildingMapFigure, MAP_FRAME } from "./BuildingMapFigure";
+import { NewWindowNote } from "./page-parts";
 
 export interface BuildingMapCardProps {
   building: BuildingContact;
@@ -11,19 +12,11 @@ export interface BuildingMapCardProps {
   children?: React.ReactNode;
 }
 
-const STATIC_MAP_CONFIG: Record<string, { src: string; coords: string }> = {
-  "building-1": {
-    src: "/images/map-sgrada-1.png",
-    coords: "42.70962975255432,23.297513396594837",
-  },
-  "building-2": {
-    src: "/images/map-sgrada-2.png",
-    coords: "42.7160558,23.298845399999998",
-  },
+/** Exact coordinates for the interactive map, where known. */
+const MAP_COORDS: Readonly<Record<string, string>> = {
+  "building-1": "42.70962975255432,23.297513396594837",
+  "building-2": "42.7160558,23.298845399999998",
 };
-
-const MAP_FRAME =
-  "relative aspect-[16/9] w-full overflow-hidden rounded-md border border-border bg-secondary";
 
 /**
  * Privacy-safe building map (zero cookies & zero Google Maps requests on initial load).
@@ -33,18 +26,17 @@ const MAP_FRAME =
  */
 export function BuildingMapCard({ building, children }: BuildingMapCardProps) {
   const [mapLoaded, setMapLoaded] = React.useState(false);
-  const staticMap = STATIC_MAP_CONFIG[building.id];
+  const coords = MAP_COORDS[building.id];
 
   const embedUrl = React.useMemo(() => {
-    const query = staticMap
-      ? encodeURIComponent(staticMap.coords)
-      : encodeURIComponent(`ДГ 52 Илинденче ${building.address}`);
+    const query = encodeURIComponent(
+      coords ?? `ДГ 52 Илинденче ${building.address}`
+    );
     return `https://maps.google.com/maps?q=${query}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
-  }, [building.address, staticMap]);
+  }, [building.address, coords]);
 
   return (
     <>
-      {/* 800×450 source: capped below md so it is never upscaled */}
       {mapLoaded ? (
         <div className="max-w-xl md:max-w-none">
           <div className={MAP_FRAME}>
@@ -62,41 +54,18 @@ export function BuildingMapCard({ building, children }: BuildingMapCardProps) {
             &nbsp;
           </p>
         </div>
-      ) : staticMap ? (
-        <figure className="max-w-xl md:max-w-none">
-          <div className={MAP_FRAME}>
-            <button
-              type="button"
-              onClick={() => setMapLoaded(true)}
-              aria-label={`Заредете интерактивна карта за ${building.label} – ${building.address}`}
-              className="relative block h-full w-full text-left focus-visible:outline-offset-[-3px]"
-            >
-              <Image
-                src={staticMap.src}
-                alt={`Карта на местоположението на ${building.label} – ${building.address}`}
-                fill
-                sizes="(max-width: 768px) min(100vw, 576px), 552px"
-                className="object-cover object-center"
-              />
-            </button>
-          </div>
-          <figcaption className="mt-1.5 type-meta text-muted-foreground">
-            <a
-              href="https://www.openstreetmap.org/copyright"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-sm underline decoration-1 underline-offset-2 hover:text-foreground"
-            >
-              © OpenStreetMap
-              <span className="sr-only"> (отваря се в нов прозорец)</span>
-            </a>
-          </figcaption>
-        </figure>
-      ) : null}
+      ) : (
+        <BuildingMapFigure
+          building={building}
+          onActivate={() => setMapLoaded(true)}
+          activateLabel={`Заредете интерактивна карта за ${building.label} – ${building.address}`}
+        />
+      )}
 
       {children}
 
-      <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2">
+      {/* The toggle keeps its own line in both states */}
+      <div className="mt-7 flex flex-col items-start gap-y-1">
         <a
           href={building.mapsUrl}
           target="_blank"
@@ -105,13 +74,13 @@ export function BuildingMapCard({ building, children }: BuildingMapCardProps) {
         >
           <ArrowSquareOutIcon className="size-5 shrink-0" aria-hidden="true" />
           Отворете в Google Maps
-          <span className="sr-only"> (отваря се в нов прозорец)</span>
+          <NewWindowNote />
         </a>
         <button
           type="button"
           onClick={() => setMapLoaded((loaded) => !loaded)}
           aria-expanded={mapLoaded}
-          className="link-text rounded-sm"
+          className="link-text"
         >
           {mapLoaded ? "Скрийте картата" : "Заредете интерактивна карта"}
         </button>
