@@ -7,6 +7,7 @@ import {
   TIER_2_DOWNLOAD_MAP,
 } from "../src/lib/redirects";
 import {
+  announcementConfigSchema,
   classroomGroupFileSchema,
   documentFileSchema,
   eventFrontmatterSchema,
@@ -312,13 +313,6 @@ function writeSiteSettings(): void {
     email: "info-2206985@edu.mon.bg",
     admissionsPortalUrl: "https://kg.sofia.bg/",
     caisEopUrl: "https://app.eop.bg/",
-    announcement: {
-      active: false,
-      message:
-        "Заповядайте на Деня на отворените врати в ДГ № 52 „Илинденче“. Подробна информация за приема ще откриете в раздел „За родителите“.",
-      linkHref: "/za-roditelite/priem",
-      linkLabel: "Информация за приема",
-    },
     building1: {
       id: "building-1" as const,
       label: "Сграда 1",
@@ -367,6 +361,20 @@ function writeSiteSettings(): void {
     path.join(CONTENT_DIR, "settings", "site.json"),
     settings,
     siteSettingsSchema
+  );
+
+  const announcement = {
+    active: false,
+    message:
+      "Заповядайте на Деня на отворените врати в ДГ № 52 „Илинденче“. Подробна информация за приема ще откриете в раздел „За родителите“.",
+    linkHref: "/za-roditelite/priem",
+    linkLabel: "Информация за приема",
+  };
+
+  writeJsonValidated(
+    path.join(CONTENT_DIR, "announcement", "banner.json"),
+    announcement,
+    announcementConfigSchema
   );
 }
 
@@ -611,7 +619,6 @@ async function migrateEvents(
         title,
         date: spec.date,
         summary: spec.summary,
-        coverAlt: spec.coverAlt,
         gallery: [],
       },
       body,
@@ -696,14 +703,12 @@ async function migrateProjects(
     path.join(CONTENT_DIR, "projects", "silen-start.mdx"),
     {
       title: "Проект „Силен старт“ (BG05SFPR001-1.003-0001)",
-      shortTitle: "Силен старт",
       status: "active",
       period: "2024 – 2029",
       fundingSource:
         "Министерство на образованието и науката – Програма „Образование“ 2021 – 2027, съфинансирана от Европейския съюз",
       summary:
         "Национален проект на МОН за подпомагане на ранното детско развитие, приобщаващото образование, работата с родителите и квалификацията на педагогическия екип.",
-      coverAlt: "Дейности по проект „Силен старт“ в ДГ № 52 „Илинденче“",
       gallery: [],
     },
     silenBody,
@@ -757,13 +762,11 @@ async function migrateProjects(
     path.join(CONTENT_DIR, "projects", "sofiya-sportuva.mdx"),
     {
       title: "Проект „София спортува“ – „Спортуваме по всяко време и на всяко място“",
-      shortTitle: "София спортува",
       status: "active",
       period: "2024 – 2026",
       fundingSource: "Програма „София спортува“ на Столична община",
       summary:
         "Спортни празници, изграждане на детски фитнес площадки в Сграда 1 и Сграда 2, ориентиране сред природата и посещение на конна база.",
-      coverAlt: "Спортни занимания по проект „София спортува“ в ДГ № 52 „Илинденче“",
       gallery: [],
     },
     sportuvaBody,
@@ -806,14 +809,11 @@ async function migrateProjects(
     {
       title:
         "Национална програма „Безопасност на движението по пътищата“ (БДП)",
-      shortTitle: "БДП",
       status: "archived",
       period: "2025",
       fundingSource: "Министерство на образованието и науката (НП БДП)",
       summary:
         "Инициатива „Играем и се учим – безопасността е наш приоритет“ с тематични проигравания, викторини, демонстрации и среща с пътен полицай.",
-      coverAlt:
-        "Обучително занимание по безопасност на движението по пътищата (БДП) в ДГ № 52 „Илинденче“",
       gallery: [],
     },
     bdpBody,
@@ -1052,8 +1052,6 @@ async function migrateAlbums(
       date: "2025-04-02",
       description:
         "С радост посрещнахме нашите приятели от трета група „Смехурани“! Заедно научихме повече за безопасността и правилата за движение. Учихме, играхме и се забавлявахме!",
-      coverAlt:
-        "Съвместно занимание на децата от четвърта група „Здравец“ и трета група „Смехурани“",
       photos: [],
     },
     galleryAlbumFileSchema
@@ -1099,14 +1097,13 @@ interface DocumentSpec {
   r2Path?: string;
   externalUrl?: string;
   archived: boolean;
-  accessibilitySummary?: string;
   legacyDownloadId?: number;
   legacySourceUrl?: string;
   sourcePage?: string;
 }
 
 const UPLOADS_MODEL_URL = `${LIVE_ORIGIN}/uploads/${encodeURIComponent(
-  "Модел за работа със семействата и правила за адаптация на децата в периода на преход от семейната среда към условията на детска градина.pdf"
+  "Модел за работа със семействата и правила за адаптация на децата в периода на прехода от семейната среда към условията на детска градина.pdf"
 )}`;
 
 const UPLOADS_AGREEMENT_URL = `${LIVE_ORIGIN}/uploads/${encodeURIComponent(
@@ -1121,16 +1118,6 @@ const GDRIVE_PARVA_ID = "1MdnT7JJx9qjCAxY1mw78gOk2YE3mESMB";
 async function migrateDocuments(
   manifestAssets: MediaAssetEntry[]
 ): Promise<number> {
-  // Scrape the live Public Council composition so obshtestven-savet has real data
-  const councilHtml = await fetchText("/dokumenti/obshtestven-savet.html");
-  const councilLines = htmlToParagraphs(extractMainChunk(councilHtml)).map(
-    normalizeBulgarianPunctuation
-  );
-  const councilSummary =
-    councilLines.length > 0
-      ? councilLines.join(" ")
-      : "Постоянен състав (2026/2027 г.): Председател – Любка Павлова; Представител на финансиращия орган – Милена Лъчезарова, гл. експерт в отдел ОКСМД; Членове: Людмил Пинев, Теодор Велинов, Пламена Христова, Анжелина Георгиева, Методи Цоньовски. Резервен състав: Иво Андров, Кръстина Радева, Тодор Илиев.";
-
   const documents: DocumentSpec[] = [
     // --- Административни (5 legacy PDFs + 1 archived workshop PPTX) ---
     {
@@ -1143,8 +1130,6 @@ async function migrateDocuments(
         "Стратегически цели, програмна система и приоритети за развитие на ДГ № 52 „Илинденче“ за периода 2026 – 2029 г.",
       r2Path: "/documents/strategiya-2026-2029.pdf",
       archived: false,
-      accessibilitySummary:
-        "Стратегия за развитие на детската градина за периода 2026–2029 г. Забележка: при миграцията е установено, че старият файл съвпада по съдържание с Етичния кодекс – подлежи на потвърждение от администрацията.",
       legacyDownloadId: 168,
       sourcePage: "/dokumenti/administrativni.html",
     },
@@ -1158,8 +1143,6 @@ async function migrateDocuments(
         "Устройство, вътрешен ред, права и задължения на децата, родителите и педагогическия екип за учебната 2026/2027 г.",
       r2Path: "/documents/pravilnik-za-deynostta-2026-2027.pdf",
       archived: false,
-      accessibilitySummary:
-        "Официален правилник за дейността на ДГ № 52 „Илинденче“ за учебната 2026/2027 г., уреждащ приема, дневната организация, безопасността и партньорството с родителите.",
       legacyDownloadId: 169,
       sourcePage: "/dokumenti/administrativni.html",
     },
@@ -1173,8 +1156,6 @@ async function migrateDocuments(
         "Етични норми и стандарти на поведение на работещите с деца в ДГ № 52 „Илинденче“ за учебната 2026/2027 г.",
       r2Path: "/documents/etichen-kodeks-2026-2027.pdf",
       archived: false,
-      accessibilitySummary:
-        "Етичен кодекс на общността на ДГ № 52 „Илинденче“ за учебната 2026/2027 г. При миграцията е отбелязано съвпадение със стария файл за Стратегията – подлежи на потвърждение от администрацията.",
       legacyDownloadId: 170,
       sourcePage: "/dokumenti/administrativni.html",
     },
@@ -1215,8 +1196,6 @@ async function migrateDocuments(
         "Материали (PPTX) от тренинга за родители, проведен на 19.05.2025 г. в Сграда 2 по НП „Без агресия за сигурна образователна среда“.",
       r2Path: "/documents/agresiyata-i-tolerantnost.pptx",
       archived: true,
-      accessibilitySummary:
-        "Презентация във формат PowerPoint (.pptx) за ранното разпознаване и ограничаване на проявите на агресия в детска възраст и изграждане на среда на уважение и сътрудничество.",
       legacyDownloadId: 17,
       sourcePage: "/za-roditelite/praznichen-kalendar.html",
     },
@@ -1262,8 +1241,6 @@ async function migrateDocuments(
         "Тримесечен отчет за касовото изпълнение на делегирания бюджет на ДГ № 52 „Илинденче“ към 30.09.2026 г.",
       r2Path: "/documents/otchet-q3-2026.pdf",
       archived: false,
-      accessibilitySummary:
-        "Сканиран счетоводен отчет за изпълнението на бюджета за третото тримесечие на 2026 г. При нужда от справка в достъпен табличен формат можете да се обърнете към администрацията.",
       legacyDownloadId: 171,
       sourcePage: "/dokumenti/byudzhet-i-otcheti.html",
     },
@@ -1411,8 +1388,6 @@ async function migrateDocuments(
         "Протокол на конкурсната комисия с оценки и класиране на кандидатите по „Приложни изкуства“ и „Английски език“.",
       r2Path: "/documents/protokol-1-dod-2026.pdf",
       archived: false,
-      accessibilitySummary:
-        "Сканиран протокол на комисията с резултатите от конкурса за допълнителни образователни дейности „Приложни изкуства“ и „Английски език“ (15.3 MB).",
       legacyDownloadId: 166,
       sourcePage: "/dokumenti/dopalnitelni-obrazovatelni-deynosti.html",
     },
@@ -1562,7 +1537,6 @@ async function migrateDocuments(
         "Председател: Любка Павлова · Представител на финансиращия орган: Милена Лъчезарова (гл. експерт в отдел ОКСМД) · Членове: Людмил Пинев, Теодор Велинов, Пламена Христова, Анжелина Георгиева, Методи Цоньовски · Резервен състав: Иво Андров, Кръстина Радева, Тодор Илиев.",
       externalUrl: "https://ilindenche.net/dokumenti/obshtestven-savet",
       archived: false,
-      accessibilitySummary: councilSummary,
     },
 
     // --- Профил на купувача (statutory ЦАИС ЕОП link) ---
@@ -1588,11 +1562,9 @@ async function migrateDocuments(
       publishedDate: "2026-03-01",
       schoolYear: "2026",
       description:
-        "Ред за подаване на заявления за достъп до обществена информация в ДГ № 52 „Илинденче“ и връзка към Платформата за достъп до обществена информация.",
+        "Ред за подаване на заявления за достъп до обществена информация (ЗДОИ) — в деловодството на Сграда 1 (ул. „Пловдив“ № 25), на info-2206985@edu.mon.bg или електронно чрез pitay.government.bg.",
       externalUrl: "https://pitay.government.bg/",
       archived: false,
-      accessibilitySummary:
-        "Заявления по ЗДОИ могат да се подават писмено в деловодството на Сграда 1 (ул. „Пловдив“ № 25), по електронна поща на info-2206985@edu.mon.bg или електронно чрез Платформата за достъп до обществена информация (pitay.government.bg).",
     },
   ];
 
@@ -1621,9 +1593,6 @@ async function migrateDocuments(
       ...(doc.r2Path ? { file: `${MEDIA_CDN}${doc.r2Path}` } : {}),
       ...(doc.externalUrl ? { externalUrl: doc.externalUrl } : {}),
       archived: doc.archived,
-      ...(doc.accessibilitySummary
-        ? { accessibilitySummary: doc.accessibilitySummary }
-        : {}),
     };
 
     writeJsonValidated(
@@ -1722,10 +1691,7 @@ async function migrateEvergreenPages(): Promise<number> {
       title: "Кои сме ние",
       subtitle:
         "11 групи в две самостоятелни сгради – традиции, съвременна среда и грижа за всяко дете",
-      section: "za-nas",
       updatedAt: "2026-12-09",
-      seoDescription:
-        "Профил на Общинска детска градина № 52 „Илинденче“ – 1 яслена и 10 градински групи в Сграда 1 и Сграда 2, екип и материална база.",
     },
     `Детската градина е първата основна възпитателно-образователна институция в системата на предучилищното образование. Тя съчетава обучение, възпитание и социализация, като полага основите за цялостното развитие на детето. Съгласно Закона за предучилищното и училищното образование (ЗПУО) този етап е от изключително значение за равен старт на всички деца.
 
@@ -1770,10 +1736,7 @@ async function migrateEvergreenPages(): Promise<number> {
       title: "История",
       subtitle:
         "История и приемственост – от „Здравец“ до ДГ № 52 „Илинденче“",
-      section: "za-nas",
       updatedAt: "2026-12-09",
-      seoDescription:
-        "История на Общинска детска градина № 52 „Илинденче“ в район „Илинден“, София – от 1949 г. до днес.",
     },
     `### История и приемственост – от „Здравец“ до „Илинденче“
 
@@ -1801,10 +1764,7 @@ async function migrateEvergreenPages(): Promise<number> {
       title: "Мисия и визия",
       subtitle:
         "Съвременна, иновативна и отворена към общността образователна среда",
-      section: "za-nas",
       updatedAt: "2026-12-09",
-      seoDescription:
-        "Мисия, визия и стратегически ценности на ДГ № 52 „Илинденче“ – София. Девиз: „Корени от миналото, крила за бъдещето“.",
     },
     `> Нашият девиз: **„Корени от миналото, крила за бъдещето“**
 
@@ -1840,10 +1800,7 @@ async function migrateEvergreenPages(): Promise<number> {
       title: "Прием",
       subtitle:
         "Кандидатстване през ИСОДЗ (kg.sofia.bg), записване и насоки за плавна адаптация",
-      section: "za-roditelite",
       updatedAt: "2026-12-09",
-      seoDescription:
-        "Информация за прием, записване, необходими документи и плавна адаптация в ДГ № 52 „Илинденче“ чрез ИСОДЗ (kg.sofia.bg).",
     },
     `Приемът на деца в **ДГ № 52 „Илинденче“** (за звено **Ясла** и звено **Детска градина**) се извършва централизирано чрез Информационната система за обслужване на детските заведения на Столична община – [kg.sofia.bg](https://kg.sofia.bg/).
 
@@ -1899,10 +1856,7 @@ async function migrateEvergreenPages(): Promise<number> {
       title: "Документи при постъпване",
       subtitle:
         "Задължителни медицински документи, изследвания и срокове за Ясла и Детска градина",
-      section: "za-roditelite",
       updatedAt: "2026-12-09",
-      seoDescription:
-        "Списък на необходимите медицински документи, изследвания и срокове при постъпване в яслена и градинска група в ДГ № 52 „Илинденче“.",
     },
     `Уважаеми родители,
 
@@ -1947,10 +1901,7 @@ async function migrateEvergreenPages(): Promise<number> {
       title: "Родителски срещи",
       subtitle:
         "График на родителските срещи по групи и информация за новоприети семейства",
-      section: "za-roditelite",
       updatedAt: "2026-06-03",
-      seoDescription:
-        "Актуален график и информация за родителските срещи в Сграда 1 и Сграда 2 на ДГ № 52 „Илинденче“ – София.",
     },
     `Уважаеми родители,
 
@@ -1988,10 +1939,7 @@ async function migrateEvergreenPages(): Promise<number> {
       title: "Общи условия",
       subtitle:
         "Условия за ползване на официалния уебсайт на ДГ № 52 „Илинденче“ (ilindenche.net)",
-      section: "legal",
       updatedAt: "2026-12-09",
-      seoDescription:
-        "Общи условия за ползване на официалния уебсайт ilindenche.net на Общинска детска градина № 52 „Илинденче“ – София.",
     },
     `Настоящите Общи условия уреждат ползването на официалния уебсайт **https://ilindenche.net**, поддържан от **Общинска детска градина № 52 „Илинденче“ – град София**.
 
@@ -2036,10 +1984,7 @@ async function migrateEvergreenPages(): Promise<number> {
       title: "Политика за лични данни",
       subtitle:
         "Информация за обработването на лични данни съгласно Регламент (ЕС) 2016/679 (GDPR) и ЗЗЛД",
-      section: "legal",
       updatedAt: "2026-12-09",
-      seoDescription:
-        "Политика за защита на личните данни на ДГ № 52 „Илинденче“ – София, без проследяващи бисквитки и външни тракери.",
     },
     `**Общинска детска градина № 52 „Илинденче“** осъществява дейността си в съответствие със Закона за защита на личните данни (ЗЗЛД) и Регламент (ЕС) 2016/679 (GDPR).
 

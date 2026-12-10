@@ -3,6 +3,7 @@ import path from "node:path";
 import matter from "gray-matter";
 import {
   DOCUMENT_CATEGORIES,
+  announcementConfigSchema,
   classroomGroupFileSchema,
   classroomGroupSchema,
   documentFileSchema,
@@ -19,6 +20,7 @@ import {
   weeklyMenuFileSchema,
   weeklyMenuSchema,
   type AgeUnit,
+  type AnnouncementConfig,
   type BuildingId,
   type ClassroomGroup,
   type DocumentCategory,
@@ -133,13 +135,17 @@ export function getSiteSettings(): SiteSettings {
   return siteSettingsSchema.parse(raw);
 }
 
+export function getAnnouncementBanner(): AnnouncementConfig {
+  const filePath = path.join(CONTENT_ROOT, "announcement", "banner.json");
+  const raw = readJsonFile(filePath);
+  return announcementConfigSchema.parse(raw);
+}
+
 // ---------------------------------------------------------------------------
 // 2. WeeklyMenu (Седмично меню)
 // ---------------------------------------------------------------------------
 
-export function getAllWeeklyMenus(options?: {
-  includeUnpublished?: boolean;
-}): WeeklyMenu[] {
+export function getAllWeeklyMenus(): WeeklyMenu[] {
   const dirPath = path.join(CONTENT_ROOT, "menus");
   const files = listFilesWithExt(dirPath, [".json"]);
 
@@ -156,11 +162,7 @@ export function getAllWeeklyMenus(options?: {
     });
   });
 
-  const filtered = options?.includeUnpublished
-    ? menus
-    : menus.filter((menu) => menu.published);
-
-  return filtered.sort((a, b) => compareDesc(a.weekStart, b.weekStart));
+  return menus.sort((a, b) => compareDesc(a.weekStart, b.weekStart));
 }
 
 export function getLatestWeeklyMenu(): WeeklyMenu | null {
@@ -197,11 +199,11 @@ function parseEventFile(filePath: string, slug: string): EventPost {
   return eventPostSchema.parse({
     ...frontmatter,
     coverImage: resolveMediaCdnUrl(frontmatter.coverImage),
-    coverAlt: resolveImageAlt(frontmatter.coverAlt, frontmatter.title),
+    coverAlt: resolveImageAlt(undefined, frontmatter.title),
     gallery: frontmatter.gallery.map((item) => ({
       ...item,
       src: resolveMediaCdnUrl(item.src) ?? item.src,
-      alt: resolveImageAlt(item.alt ?? item.caption, frontmatter.title),
+      alt: resolveImageAlt(item.caption, frontmatter.title),
     })),
     slug,
     body: rewriteMediaUrlsInMarkdown(content.trim()),
@@ -317,11 +319,11 @@ function parseProjectFile(filePath: string, slug: string): Project {
   return projectSchema.parse({
     ...frontmatter,
     coverImage: resolveMediaCdnUrl(frontmatter.coverImage),
-    coverAlt: resolveImageAlt(frontmatter.coverAlt, frontmatter.title),
+    coverAlt: resolveImageAlt(undefined, frontmatter.title),
     gallery: frontmatter.gallery.map((item) => ({
       ...item,
       src: resolveMediaCdnUrl(item.src) ?? item.src,
-      alt: resolveImageAlt(item.alt ?? item.caption, frontmatter.title),
+      alt: resolveImageAlt(item.caption, frontmatter.title),
     })),
     slug,
     body: rewriteMediaUrlsInMarkdown(content.trim()),
@@ -382,8 +384,8 @@ export function getAllGroups(filter?: {
       ...parsedFile,
       photo: resolveMediaCdnUrl(parsedFile.photo),
       photoAlt: parsedFile.photo
-        ? resolveImageAlt(parsedFile.photoAlt, parsedFile.name)
-        : parsedFile.photoAlt,
+        ? resolveImageAlt(undefined, parsedFile.name)
+        : undefined,
       slug,
     });
   });
@@ -413,8 +415,8 @@ export function getGroupBySlug(slug: string): ClassroomGroup | null {
     ...parsedFile,
     photo: resolveMediaCdnUrl(parsedFile.photo),
     photoAlt: parsedFile.photo
-      ? resolveImageAlt(parsedFile.photoAlt, parsedFile.name)
-      : parsedFile.photoAlt,
+      ? resolveImageAlt(undefined, parsedFile.name)
+      : undefined,
     slug,
   });
 }
@@ -436,11 +438,11 @@ export function getAllAlbums(): GalleryAlbum[] {
       return galleryAlbumSchema.parse({
         ...parsedFile,
         coverImage: resolveMediaCdnUrl(parsedFile.coverImage),
-        coverAlt: resolveImageAlt(parsedFile.coverAlt, parsedFile.title),
+        coverAlt: resolveImageAlt(undefined, parsedFile.title),
         photos: parsedFile.photos.map((photo) => ({
           ...photo,
           src: resolveMediaCdnUrl(photo.src) ?? photo.src,
-          alt: resolveImageAlt(photo.alt ?? photo.caption, parsedFile.title),
+          alt: resolveImageAlt(photo.caption, parsedFile.title),
         })),
         slug,
       });
@@ -460,11 +462,11 @@ export function getAlbumBySlug(slug: string): GalleryAlbum | null {
   return galleryAlbumSchema.parse({
     ...parsedFile,
     coverImage: resolveMediaCdnUrl(parsedFile.coverImage),
-    coverAlt: resolveImageAlt(parsedFile.coverAlt, parsedFile.title),
+    coverAlt: resolveImageAlt(undefined, parsedFile.title),
     photos: parsedFile.photos.map((photo) => ({
       ...photo,
       src: resolveMediaCdnUrl(photo.src) ?? photo.src,
-      alt: resolveImageAlt(photo.alt ?? photo.caption, parsedFile.title),
+      alt: resolveImageAlt(photo.caption, parsedFile.title),
     })),
     slug,
   });

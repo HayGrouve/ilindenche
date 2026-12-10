@@ -68,7 +68,7 @@ export default async function ProjectDetailPage({
           className="max-w-4xl"
           breadcrumbs={[
             { label: "Проекти", href: "/proekti" },
-            { label: project.shortTitle ?? project.title },
+            { label: project.title },
           ]}
           title={project.title}
           lead={project.summary}

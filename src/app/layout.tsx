@@ -3,7 +3,7 @@ import { Sofia_Sans } from "next/font/google";
 import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
-import { getSiteSettings } from "@/lib/content";
+import { getAnnouncementBanner } from "@/lib/content";
 import "./globals.css";
 
 // Sofia Sans is the official typeface of the City of Sofia (variable weight).
@@ -42,7 +42,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { announcement } = getSiteSettings();
+  const announcement = getAnnouncementBanner();
 
   return (
     <html lang="bg" className={sofiaSans.variable}>

@@ -13,7 +13,7 @@ export function generateMetadata(): Metadata {
   return {
     title: page?.title ?? "Кои сме ние",
     description:
-      page?.seoDescription ??
+      page?.subtitle ??
       "Представяне на ДГ № 52 „Илинденче“ – Сграда 1 и Сграда 2, образователна среда и грижа за децата в Ясла и Детска градина.",
     alternates: { canonical: "/za-nas/koi-sme-nie" },
   };

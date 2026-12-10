@@ -7,12 +7,6 @@
   "email": "info-2206985@edu.mon.bg",
   "admissionsPortalUrl": "https://kg.sofia.bg/",
   "caisEopUrl": "https://app.eop.bg/",
-  "announcement": {
-    "active": false,
-    "message": "Заповядайте на Деня на отворените врати в ДГ № 52 „Илинденче“. Подробна информация за приема ще откриете в раздел „За родителите“.",
-    "linkHref": "/za-roditelite/priem",
-    "linkLabel": "Информация за приема"
-  },
   "building1": {
     "id": "building-1",
     "label": "Сграда 1",

@@ -10,7 +10,7 @@ export function generateMetadata(): Metadata {
   return {
     title: page?.title ?? "Мисия и визия",
     description:
-      page?.seoDescription ??
+      page?.subtitle ??
       "Мисия, визия и образователни ценности на ДГ № 52 „Илинденче“ – София.",
     alternates: { canonical: "/za-nas/misiya-i-viziya" },
   };

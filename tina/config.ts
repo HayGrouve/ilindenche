@@ -11,10 +11,54 @@ import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_CATEGORY_LABELS,
 } from "../src/lib/types";
+import { HiddenField } from "./fields/HiddenField";
+import {
+  getDefaultWeeklyMenuItem,
+  normalizeWeeklyMenuDays,
+} from "./fields/menu-defaults";
 import { WordMenuPasteField } from "./fields/WordMenuPasteField";
 
 const GDPR_PHOTO_CONSENT_NOTE =
   "Публикувайте само снимки с писмено родителско съгласие; не изписвайте пълни имена на деца под снимките.";
+
+const LOCKED_FILENAME_DESCRIPTION = "Името на файла се генерира автоматично.";
+
+const NO_FOLDERS_ALLOWED_ACTIONS = {
+  createFolder: false,
+  createNestedFolder: false,
+};
+
+const FIXED_COLLECTION_ALLOWED_ACTIONS = {
+  create: false,
+  delete: false,
+  createFolder: false,
+  createNestedFolder: false,
+};
+
+const EDITORIAL_RICH_TEXT_OVERRIDES = {
+  toolbar: ["heading", "bold", "italic", "ul", "ol", "link"] as (
+    | "heading"
+    | "bold"
+    | "italic"
+    | "ul"
+    | "ol"
+    | "link"
+  )[],
+  headingLevels: ["h2", "h3"] as ("h2" | "h3")[],
+};
+
+const PAGE_RICH_TEXT_OVERRIDES = {
+  toolbar: ["heading", "bold", "italic", "ul", "ol", "link", "table"] as (
+    | "heading"
+    | "bold"
+    | "italic"
+    | "ul"
+    | "ol"
+    | "link"
+    | "table"
+  )[],
+  headingLevels: ["h2", "h3"] as ("h2" | "h3")[],
+};
 
 const allergenFieldOptions = ALLERGEN_KEYS.map((key) => ({
   value: key,
@@ -36,6 +80,14 @@ const buildingOptions = BUILDINGS.map((building) => ({
   label: BUILDING_LABELS[building],
 }));
 
+const DAY_KEY_LABELS: Readonly<Record<string, string>> = {
+  mon: "Понеделник",
+  tue: "Вторник",
+  wed: "Сряда",
+  thu: "Четвъртък",
+  fri: "Петък",
+};
+
 const dayKeyOptions = [
   { value: DAY_KEYS[0], label: "Понеделник" },
   { value: DAY_KEYS[1], label: "Вторник" },
@@ -43,6 +95,51 @@ const dayKeyOptions = [
   { value: DAY_KEYS[3], label: "Четвъртък" },
   { value: DAY_KEYS[4], label: "Петък" },
 ];
+
+function localNoonIso(now: Date = new Date()): string {
+  return new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    12,
+    0,
+    0,
+    0
+  ).toISOString();
+}
+
+function todayIsoDate(now: Date = new Date()): string {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function currentSchoolYear(now: Date = new Date()): string {
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  return month >= 8 ? `${year}/${year + 1}` : `${year - 1}/${year}`;
+}
+
+function extractIsoDate(value: unknown): string | undefined {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value.toISOString().slice(0, 10);
+  }
+  if (typeof value !== "string") return undefined;
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(value.trim());
+  return match ? match[1] : undefined;
+}
+
+function addDaysToIsoDate(isoDate: string, daysToAdd: number): string {
+  const [y, m, d] = isoDate.split("-").map((part) => Number.parseInt(part, 10));
+  return new Date(Date.UTC(y, m - 1, d + daysToAdd)).toISOString().slice(0, 10);
+}
+
+function formatWeekLabelBg(weekStartIso: string, weekEndIso: string): string {
+  const [, sm, sd] = weekStartIso.split("-");
+  const [ey, em, ed] = weekEndIso.split("-");
+  return `${sd}.${sm} – ${ed}.${em}.${ey}`;
+}
 
 function createMealFields(
   includeSnack10 = false,
@@ -69,8 +166,7 @@ function createMealFields(
         type: "boolean",
         name: "clearSnack10",
         label: "Без подкрепителна закуска в 10:00 ч. за Ясла",
-        description:
-          "Отметнете, ако за Ясла няма подкрепителна закуска в 10:00 ч.",
+        ui: { component: HiddenField },
       });
     }
   }
@@ -88,8 +184,7 @@ function createMealFields(
       type: "boolean",
       name: "clearAllergens",
       label: "Без алергени за Ясла",
-      description:
-        "Отметнете, ако ястието за Ясла не съдържа алергени (премахва наследените от Детска градина).",
+      ui: { component: HiddenField },
     });
   }
 
@@ -111,12 +206,14 @@ function createBuildingContactFields(
         label: "Идентификатор",
         options: buildingOptions,
         required: true,
+        ui: { component: HiddenField },
       },
       {
         type: "string",
         name: "label",
         label: "Наименование",
         required: true,
+        ui: { component: HiddenField },
       },
       {
         type: "string",
@@ -129,6 +226,7 @@ function createBuildingContactFields(
         name: "district",
         label: "Район",
         required: true,
+        ui: { component: HiddenField },
       },
       {
         type: "string",
@@ -141,12 +239,14 @@ function createBuildingContactFields(
         name: "email",
         label: "Електронна поща",
         required: true,
+        ui: { component: HiddenField },
       },
       {
         type: "string",
         name: "workingHours",
         label: "Работно време",
         required: true,
+        ui: { component: HiddenField },
       },
       {
         type: "string",
@@ -158,6 +258,7 @@ function createBuildingContactFields(
         name: "mapsUrl",
         label: "Връзка към Google Карти",
         required: true,
+        ui: { component: HiddenField },
       },
       {
         type: "string",
@@ -180,7 +281,7 @@ function createGalleryField(
     list: true,
     ui: {
       itemProps: (item) => ({
-        label: item?.caption || item?.alt || "Снимка",
+        label: item?.caption || "Снимка",
       }),
     },
     fields: [
@@ -191,13 +292,6 @@ function createGalleryField(
         description: GDPR_PHOTO_CONSENT_NOTE,
         uploadDir: () => uploadFolder,
         required: true,
-      },
-      {
-        type: "string",
-        name: "alt",
-        label: "Описание за екранни четци (alt)",
-        description:
-          "Кратко описание на снимката за незрящи потребители. Ако остане празно, сайтът добавя автоматично описание.",
       },
       {
         type: "string",
@@ -233,233 +327,18 @@ export default defineConfig({
   },
   schema: {
     collections: [
-      // 1. SiteSettings (singleton)
-      {
-        name: "siteSettings",
-        label: "Настройки на сайта",
-        path: "content/settings",
-        format: "json",
-        ui: {
-          allowedActions: {
-            create: false,
-            delete: false,
-          },
-          filename: {
-            readonly: true,
-          },
-        },
-        fields: [
-          {
-            type: "string",
-            name: "kindergartenName",
-            label: "Пълно наименование на детската градина",
-            required: true,
-          },
-          {
-            type: "string",
-            name: "shortName",
-            label: "Кратко наименование",
-            required: true,
-          },
-          {
-            type: "string",
-            name: "eik",
-            label: "ЕИК (БУЛСТАТ)",
-            required: true,
-          },
-          {
-            type: "string",
-            name: "municipality",
-            label: "Община и район",
-            required: true,
-          },
-          {
-            type: "string",
-            name: "workingHours",
-            label: "Общо работно време",
-            required: true,
-          },
-          {
-            type: "string",
-            name: "email",
-            label: "Официална електронна поща",
-            required: true,
-          },
-          {
-            type: "string",
-            name: "admissionsPortalUrl",
-            label: "Портал за прием (ИСОДЗ)",
-            required: true,
-          },
-          {
-            type: "string",
-            name: "caisEopUrl",
-            label: "Адрес на Профил на купувача (ЦАИС ЕОП)",
-            required: true,
-          },
-          {
-            type: "object",
-            name: "announcement",
-            label: "Извънредно съобщение (банер в горната част)",
-            description:
-              "Включете при извънредни промени, срокове за прием, Ден на отворените врати или важни уведомления към родителите.",
-            fields: [
-              {
-                type: "boolean",
-                name: "active",
-                label: "Показване на извънредното съобщение",
-              },
-              {
-                type: "string",
-                name: "message",
-                label: "Текст на съобщението",
-                description: "Пишете кратко и учтиво във формално „Вие“.",
-                ui: { component: "textarea" },
-              },
-              {
-                type: "string",
-                name: "linkHref",
-                label: "Връзка за подробности (по избор)",
-                description: "Напр. /za-roditelite/priem или https://kg.sofia.bg/",
-              },
-              {
-                type: "string",
-                name: "linkLabel",
-                label: "Текст на връзката (по избор)",
-              },
-            ],
-          },
-          createBuildingContactFields("building1", "Сграда 1"),
-          createBuildingContactFields("building2", "Сграда 2"),
-          {
-            type: "object",
-            name: "director",
-            label: "Ръководство (Директор)",
-            fields: [
-              {
-                type: "string",
-                name: "name",
-                label: "Име и фамилия",
-                required: true,
-              },
-              {
-                type: "string",
-                name: "title",
-                label: "Длъжност",
-              },
-              {
-                type: "string",
-                name: "visitingHours",
-                label: "Приемно време за родители",
-                required: true,
-              },
-              {
-                type: "string",
-                name: "phone",
-                label: "Служебен телефон",
-              },
-            ],
-          },
-          {
-            type: "object",
-            name: "dpo",
-            label: "Длъжностно лице по защита на данните (ДЛЗД)",
-            fields: [
-              {
-                type: "string",
-                name: "name",
-                label: "Име / Организация",
-                required: true,
-              },
-              {
-                type: "string",
-                name: "email",
-                label: "Електронна поща",
-                required: true,
-              },
-              {
-                type: "string",
-                name: "phone",
-                label: "Телефон (по избор)",
-              },
-            ],
-          },
-        ],
-      },
-
-      // 2. EventPost (Събития)
-      {
-        name: "event",
-        label: "Събития",
-        path: "content/events",
-        format: "mdx",
-        ui: {
-          filename: {
-            slugify: (values) =>
-              slugifyDatedBg(
-                typeof values?.date === "string" ? values.date : undefined,
-                typeof values?.title === "string" ? values.title : "sabitie"
-              ),
-          },
-        },
-        fields: [
-          {
-            type: "string",
-            name: "title",
-            label: "Заглавие на събитието",
-            isTitle: true,
-            required: true,
-          },
-          {
-            type: "datetime",
-            name: "date",
-            label: "Дата на събитието",
-            required: true,
-            ui: {
-              dateFormat: "DD.MM.YYYY",
-            },
-          },
-          {
-            type: "string",
-            name: "summary",
-            label: "Кратко резюме",
-            description:
-              "1–2 изречения, които се показват в списъка със събития и на началната страница.",
-            ui: { component: "textarea" },
-            required: true,
-          },
-          {
-            type: "image",
-            name: "coverImage",
-            label: "Водеща снимка",
-            description: GDPR_PHOTO_CONSENT_NOTE,
-            uploadDir: () => "events",
-          },
-          {
-            type: "string",
-            name: "coverAlt",
-            label: "Описание на водещата снимка (alt)",
-            description:
-              "Кратко описание на снимката. Ако остане празно, ще се използва заглавието на събитието.",
-          },
-          createGalleryField("events", "Снимки към събитието"),
-          {
-            type: "rich-text",
-            name: "body",
-            label: "Текст на събитието",
-            isBody: true,
-          },
-        ],
-      },
-
-      // 3. WeeklyMenu (Седмично меню)
+      // 1. WeeklyMenu (Седмично меню)
       {
         name: "menu",
         label: "Седмично меню",
         path: "content/menus",
         format: "json",
+        defaultItem: () => getDefaultWeeklyMenuItem(),
         ui: {
+          allowedActions: NO_FOLDERS_ALLOWED_ACTIONS,
           filename: {
+            readonly: true,
+            description: LOCKED_FILENAME_DESCRIPTION,
             slugify: (values) => {
               const rawStart =
                 typeof values?.weekStart === "string" ? values.weekStart : "";
@@ -469,6 +348,39 @@ export default defineConfig({
               }
               return slugifyDatedBg(undefined, "menyu");
             },
+          },
+          beforeSubmit: async ({ values }) => {
+            const nextValues: Record<string, unknown> = { ...values };
+            const weekStartIso = extractIsoDate(nextValues.weekStart);
+            let weekEndIso = extractIsoDate(nextValues.weekEnd);
+
+            if (weekStartIso && !weekEndIso) {
+              weekEndIso = addDaysToIsoDate(weekStartIso, 4);
+              nextValues.weekEnd = weekEndIso;
+            }
+
+            const existingWeekLabel =
+              typeof nextValues.weekLabel === "string"
+                ? nextValues.weekLabel.trim()
+                : "";
+            if (!existingWeekLabel && weekStartIso && weekEndIso) {
+              nextValues.weekLabel = formatWeekLabelBg(
+                weekStartIso,
+                weekEndIso
+              );
+            }
+
+            if (Array.isArray(nextValues.days)) {
+              nextValues.days = normalizeWeeklyMenuDays(
+                nextValues.days as readonly {
+                  dayKey?: string;
+                  dayLabel?: string;
+                  shortLabel?: string;
+                }[]
+              );
+            }
+
+            return nextValues;
           },
         },
         fields: [
@@ -494,7 +406,6 @@ export default defineConfig({
             type: "datetime",
             name: "weekStart",
             label: "Понеделник (начална дата)",
-            description: "Използва се за име на документа (ГГГГ-ММ-ДД).",
             required: true,
             ui: {
               dateFormat: "DD.MM.YYYY",
@@ -508,11 +419,6 @@ export default defineConfig({
             ui: {
               dateFormat: "DD.MM.YYYY",
             },
-          },
-          {
-            type: "boolean",
-            name: "published",
-            label: "Публикувано на сайта",
           },
           {
             type: "string",
@@ -533,17 +439,24 @@ export default defineConfig({
             label: "Дни от седмицата (Понеделник – Петък)",
             list: true,
             ui: {
-              itemProps: (item) => ({
-                label: item?.dayLabel
-                  ? `${item.dayLabel}${item.date ? ` (${item.date})` : ""}`
-                  : "Ден от седмицата",
-              }),
+              itemProps: (item) => {
+                const label =
+                  item?.dayLabel ||
+                  (typeof item?.dayKey === "string"
+                    ? DAY_KEY_LABELS[item.dayKey]
+                    : undefined);
+                return {
+                  label: label
+                    ? `${label}${item?.date ? ` (${item.date})` : ""}`
+                    : "Ден от седмицата",
+                };
+              },
             },
             fields: [
               {
                 type: "string",
                 name: "dayKey",
-                label: "Код на деня",
+                label: "Ден от седмицата",
                 options: dayKeyOptions,
                 required: true,
               },
@@ -551,13 +464,13 @@ export default defineConfig({
                 type: "string",
                 name: "dayLabel",
                 label: "Ден",
-                required: true,
+                ui: { component: HiddenField },
               },
               {
                 type: "string",
                 name: "shortLabel",
                 label: "Съкращение",
-                required: true,
+                ui: { component: HiddenField },
               },
               {
                 type: "string",
@@ -656,15 +569,88 @@ export default defineConfig({
         ],
       },
 
-      // 4. Document (Документи) — named `officialDocument` because `document`
+      // 2. EventPost (Събития)
+      {
+        name: "event",
+        label: "Събития",
+        path: "content/events",
+        format: "mdx",
+        defaultItem: () => ({
+          date: localNoonIso(),
+        }),
+        ui: {
+          allowedActions: NO_FOLDERS_ALLOWED_ACTIONS,
+          filename: {
+            readonly: true,
+            description: LOCKED_FILENAME_DESCRIPTION,
+            slugify: (values) =>
+              slugifyDatedBg(
+                typeof values?.date === "string" ? values.date : undefined,
+                typeof values?.title === "string" ? values.title : "sabitie"
+              ),
+          },
+        },
+        fields: [
+          {
+            type: "string",
+            name: "title",
+            label: "Заглавие на събитието",
+            isTitle: true,
+            required: true,
+          },
+          {
+            type: "datetime",
+            name: "date",
+            label: "Дата на събитието",
+            required: true,
+            ui: {
+              dateFormat: "DD.MM.YYYY",
+            },
+          },
+          {
+            type: "string",
+            name: "summary",
+            label: "Кратко резюме",
+            description:
+              "1–2 изречения, които се показват в списъка със събития и на началната страница.",
+            ui: { component: "textarea" },
+            required: true,
+          },
+          {
+            type: "image",
+            name: "coverImage",
+            label: "Водеща снимка",
+            description: GDPR_PHOTO_CONSENT_NOTE,
+            uploadDir: () => "events",
+          },
+          createGalleryField("events", "Снимки към събитието"),
+          {
+            type: "rich-text",
+            name: "body",
+            label: "Текст на събитието",
+            isBody: true,
+            overrides: EDITORIAL_RICH_TEXT_OVERRIDES,
+          },
+        ],
+      },
+
+      // 3. Document (Документи) — named `officialDocument` because `document`
       // is a reserved root field in TinaCMS's built-in GraphQL schema.
       {
         name: "officialDocument",
         label: "Документи",
         path: "content/documents",
         format: "json",
+        defaultItem: () => ({
+          publishedDate: localNoonIso(),
+          schoolYear: currentSchoolYear(),
+          archived: false,
+        }),
         ui: {
+          allowedActions: NO_FOLDERS_ALLOWED_ACTIONS,
           filename: {
+            readonly: true,
+            description: LOCKED_FILENAME_DESCRIPTION,
             slugify: (values) =>
               slugifyBg(
                 typeof values?.title === "string" ? values.title : "dokument"
@@ -722,102 +708,149 @@ export default defineConfig({
             label: "Външен адрес (по избор)",
             description:
               "Напр. директен адрес към ЦАИС ЕОП (https://app.eop.bg/...) или портал на Столична община.",
+            ui: {
+              validate: (value, allValues) => {
+                const hasUrl =
+                  typeof value === "string" && value.trim().length > 0;
+                const hasFile =
+                  typeof allValues?.file === "string" &&
+                  allValues.file.trim().length > 0;
+                if (!hasUrl && !hasFile) {
+                  return "Моля, качете PDF документ или въведете външен адрес.";
+                }
+                return undefined;
+              },
+            },
           },
           {
             type: "boolean",
             name: "archived",
-            label: "Архивиран документ",
+            label: "Преместете в „Архив“",
             description:
               "Отметнете за по-стари отчети и стратегии. Архивираните документи остават достъпни чрез превключвателя „Архив“.",
-          },
-          {
-            type: "string",
-            name: "accessibilitySummary",
-            label: "Текстово резюме за достъпност (по избор)",
-            description:
-              "Препоръчително за сканирани PDF документи, за да могат незрящи потребители да прочетат основното съдържание.",
-            ui: { component: "textarea" },
           },
         ],
       },
 
-      // 5. Project (Проекти)
+      // 4. AnnouncementBanner (Извънредно съобщение — singleton)
       {
-        name: "project",
-        label: "Проекти",
-        path: "content/projects",
-        format: "mdx",
+        name: "announcement",
+        label: "Извънредно съобщение",
+        path: "content/announcement",
+        format: "json",
         ui: {
+          allowedActions: FIXED_COLLECTION_ALLOWED_ACTIONS,
           filename: {
+            readonly: true,
+            description: LOCKED_FILENAME_DESCRIPTION,
+          },
+        },
+        fields: [
+          {
+            type: "boolean",
+            name: "active",
+            label: "Показване на извънредното съобщение",
+            description:
+              "Включете при извънредни промени, срокове за прием, Ден на отворените врати или важни уведомления към родителите.",
+          },
+          {
+            type: "string",
+            name: "message",
+            label: "Текст на съобщението",
+            description: "Пишете кратко и учтиво във формално „Вие“.",
+            ui: { component: "textarea" },
+          },
+          {
+            type: "string",
+            name: "linkHref",
+            label: "Връзка за подробности (по избор)",
+            description: "Напр. /za-roditelite/priem или https://kg.sofia.bg/",
+          },
+          {
+            type: "string",
+            name: "linkLabel",
+            label: "Текст на връзката (по избор)",
+          },
+        ],
+      },
+
+      // 5. GalleryAlbum (Албуми)
+      {
+        name: "album",
+        label: "Албуми (Галерия)",
+        path: "content/albums",
+        format: "json",
+        defaultItem: () => ({
+          date: localNoonIso(),
+        }),
+        ui: {
+          allowedActions: NO_FOLDERS_ALLOWED_ACTIONS,
+          filename: {
+            readonly: true,
+            description: LOCKED_FILENAME_DESCRIPTION,
             slugify: (values) =>
               slugifyBg(
-                typeof values?.shortTitle === "string" && values.shortTitle
-                  ? values.shortTitle
-                  : typeof values?.title === "string"
-                    ? values.title
-                    : "proekt"
-              ) || "proekt",
+                typeof values?.title === "string" ? values.title : "album"
+              ) || "album",
           },
         },
         fields: [
           {
             type: "string",
             name: "title",
-            label: "Пълно наименование на проекта",
+            label: "Заглавие на албума",
             isTitle: true,
             required: true,
           },
           {
-            type: "string",
-            name: "shortTitle",
-            label: "Кратко име (напр. „Силен старт“)",
-          },
-          {
-            type: "string",
-            name: "status",
-            label: "Статус на проекта",
+            type: "datetime",
+            name: "date",
+            label: "Дата",
             required: true,
-            options: [
-              { value: "active", label: "Активен" },
-              { value: "archived", label: "Приключен / Архив" },
-            ],
+            ui: {
+              dateFormat: "DD.MM.YYYY",
+            },
           },
           {
             type: "string",
-            name: "period",
-            label: "Период на изпълнение",
-            description: "Напр. „2024 – 2027“.",
-          },
-          {
-            type: "string",
-            name: "fundingSource",
-            label: "Финансираща програма / институция",
-          },
-          {
-            type: "string",
-            name: "summary",
+            name: "description",
             label: "Кратко описание",
             ui: { component: "textarea" },
-            required: true,
           },
           {
             type: "image",
             name: "coverImage",
-            label: "Водеща снимка / лого на проекта",
+            label: "Корица на албума",
             description: GDPR_PHOTO_CONSENT_NOTE,
-            uploadDir: () => "projects",
+            uploadDir: () => "albums",
           },
           {
-            type: "string",
-            name: "coverAlt",
-            label: "Описание на водещата снимка (alt)",
-          },
-          createGalleryField("projects", "Снимки към проекта"),
-          {
-            type: "rich-text",
-            name: "body",
-            label: "Подробна информация за проекта",
-            isBody: true,
+            type: "object",
+            name: "photos",
+            label: "Снимки в албума",
+            description: GDPR_PHOTO_CONSENT_NOTE,
+            list: true,
+            ui: {
+              itemProps: (item) => ({
+                label: item?.caption || "Снимка",
+              }),
+            },
+            fields: [
+              {
+                type: "image",
+                name: "src",
+                label: "Снимка",
+                description: GDPR_PHOTO_CONSENT_NOTE,
+                uploadDir: () => "albums",
+                required: true,
+              },
+              {
+                type: "string",
+                name: "caption",
+                label: "Надпис под снимката",
+                description: "Не изписвайте пълни имена на деца.",
+              },
+            ],
           },
         ],
       },
@@ -828,8 +861,16 @@ export default defineConfig({
         label: "Групи",
         path: "content/groups",
         format: "json",
+        defaultItem: () => ({
+          ageUnit: "kindergarten",
+          building: "building-1",
+          order: 100,
+        }),
         ui: {
+          allowedActions: NO_FOLDERS_ALLOWED_ACTIONS,
           filename: {
+            readonly: true,
+            description: LOCKED_FILENAME_DESCRIPTION,
             slugify: (values) => {
               const raw =
                 typeof values?.name === "string" ? values.name : "grupa";
@@ -916,100 +957,84 @@ export default defineConfig({
             uploadDir: () => "groups",
           },
           {
-            type: "string",
-            name: "photoAlt",
-            label: "Описание на снимката (alt)",
-          },
-          {
             type: "number",
             name: "order",
             label: "Подредба в списъка",
-            description: "По-малкото число се показва по-напред.",
+            ui: { component: HiddenField },
           },
         ],
       },
 
-      // 7. GalleryAlbum (Албуми)
+      // 7. Project (Проекти)
       {
-        name: "album",
-        label: "Албуми (Галерия)",
-        path: "content/albums",
-        format: "json",
+        name: "project",
+        label: "Проекти",
+        path: "content/projects",
+        format: "mdx",
+        defaultItem: () => ({
+          status: "active",
+        }),
         ui: {
+          allowedActions: NO_FOLDERS_ALLOWED_ACTIONS,
           filename: {
+            readonly: true,
+            description: LOCKED_FILENAME_DESCRIPTION,
             slugify: (values) =>
               slugifyBg(
-                typeof values?.title === "string" ? values.title : "album"
-              ) || "album",
+                typeof values?.title === "string" ? values.title : "proekt"
+              ) || "proekt",
           },
         },
         fields: [
           {
             type: "string",
             name: "title",
-            label: "Заглавие на албума",
+            label: "Пълно наименование на проекта",
             isTitle: true,
             required: true,
           },
           {
-            type: "datetime",
-            name: "date",
-            label: "Дата",
+            type: "string",
+            name: "status",
+            label: "Статус на проекта",
             required: true,
-            ui: {
-              dateFormat: "DD.MM.YYYY",
-            },
+            options: [
+              { value: "active", label: "Активен" },
+              { value: "archived", label: "Приключен / Архив" },
+            ],
           },
           {
             type: "string",
-            name: "description",
+            name: "period",
+            label: "Период на изпълнение",
+            description: "Напр. „2024 – 2027“.",
+          },
+          {
+            type: "string",
+            name: "fundingSource",
+            label: "Финансираща програма / институция",
+          },
+          {
+            type: "string",
+            name: "summary",
             label: "Кратко описание",
             ui: { component: "textarea" },
+            required: true,
           },
           {
             type: "image",
             name: "coverImage",
-            label: "Корица на албума",
+            label: "Водеща снимка / лого на проекта",
             description: GDPR_PHOTO_CONSENT_NOTE,
-            uploadDir: () => "albums",
+            uploadDir: () => "projects",
           },
+          createGalleryField("projects", "Снимки към проекта"),
           {
-            type: "string",
-            name: "coverAlt",
-            label: "Описание на корицата (alt)",
-          },
-          {
-            type: "object",
-            name: "photos",
-            label: "Снимки в албума",
-            description: GDPR_PHOTO_CONSENT_NOTE,
-            list: true,
-            ui: {
-              itemProps: (item) => ({
-                label: item?.caption || item?.alt || "Снимка",
-              }),
-            },
-            fields: [
-              {
-                type: "image",
-                name: "src",
-                label: "Снимка",
-                description: GDPR_PHOTO_CONSENT_NOTE,
-                uploadDir: () => "albums",
-                required: true,
-              },
-              {
-                type: "string",
-                name: "alt",
-                label: "Описание за екранни четци (alt)",
-              },
-              {
-                type: "string",
-                name: "caption",
-                label: "Надпис под снимката",
-                description: "Не изписвайте пълни имена на деца.",
-              },
-            ],
+            type: "rich-text",
+            name: "body",
+            label: "Подробна информация за проекта",
+            isBody: true,
+            overrides: EDITORIAL_RICH_TEXT_OVERRIDES,
           },
         ],
       },
@@ -1021,12 +1046,15 @@ export default defineConfig({
         path: "content/pages",
         format: "mdx",
         ui: {
-          allowedActions: {
-            delete: false,
-          },
+          allowedActions: FIXED_COLLECTION_ALLOWED_ACTIONS,
           filename: {
             readonly: true,
+            description: LOCKED_FILENAME_DESCRIPTION,
           },
+          beforeSubmit: async ({ values }) => ({
+            ...values,
+            updatedAt: todayIsoDate(),
+          }),
         },
         fields: [
           {
@@ -1042,35 +1070,179 @@ export default defineConfig({
             label: "Подзаглавие / уводно изречение",
           },
           {
-            type: "string",
-            name: "section",
-            label: "Раздел",
-            options: [
-              { value: "za-nas", label: "За нас" },
-              { value: "za-roditelite", label: "За родителите" },
-              { value: "transparency", label: "Прозрачност" },
-              { value: "legal", label: "Правна информация" },
-            ],
-          },
-          {
             type: "datetime",
             name: "updatedAt",
             label: "Дата на последна актуализация",
             ui: {
-              dateFormat: "DD.MM.YYYY",
+              component: HiddenField,
             },
-          },
-          {
-            type: "string",
-            name: "seoDescription",
-            label: "Кратко описание за търсачки (SEO)",
-            ui: { component: "textarea" },
           },
           {
             type: "rich-text",
             name: "body",
             label: "Съдържание на страницата",
             isBody: true,
+            overrides: PAGE_RICH_TEXT_OVERRIDES,
+          },
+        ],
+      },
+
+      // 9. SiteSettings (Настройки на сайта — singleton)
+      {
+        name: "siteSettings",
+        label: "Настройки на сайта",
+        path: "content/settings",
+        format: "json",
+        ui: {
+          allowedActions: FIXED_COLLECTION_ALLOWED_ACTIONS,
+          filename: {
+            readonly: true,
+            description: LOCKED_FILENAME_DESCRIPTION,
+          },
+          beforeSubmit: async ({ values }) => {
+            const nextValues: Record<string, unknown> = { ...values };
+            const email = nextValues.email;
+            const workingHours = nextValues.workingHours;
+
+            if (
+              nextValues.building1 &&
+              typeof nextValues.building1 === "object"
+            ) {
+              nextValues.building1 = {
+                ...(nextValues.building1 as Record<string, unknown>),
+                ...(typeof email === "string" ? { email } : {}),
+                ...(typeof workingHours === "string" ? { workingHours } : {}),
+              };
+            }
+
+            if (
+              nextValues.building2 &&
+              typeof nextValues.building2 === "object"
+            ) {
+              nextValues.building2 = {
+                ...(nextValues.building2 as Record<string, unknown>),
+                ...(typeof email === "string" ? { email } : {}),
+                ...(typeof workingHours === "string" ? { workingHours } : {}),
+              };
+            }
+
+            return nextValues;
+          },
+        },
+        fields: [
+          {
+            type: "string",
+            name: "kindergartenName",
+            label: "Пълно наименование на детската градина",
+            required: true,
+            ui: { component: HiddenField },
+          },
+          {
+            type: "string",
+            name: "shortName",
+            label: "Кратко наименование",
+            required: true,
+            ui: { component: HiddenField },
+          },
+          {
+            type: "string",
+            name: "eik",
+            label: "ЕИК (БУЛСТАТ)",
+            required: true,
+            ui: { component: HiddenField },
+          },
+          {
+            type: "string",
+            name: "municipality",
+            label: "Община и район",
+            required: true,
+            ui: { component: HiddenField },
+          },
+          {
+            type: "string",
+            name: "workingHours",
+            label: "Общо работно време",
+            description:
+              "Прилага се автоматично и за двете сгради при запазване.",
+            required: true,
+          },
+          {
+            type: "string",
+            name: "email",
+            label: "Официална електронна поща",
+            description:
+              "Прилага се автоматично и за двете сгради при запазване.",
+            required: true,
+          },
+          {
+            type: "string",
+            name: "admissionsPortalUrl",
+            label: "Портал за прием (ИСОДЗ)",
+            required: true,
+            ui: { component: HiddenField },
+          },
+          {
+            type: "string",
+            name: "caisEopUrl",
+            label: "Адрес на Профил на купувача (ЦАИС ЕОП)",
+            required: true,
+            ui: { component: HiddenField },
+          },
+          createBuildingContactFields("building1", "Сграда 1"),
+          createBuildingContactFields("building2", "Сграда 2"),
+          {
+            type: "object",
+            name: "director",
+            label: "Ръководство (Директор)",
+            fields: [
+              {
+                type: "string",
+                name: "name",
+                label: "Име и фамилия",
+                required: true,
+              },
+              {
+                type: "string",
+                name: "title",
+                label: "Длъжност",
+                ui: { component: HiddenField },
+              },
+              {
+                type: "string",
+                name: "visitingHours",
+                label: "Приемно време за родители",
+                required: true,
+              },
+              {
+                type: "string",
+                name: "phone",
+                label: "Служебен телефон",
+              },
+            ],
+          },
+          {
+            type: "object",
+            name: "dpo",
+            label: "Длъжностно лице по защита на данните (ДЛЗД)",
+            fields: [
+              {
+                type: "string",
+                name: "name",
+                label: "Име / Организация",
+                required: true,
+              },
+              {
+                type: "string",
+                name: "email",
+                label: "Електронна поща",
+                required: true,
+              },
+              {
+                type: "string",
+                name: "phone",
+                label: "Телефон (по избор)",
+              },
+            ],
           },
         ],
       },

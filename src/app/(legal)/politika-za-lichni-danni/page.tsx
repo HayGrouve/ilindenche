@@ -21,7 +21,7 @@ export function generateMetadata(): Metadata {
   return {
     title: page?.title ?? "Политика за лични данни",
     description:
-      page?.seoDescription ??
+      page?.subtitle ??
       "Политика за защита на личните данни на ДГ № 52 „Илинденче“ – София, без проследяващи бисквитки и външни тракери.",
     alternates: { canonical: "/politika-za-lichni-danni" },
   };

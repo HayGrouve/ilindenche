@@ -87,10 +87,13 @@ function readManifest(): MediaManifest {
 function createR2Client(): {
   client: S3Client;
   bucket: string;
-  cdnUrl: string;
 } {
   const bucket = process.env.S3_BUCKET?.trim() || "";
-  const endpoint = process.env.S3_ENDPOINT?.trim() || "";
+  const rawEndpoint = process.env.S3_ENDPOINT?.trim().replace(/\/+$/, "") || "";
+  const endpoint =
+    bucket && rawEndpoint.endsWith(`/${bucket}`)
+      ? rawEndpoint.slice(0, -(bucket.length + 1))
+      : rawEndpoint;
   const region = process.env.S3_REGION?.trim() || "auto";
   const accessKeyId =
     process.env.S3_ACCESS_KEY_ID?.trim() ||
@@ -100,9 +103,6 @@ function createR2Client(): {
     process.env.S3_SECRET_ACCESS_KEY?.trim() ||
     process.env.S3_SECRET_KEY?.trim() ||
     "";
-  const cdnUrl = (
-    process.env.NEXT_PUBLIC_S3_CDN_URL?.trim() || DEFAULT_MEDIA_CDN_URL
-  ).replace(/\/$/, "");
 
   const missing: string[] = [];
   if (!bucket) missing.push("S3_BUCKET");
@@ -127,7 +127,7 @@ function createR2Client(): {
     },
   });
 
-  return { client, bucket, cdnUrl };
+  return { client, bucket };
 }
 
 async function objectExists(
@@ -265,7 +265,6 @@ function patchContentFilesWithUploadedImages(
       fileAssets.find((a) => a.role === "cover") ?? fileAssets[0];
     const galleryEntries = fileAssets.map((a) => ({
       src: `${cdnUrl}/${a.r2Key}`,
-      alt: a.alt || "Снимка от ДГ № 52 „Илинденче“",
     }));
 
     if (absPath.endsWith(".json")) {
@@ -320,7 +319,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  const { client, bucket, cdnUrl } = createR2Client();
+  const { client, bucket } = createR2Client();
   let uploaded = 0;
   let skipped = 0;
   let failed = 0;
@@ -367,9 +366,13 @@ async function main(): Promise<void> {
   }
 
   if (options.patchContent && failed === 0) {
-    const patched = patchContentFilesWithUploadedImages(targets, cdnUrl);
+    const canonicalCdnUrl = DEFAULT_MEDIA_CDN_URL.replace(/\/$/, "");
+    const patched = patchContentFilesWithUploadedImages(
+      targets,
+      canonicalCdnUrl
+    );
     console.log(
-      `Patched ${patched} content files with uploaded ${cdnUrl} image URLs.`
+      `Patched ${patched} content files with canonical ${canonicalCdnUrl} image URLs.`
     );
   }
 

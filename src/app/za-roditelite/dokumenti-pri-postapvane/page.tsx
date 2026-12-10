@@ -9,7 +9,7 @@ export function generateMetadata(): Metadata {
   return {
     title: page?.title ?? "Документи при постъпване",
     description:
-      page?.seoDescription ??
+      page?.subtitle ??
       "Списък с административни документи и медицински изследвания при постъпване в ДГ № 52 „Илинденче“.",
     alternates: { canonical: "/za-roditelite/dokumenti-pri-postapvane" },
   };

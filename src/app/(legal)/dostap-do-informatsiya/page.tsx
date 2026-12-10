@@ -17,7 +17,7 @@ export function generateMetadata(): Metadata {
   return {
     title: page?.title ?? "Достъп до обществена информация (ЗДОИ)",
     description:
-      page?.seoDescription ??
+      page?.subtitle ??
       "Условия и ред за подаване на заявления за достъп до обществена информация (ЗДОИ) в ДГ № 52 „Илинденче“ – София.",
     alternates: { canonical: "/dostap-do-informatsiya" },
   };

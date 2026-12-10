@@ -316,7 +316,7 @@ describe("Wave 3A Migration & Redirect-Destination Parity", () => {
     }
   });
 
-  it("includes optimized real building photos (< 150 KB each) and zero un-uploaded media.ilindenche.net <img> URLs", () => {
+  it("includes optimized real building photos (< 150 KB each) and R2 CDN URLs for migrated event, project, and album photos", () => {
     for (const filename of ["sgrada-1.jpg", "sgrada-2.jpg"]) {
       const filePath = path.join(ROOT, "public", "images", filename);
       expect(fs.existsSync(filePath), `Missing ${filePath}`).toBe(true);
@@ -325,30 +325,41 @@ describe("Wave 3A Migration & Redirect-Destination Parity", () => {
       expect(bytes).toBeLessThan(150 * 1024);
     }
 
-    // Ensure local browser-qa has ZERO 404/broken image errors before R2 upload runs
+    const expectedOrigin = (
+      process.env.NEXT_PUBLIC_S3_CDN_URL?.trim() || "https://media.ilindenche.net"
+    ).replace(/\/+$/, "");
+
+    // Migrated galleries should reference the active R2 media CDN (never legacy ilindenche.net/uploads or drive.google.com)
+    const eventPhotosCount = events.reduce((sum, e) => sum + e.gallery.length, 0);
+    const projectPhotosCount = projects.reduce((sum, p) => sum + p.gallery.length, 0);
+    const albumPhotosCount = albums.reduce((sum, a) => sum + a.photos.length, 0);
+    expect(eventPhotosCount).toBe(45);
+    expect(projectPhotosCount).toBe(20);
+    expect(albumPhotosCount).toBe(5);
+
     for (const event of events) {
-      expect(event.coverImage?.includes("media.ilindenche.net") ?? false).toBe(
-        false
-      );
-      expect(
-        event.gallery.some((img) => img.src.includes("media.ilindenche.net"))
-      ).toBe(false);
+      if (event.coverImage) {
+        expect(event.coverImage.startsWith(`${expectedOrigin}/events/`)).toBe(true);
+      }
+      for (const img of event.gallery) {
+        expect(img.src.startsWith(`${expectedOrigin}/events/`)).toBe(true);
+      }
     }
     for (const project of projects) {
-      expect(
-        project.coverImage?.includes("media.ilindenche.net") ?? false
-      ).toBe(false);
-      expect(
-        project.gallery.some((img) => img.src.includes("media.ilindenche.net"))
-      ).toBe(false);
+      if (project.coverImage) {
+        expect(project.coverImage.startsWith(`${expectedOrigin}/projects/`)).toBe(true);
+      }
+      for (const img of project.gallery) {
+        expect(img.src.startsWith(`${expectedOrigin}/projects/`)).toBe(true);
+      }
     }
     for (const album of albums) {
-      expect(album.coverImage?.includes("media.ilindenche.net") ?? false).toBe(
-        false
-      );
-      expect(
-        album.photos.some((img) => img.src.includes("media.ilindenche.net"))
-      ).toBe(false);
+      if (album.coverImage) {
+        expect(album.coverImage.startsWith(`${expectedOrigin}/albums/`)).toBe(true);
+      }
+      for (const img of album.photos) {
+        expect(img.src.startsWith(`${expectedOrigin}/albums/`)).toBe(true);
+      }
     }
   });
 

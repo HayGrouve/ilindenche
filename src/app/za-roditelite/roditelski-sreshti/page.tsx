@@ -9,7 +9,7 @@ export function generateMetadata(): Metadata {
   return {
     title: page?.title ?? "Родителски срещи",
     description:
-      page?.seoDescription ??
+      page?.subtitle ??
       "График и информация за родителските срещи по групи в ДГ № 52 „Илинденче“ – София.",
     alternates: { canonical: "/za-roditelite/roditelski-sreshti" },
   };

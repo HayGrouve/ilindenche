@@ -1,0 +1,270 @@
+import { CANONICAL_DAY_META } from "../../src/lib/menu-parser";
+import type { DayKey } from "../../src/lib/types";
+
+export const DEFAULT_BREAD_NOTE_KINDERGARTEN =
+  "Пон. и Сряда – Пълнозърнест хляб; Вт., Четв. и Петък – Добруджа хляб";
+
+export const DEFAULT_BREAD_NOTE_NURSERY = "Пон.–Петък – Добруджа хляб";
+
+function pad2(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+function formatLocalIsoDate(date: Date): string {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+function formatWeekLabel(start: Date, end: Date): string {
+  return `${pad2(start.getDate())}.${pad2(start.getMonth() + 1)} – ${pad2(end.getDate())}.${pad2(end.getMonth() + 1)}.${end.getFullYear()}`;
+}
+
+function makeValidLocalDate(
+  year: number,
+  month: number,
+  day: number
+): Date | null {
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    !Number.isInteger(day) ||
+    year < 1900 ||
+    year > 2200 ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31
+  ) {
+    return null;
+  }
+
+  const date = new Date(year, month - 1, day, 12, 0, 0, 0);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
+function parseDayMonthString(
+  raw: string | undefined
+): { day: number; month: number; year?: number } | null {
+  if (typeof raw !== "string") {
+    return null;
+  }
+
+  const trimmed = raw.trim();
+  const match = /^(\d{1,2})\.(\d{1,2})(?:\.(\d{2}|\d{4}))?\.?$/.exec(trimmed);
+  if (!match) {
+    return null;
+  }
+
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) {
+    return null;
+  }
+
+  const rawYear = match[3];
+  const year =
+    rawYear === undefined
+      ? undefined
+      : rawYear.length === 2
+        ? 2000 + Number(rawYear)
+        : Number(rawYear);
+
+  return year !== undefined ? { day, month, year } : { day, month };
+}
+
+function isCanonicalDayKey(value: string | undefined): value is DayKey {
+  return (
+    typeof value === "string" &&
+    Object.prototype.hasOwnProperty.call(CANONICAL_DAY_META, value)
+  );
+}
+
+/**
+ * Returns sensible defaults for a new WeeklyMenu document in TinaCMS:
+ * Monday–Friday of the current work week (or the upcoming week on Sat/Sun)
+ * plus the standard Bulgarian bread notes for Детска градина and Ясла.
+ */
+export function getDefaultWeeklyMenuItem(now: Date = new Date()): {
+  weekStart: string;
+  weekEnd: string;
+  weekLabel: string;
+  breadNoteKindergarten: string;
+  breadNoteNursery: string;
+} {
+  const safeNow = Number.isNaN(now.getTime()) ? new Date() : now;
+  const year = safeNow.getFullYear();
+  const month = safeNow.getMonth();
+  const day = safeNow.getDate();
+  const jsDay = safeNow.getDay(); // 0 = Sun, 1 = Mon, ..., 5 = Fri, 6 = Sat
+
+  // Mon–Fri -> this week's Monday; Sat (+2) and Sun (+1) -> upcoming Monday
+  const offsetToMonday = jsDay === 0 ? 1 : jsDay === 6 ? 2 : 1 - jsDay;
+
+  const monday = new Date(year, month, day + offsetToMonday, 12, 0, 0, 0);
+  const friday = new Date(year, month, day + offsetToMonday + 4, 12, 0, 0, 0);
+
+  return {
+    weekStart: formatLocalIsoDate(monday),
+    weekEnd: formatLocalIsoDate(friday),
+    weekLabel: formatWeekLabel(monday, friday),
+    breadNoteKindergarten: DEFAULT_BREAD_NOTE_KINDERGARTEN,
+    breadNoteNursery: DEFAULT_BREAD_NOTE_NURSERY,
+  };
+}
+
+/**
+ * Infers `{ weekStart, weekEnd, weekLabel }` from the first and last day dates
+ * parsed out of a pasted Word table (e.g. `"14.12"`..`"18.12"` or `"28.12"`..`"01.01"`).
+ * Returns `null` if either date is missing or not a valid calendar date.
+ */
+export function inferWeekRangeFromDays(
+  days: ReadonlyArray<{ date?: string }>,
+  referenceDate: Date = new Date()
+): { weekStart: string; weekEnd: string; weekLabel: string } | null {
+  if (!Array.isArray(days) || days.length === 0) {
+    return null;
+  }
+
+  const startParsed = parseDayMonthString(days[0]?.date);
+  const endParsed = parseDayMonthString(days[days.length - 1]?.date);
+  if (!startParsed || !endParsed) {
+    return null;
+  }
+
+  const safeRef = Number.isNaN(referenceDate.getTime())
+    ? new Date()
+    : referenceDate;
+  const refNoon = new Date(
+    safeRef.getFullYear(),
+    safeRef.getMonth(),
+    safeRef.getDate(),
+    12,
+    0,
+    0,
+    0
+  );
+
+  const rollsOverYear =
+    endParsed.month < startParsed.month ||
+    (endParsed.month === startParsed.month && endParsed.day < startParsed.day);
+
+  let startDate: Date | null = null;
+  let endDate: Date | null = null;
+
+  if (startParsed.year !== undefined && endParsed.year !== undefined) {
+    startDate = makeValidLocalDate(
+      startParsed.year,
+      startParsed.month,
+      startParsed.day
+    );
+    endDate = makeValidLocalDate(
+      endParsed.year,
+      endParsed.month,
+      endParsed.day
+    );
+  } else if (startParsed.year !== undefined) {
+    const inferredEndYear = rollsOverYear
+      ? startParsed.year + 1
+      : startParsed.year;
+    startDate = makeValidLocalDate(
+      startParsed.year,
+      startParsed.month,
+      startParsed.day
+    );
+    endDate = makeValidLocalDate(
+      inferredEndYear,
+      endParsed.month,
+      endParsed.day
+    );
+  } else if (endParsed.year !== undefined) {
+    const inferredStartYear = rollsOverYear
+      ? endParsed.year - 1
+      : endParsed.year;
+    startDate = makeValidLocalDate(
+      inferredStartYear,
+      startParsed.month,
+      startParsed.day
+    );
+    endDate = makeValidLocalDate(
+      endParsed.year,
+      endParsed.month,
+      endParsed.day
+    );
+  } else {
+    const refYear = refNoon.getFullYear();
+    const candidateStartYears = [refYear - 1, refYear, refYear + 1];
+
+    let bestDiff = Number.POSITIVE_INFINITY;
+    for (const candidateStartYear of candidateStartYears) {
+      const candidateEndYear = rollsOverYear
+        ? candidateStartYear + 1
+        : candidateStartYear;
+      const candStart = makeValidLocalDate(
+        candidateStartYear,
+        startParsed.month,
+        startParsed.day
+      );
+      const candEnd = makeValidLocalDate(
+        candidateEndYear,
+        endParsed.month,
+        endParsed.day
+      );
+      if (!candStart || !candEnd) {
+        continue;
+      }
+
+      const diff = Math.abs(candStart.getTime() - refNoon.getTime());
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        startDate = candStart;
+        endDate = candEnd;
+      }
+    }
+  }
+
+  if (!startDate || !endDate || endDate.getTime() < startDate.getTime()) {
+    return null;
+  }
+
+  return {
+    weekStart: formatLocalIsoDate(startDate),
+    weekEnd: formatLocalIsoDate(endDate),
+    weekLabel: formatWeekLabel(startDate, endDate),
+  };
+}
+
+/**
+ * Ensures every menu day with a valid `dayKey` (`mon`–`fri`) has canonical
+ * Bulgarian `dayLabel` and `shortLabel`, so hidden label fields in TinaCMS
+ * never drift or save empty values.
+ */
+export function normalizeWeeklyMenuDays<
+  T extends { dayKey?: string; dayLabel?: string; shortLabel?: string }
+>(days: readonly T[] | undefined): T[] {
+  if (!Array.isArray(days)) {
+    return [];
+  }
+
+  return days.map((day) => {
+    if (!day || typeof day !== "object") {
+      return day;
+    }
+    const dayKey = day.dayKey;
+    if (!isCanonicalDayKey(dayKey)) {
+      return { ...day };
+    }
+    const meta = CANONICAL_DAY_META[dayKey];
+    return {
+      ...day,
+      dayLabel: meta.dayLabel,
+      shortLabel: meta.shortLabel,
+    } as T;
+  });
+}

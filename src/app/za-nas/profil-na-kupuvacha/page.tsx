@@ -15,7 +15,7 @@ export function generateMetadata(): Metadata {
   return {
     title: page?.title ?? "Профил на купувача",
     description:
-      page?.seoDescription ??
+      page?.subtitle ??
       "Профил на купувача на ДГ № 52 „Илинденче“ и връзка към Централизираната автоматизирана информационна система за електронни обществени поръчки (ЦАИС ЕОП).",
     alternates: { canonical: "/dokumenti/profil-na-kupuvacha" },
   };
