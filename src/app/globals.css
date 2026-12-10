@@ -3,13 +3,15 @@
 @import "shadcn/tailwind.css";
 
 /*
- * „Двор“ Design System — ДГ № 52 „Илинденче“ (София)
- * Light-mode only in v1. All brand colors are isolated in 4 swappable CSS
- * custom properties below for a 1-minute retune when the final logo arrives.
+ * „Двор“ Design System: ДГ № 52 „Илинденче“ (София)
+ * A sunlit kindergarten courtyard: warm daylight surfaces, linden green,
+ * honey marigold and three quiet supporting tints. Light-mode only in v1.
+ * Brand colors stay isolated in the swappable CSS custom properties below
+ * for a 1-minute retune when the final logo arrives.
  *
  * RULES (every page consumes these; do not invent local variants)
  *
- * Type — Sofia Sans, one scale, used through the `type-*` utilities:
+ * Type: Sofia Sans, one scale, used through the `type-*` utilities:
  *   type-fine  13px       only the day-cell sublabel in the menu widgets
  *   type-meta  15px       dates, terms, captions, footer small print
  *   type-body  17px/1.6   every paragraph, control and nav item (body default)
@@ -22,62 +24,106 @@
  *   merger treats an unknown `text-*` as a colour and drops it next to
  *   `text-foreground`. Sentence case always; no uppercase tracked labels.
  *
- * Shape — one radius, 6px (`--radius`), for buttons, inputs, photos and any
- *   contained surface. No pills, no circles except the logo mark and real
- *   switches. No shadows, no hover lift, no image zoom.
+ * Shape: one soft system with three documented steps.
+ *   pill (`--radius-pill`, `rounded-pill`)  everything you press: buttons,
+ *     nav items, segmented controls, group name tags.
+ *   field 12px (`--radius`, `rounded-md`)   inputs, day cells, list rows,
+ *     thumbnails, callouts.
+ *   surface 20px (`--radius-card`, `rounded-2xl`)  cards, tiles, panels and
+ *     the hero photos.
+ *   Circles are for the logo mark, icon discs and the hero sun only.
  *
- * Layout — content sits on the page, grouped by whitespace, a hairline
+ * Depth: one shadow, `--shadow-soft`, tinted with the forest ink. It lifts
+ *   contained surfaces (cards, panels, dropdowns, photos) off the page. No
+ *   black shadows, no glows.
+ *
+ * Layout: content sits on the page, grouped by whitespace, a hairline
  *   (`border-t border-border`) or a full-bleed band. Bands are SOLID colour,
- *   never gradients: page mint (default), white, strong mint
- *   (`--mint-strong`), marigold (`--brand-accent`, ink text only), green or
- *   deep forest (white text). A section divider under a heading is a 2px ink
- *   rule, used sparingly; 1px pale rules only separate rows in a list. A band
- *   is a full-width element whose content sits in `max-w-6xl px-5 lg:px-8`
- *   (`PAGE_CONTAINER`) with `py-16 lg:py-24` (`BAND_PADDING`; the last band
- *   of a page on page mint uses `BAND_PADDING_TOP`). `.card-dvor` (white,
- *   bordered) is only for a self-contained tool. <main> owns the gap above
- *   the footer (64px): pages add no bottom margin or padding of their own. A
- *   page whose last band must touch the footer sets `data-flush-footer` on
- *   its root. Every inner page starts with `<PageHeader>` (page-parts.tsx).
+ *   never gradients: page daylight (default), white, sun (`--band-sun`, the
+ *   homepage hero), soft honey (`--band-warm`), leaf (`--mint-strong`),
+ *   marigold (`--brand-accent`, ink text only), green or deep forest (white
+ *   text). A band is a full-width element whose content sits in
+ *   `max-w-6xl px-5 lg:px-8` (`PAGE_CONTAINER`) with `py-16 lg:py-24`
+ *   (`BAND_PADDING`; the last band of a page on the page surface uses
+ *   `BAND_PADDING_TOP`). `.card-dvor` (white, bordered, soft shadow) is for a
+ *   self-contained tool or place. <main> owns the gap above the footer
+ *   (64px): pages add no bottom margin or padding of their own. A page whose
+ *   last band must touch the footer sets `data-flush-footer` on its root.
+ *   Every inner page starts with `<PageHeader>` (page-parts.tsx).
  *
- * Borders — `--border` (pale) is decorative: hairlines between rows, frames
- *   of photos and cards. `--input` (3:1 on white, page mint and strong mint)
- *   is the edge of anything operable: inputs, selects, unpressed toggles,
- *   day cells, segmented controls. Never use `border-border` on a control.
+ * Colour: linden green is the brand, marigold the single accent. The
+ *   supporting tints (`--tint-apricot`, `--tint-sky`, `--tint-blossom`, with
+ *   honey and leaf) are pale fills for tiles, icon discs and group name
+ *   tags only. Text on a tint is always ink; the matching `--ink-*` colour
+ *   is for the decorative icon on that tint. Never a tint as a text colour
+ *   on white, never two tints inside one control.
  *
- * Text colour — paragraphs are ink (`text-foreground`). Muted green
+ * Borders: `--border` (pale) is decorative: hairlines between rows, frames
+ *   of photos and cards. `--input` (3:1 on white, page daylight, leaf, sun
+ *   and honey) is the edge of anything operable: inputs, selects, unpressed
+ *   toggles, day cells, segmented controls. Never `border-border` on a
+ *   control.
+ *
+ * Text colour: paragraphs are ink (`text-foreground`). Muted green
  *   (`text-muted-foreground`) is for meta only: dates, dt labels, captions,
  *   and never on marigold.
  *
- * Motion — colour/underline transitions only, plus one load moment on the
- *   homepage hero (`.hero-rise`), disabled under prefers-reduced-motion.
+ * Motion: transform and opacity only, every piece switched off under
+ *   prefers-reduced-motion.
+ *   - press feedback on buttons and tiles (`:active` nudges down);
+ *   - the nav "you are here" pill blooms in (`.nav-item`);
+ *   - the homepage hero: photos rise once (`.hero-rise`), the sun turns
+ *     slowly and three linden leaves sway (`.hero-sun`, `.hero-leaf`);
+ *   - sections fade up once as they scroll in (`<Reveal>` + `.reveal-item`),
+ *     group name tags pop in one by one (`.reveal-pop`);
+ *   - „Днес в чинията“: the day marker slides, the meals re-plate
+ *     (`.day-marker`, `.meal-row`).
+ *   Nothing listens to scroll events; reveals use IntersectionObserver.
  *
- * Links and buttons — `.link-text` for standalone text links (green, 600,
+ * Links and buttons: `.link-text` for standalone text links (green, 600,
  *   underlined, nothing appended; its vertical padding gives a 44px tap
  *   target without moving the line). `.link-inline` is the same link inside
  *   a sentence, without the padding. `.link-cover` is the title link of a
  *   list row: its ::after covers the nearest `relative` ancestor, so the
  *   whole row is one target. `.btn-pill` primary, `.btn-pill-outline`
- *   secondary (legacy names, 6px rectangles, 44px tall). `.segment` is one
- *   half of a joined two-option control; state comes from `aria-pressed` /
- *   `aria-selected`. A selected toggle is never marked by colour alone.
- *   Marigold is the single accent.
+ *   secondary (44px tall pills). `.segment` is one half of a joined
+ *   two-option control; state comes from `aria-pressed` / `aria-selected`.
+ *   A selected toggle is never marked by colour alone.
  *
- * Icons — functional only (phone, external link, PDF/download, print, menu,
- *   close, dropdown chevron). Phosphor `regular` weight, no icon badges.
+ * Icons: Phosphor only. `regular` weight for functional icons (phone,
+ *   external link, PDF/download, print, menu, close, chevron); `fill` for the
+ *   few warm ones (meal discs, group name tags, hero sun and leaves).
  */
 :root {
   /* 4 Swappable Brand Tokens */
-  --brand: #1A6340;        /* Linden green — 7.23:1 with #FFFFFF */
+  --brand: #1A6340;        /* Linden green, 7.23:1 with #FFFFFF */
   --brand-deep: #0F3027;   /* Dark forest footer */
-  --brand-soft: #F2F7F3;   /* Soft mint page surface */
-  --brand-accent: #F3B53F; /* Marigold highlight — 7.98:1 with #132E20 */
+  --brand-soft: #F7F8EF;   /* Warm daylight page surface (linden blossom) */
+  --brand-accent: #F3B53F; /* Marigold highlight, 7.98:1 with #132E20 */
   --brand-hover: #145033;  /* Pressed / hover state of the linden green */
   --brand-accent-hover: #EAB034; /* Hover state of the marigold */
   --brand-deep-muted: #C4DCCD;   /* Secondary text on the deep forest footer */
-  --band-warm: #FBF4E1;    /* Very soft marigold tint (announcement band) */
-  --mint-strong: #D5E7DA;  /* Solid mint a step above the page: hero band, tiles */
-  --mint-strong-hover: #C6DDCD;
+  --band-warm: #FBF4E1;    /* Very soft honey tint (announcement, groups band) */
+  --band-sun: #FCF0CC;     /* Sunlit honey wash: the homepage hero band */
+  --mint-strong: #DFEBD3;  /* Sunlit leaf tint a step above the page: callouts, nav pill */
+  --mint-strong-hover: #D2E2C4;
+
+  /* Supporting tints: pale fill + the ink of the decorative icon on it.
+     Body text on every tint stays --foreground (11.8:1 or better). */
+  --tint-honey: #FBE9B6;
+  --ink-honey: #855A00;
+  --tint-apricot: #FBE3D3;
+  --tint-apricot-hover: #F8D6C0;
+  --ink-apricot: #A8472A;
+  --tint-sky: #DCECF5;
+  --tint-sky-hover: #CBE2EF;
+  --ink-sky: #27688C;
+  --tint-blossom: #F9DFE6;
+  --ink-blossom: #A33A5B;
+
+  /* The one shadow, tinted with the forest ink. */
+  --shadow-soft: 0 1px 2px rgb(15 48 39 / 0.06),
+    0 12px 28px -16px rgb(15 48 39 / 0.28);
 
   /* Semantic Surface & Ink Tokens */
   --background: var(--brand-soft);
@@ -88,23 +134,23 @@
   --popover-foreground: #132E20;
   --primary: var(--brand);
   --primary-foreground: #FFFFFF;
-  --secondary: #E1EEE5;
+  --secondary: #E7EFDD;
   --secondary-foreground: #132E20;
-  --muted: #E6F0E9;
+  --muted: #ECF2E3;
   --muted-foreground: #44684F;
   --accent: var(--brand-accent);
   --accent-foreground: #132E20;
   --destructive: #B42318;
-  --border: #D3E3D8;       /* Decorative hairlines only */
-  /* Edge of operable controls: 4.05:1 on #FFFFFF, 3.73:1 on page mint,
-     3.13:1 on strong mint (WCAG 1.4.11 needs 3:1). */
+  --border: #DAE4CE;       /* Decorative hairlines only */
+  /* Edge of operable controls: 4.05:1 on #FFFFFF, 3.78:1 on page daylight,
+     3.56:1 on sun, 3.27:1 on leaf (WCAG 1.4.11 needs 3:1). */
   --input: #5F8771;
   --ring: var(--brand);
 
   /* Shape Tokens */
-  --radius: 6px; /* The one radius. Every other radius token resolves to it. */
-  --radius-card: var(--radius);
-  --radius-pill: var(--radius); /* Legacy name: there are no pills */
+  --radius: 12px;        /* Field: inputs, day cells, rows, thumbnails */
+  --radius-card: 20px;   /* Surface: cards, tiles, panels, hero photos */
+  --radius-pill: 999px;  /* Pill: everything you press */
 
   /* Charts & Sidebar (unused in public v1, mapped to palette) */
   --chart-1: var(--brand);
@@ -116,9 +162,9 @@
   --sidebar-foreground: #132E20;
   --sidebar-primary: var(--brand);
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #E1EEE5;
+  --sidebar-accent: #E7EFDD;
   --sidebar-accent-foreground: #132E20;
-  --sidebar-border: #D3E3D8;
+  --sidebar-border: #DAE4CE;
   --sidebar-ring: var(--brand);
 }
 
@@ -135,6 +181,17 @@
   --color-brand-accent-hover: var(--brand-accent-hover);
   --color-brand-deep-muted: var(--brand-deep-muted);
   --color-band-warm: var(--band-warm);
+  --color-band-sun: var(--band-sun);
+  --color-tint-honey: var(--tint-honey);
+  --color-ink-honey: var(--ink-honey);
+  --color-tint-apricot: var(--tint-apricot);
+  --color-tint-apricot-hover: var(--tint-apricot-hover);
+  --color-ink-apricot: var(--ink-apricot);
+  --color-tint-sky: var(--tint-sky);
+  --color-tint-sky-hover: var(--tint-sky-hover);
+  --color-ink-sky: var(--ink-sky);
+  --color-tint-blossom: var(--tint-blossom);
+  --color-ink-blossom: var(--ink-blossom);
   --color-mint-strong: var(--mint-strong);
   --color-mint-strong-hover: var(--mint-strong-hover);
 
@@ -176,12 +233,14 @@
   --radius-sm: var(--radius);
   --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: var(--radius);
-  --radius-2xl: var(--radius);
-  --radius-3xl: var(--radius);
-  --radius-4xl: var(--radius);
+  --radius-xl: var(--radius-card);
+  --radius-2xl: var(--radius-card);
+  --radius-3xl: var(--radius-card);
+  --radius-4xl: var(--radius-card);
   --radius-card: var(--radius-card);
   --radius-pill: var(--radius-pill);
+
+  --shadow-soft: var(--shadow-soft);
 }
 
 /* Type scale (see the rules block at the top of this file). */
@@ -315,7 +374,7 @@
 
 /* „Двор“ Reusable Helpers */
 
-/* Primary button. Class name is legacy: the shape is a 6px rectangle. */
+/* Primary button: a 44px pill that nudges down when pressed. */
 .btn-pill {
   display: inline-flex;
   align-items: center;
@@ -326,18 +385,25 @@
   border: 1.5px solid var(--brand);
   background-color: var(--brand);
   color: #FFFFFF;
-  padding: 0.5rem 1.25rem;
+  padding: 0.5rem 1.375rem;
   font-size: var(--type-body);
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
   text-decoration: none;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  box-shadow: 0 8px 16px -10px rgb(26 99 64 / 0.7);
+  transition: background-color 150ms ease, border-color 150ms ease,
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-pill:hover {
   border-color: var(--brand-hover);
   background-color: var(--brand-hover);
+}
+
+.btn-pill:active,
+.btn-pill-outline:active {
+  transform: translateY(1px) scale(0.98);
 }
 
 /* Secondary button: 1.5px green outline. */
@@ -351,13 +417,14 @@
   border: 1.5px solid var(--brand);
   background-color: transparent;
   color: var(--brand);
-  padding: 0.5rem 1.25rem;
+  padding: 0.5rem 1.375rem;
   font-size: var(--type-body);
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
   text-decoration: none;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease,
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-pill-outline:hover {
@@ -440,12 +507,12 @@
   }
 
   .segment:first-child {
-    border-radius: var(--radius) 0 0 var(--radius);
+    border-radius: var(--radius-pill) 0 0 var(--radius-pill);
   }
 
   .segment:last-child {
     margin-left: -1px;
-    border-radius: 0 var(--radius) var(--radius) 0;
+    border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
   }
 
   .segment:hover {
@@ -466,16 +533,187 @@
   }
 }
 
-/* The one allowed contained surface (self-contained tools only). */
+/* The contained surface: a self-contained tool or place. */
 .card-dvor {
   border-radius: var(--radius-card);
   border: 1px solid var(--border);
   background-color: var(--card);
+  box-shadow: var(--shadow-soft);
 }
 
-/* The one load moment: homepage hero photo composition. The three layers are
-   siblings and stagger by 80ms. Without motion preference they just appear. */
+/* Top navigation item (Header.tsx). "You are here" is a soft leaf pill that
+   blooms in behind the label: the current link carries aria-current="page",
+   a dropdown trigger whose section is current carries data-current="true".
+   The pill is a pseudo-element so only opacity and transform change. */
+@layer components {
+  .nav-item {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    height: 2.5rem;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: var(--radius-pill);
+    padding-inline: 0.5rem;
+    color: var(--foreground);
+    font-size: var(--type-body);
+    font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
+    transition: color 150ms ease;
+  }
+
+  @media (width >= 80rem) {
+    .nav-item {
+      padding-inline: 0.875rem;
+    }
+  }
+
+  /* The label reserves its bold width (hidden copy from data-label), so
+     the bar does not shift when the current item turns bold. */
+  .nav-label {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .nav-label::after {
+    content: attr(data-label);
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 700;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .nav-item::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: var(--mint-strong);
+    opacity: 0;
+    transform: scale(0.82);
+    transition: opacity 180ms ease,
+      transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+
+  .nav-item:hover::before,
+  .nav-item[aria-expanded="true"]::before {
+    opacity: 0.6;
+    transform: none;
+  }
+
+  .nav-item[aria-current="page"],
+  .nav-item[data-current="true"] {
+    color: var(--brand);
+    font-weight: 700;
+  }
+
+  .nav-item[aria-current="page"]::before,
+  .nav-item[data-current="true"]::before {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* The highlighted „Седмично меню“ item: always a marigold pill. When it is
+     the current page it gains a green ring with a white gap, so the state
+     never depends on a colour change alone. */
+  .nav-item-accent {
+    padding-inline: 0.875rem;
+    color: var(--foreground);
+    font-weight: 600;
+  }
+
+  @media (width >= 80rem) {
+    .nav-item-accent {
+      padding-inline: 1.125rem;
+    }
+  }
+
+  .nav-item-accent::before {
+    background-color: var(--brand-accent);
+    opacity: 1;
+    transform: none;
+  }
+
+  .nav-item-accent::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    z-index: -1;
+    border: 2px solid var(--brand);
+    border-radius: inherit;
+    opacity: 0;
+    transform: scale(0.9);
+    transition: opacity 180ms ease,
+      transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+
+  .nav-item-accent:hover::before {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+
+  .nav-item-accent:active::before {
+    transform: scale(0.97);
+  }
+
+  .nav-item-accent[aria-current="page"] {
+    color: var(--foreground);
+  }
+
+  .nav-item-accent[aria-current="page"]::after {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Solid tile link: lifts a hair on hover, nudges down when pressed. */
+  .tile-press {
+    transition: background-color 150ms ease,
+      transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .tile-press:hover {
+    transform: translateY(-2px);
+  }
+
+  .tile-press:active {
+    transform: translateY(1px) scale(0.99);
+  }
+
+  /* „Днес в чинията“: the green marker that slides under the chosen day.
+     Its position comes from --day-index (0-4) on the 5-column day grid. */
+  .day-marker {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: calc((100% - 4 * 0.375rem) / 5);
+    border-radius: var(--radius);
+    background-color: var(--brand);
+    transform: translateX(calc(var(--day-index, 0) * (100% + 0.375rem)));
+    transition: transform 380ms cubic-bezier(0.34, 1.3, 0.64, 1);
+  }
+}
+
+/* Solid fallback for frosted header when user prefers reduced transparency. */
+@media (prefers-reduced-transparency: reduce) {
+  .header-surface {
+    background-color: #FFFFFF !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* Motion (see the rules block at the top). Everything here lives inside
+   prefers-reduced-motion: no-preference, so without that preference the page
+   is simply still and fully visible. */
 @media (prefers-reduced-motion: no-preference) {
+  /* Homepage hero: the photo composition rises once on load. The layers are
+     siblings and stagger by 80ms. */
   @keyframes hero-rise {
     from {
       opacity: 0;
@@ -488,7 +726,7 @@
   }
 
   .hero-rise {
-    animation: hero-rise 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: hero-rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   .hero-rise:nth-child(2) {
@@ -497,6 +735,117 @@
 
   .hero-rise:nth-child(3) {
     animation-delay: 160ms;
+  }
+
+  /* The sun behind the photos turns very slowly. */
+  @keyframes hero-sun-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .hero-sun {
+    animation: hero-sun-turn 90s linear infinite;
+  }
+
+  /* Linden leaves sway like on a light breeze. Each leaf sets its own
+     --sway-time / --sway-delay so they never move in step. */
+  @keyframes hero-leaf-sway {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) rotate(-7deg);
+    }
+    50% {
+      transform: translate3d(6px, 10px, 0) rotate(9deg);
+    }
+  }
+
+  .hero-leaf {
+    animation: hero-leaf-sway var(--sway-time, 7s) ease-in-out
+      var(--sway-delay, 0s) infinite;
+    will-change: transform;
+  }
+
+  /* Scroll reveal (<Reveal>): the wrapper flips data-reveal from "pending"
+     to "shown" once it enters the viewport. Server HTML carries neither
+     state, so content is visible without JavaScript. */
+  [data-reveal="pending"] .reveal-item,
+  [data-reveal="pending"].reveal-item {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  [data-reveal="shown"] .reveal-item,
+  [data-reveal="shown"].reveal-item {
+    transition: opacity 600ms ease,
+      transform 800ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition-delay: calc(var(--reveal-i, 0) * 80ms);
+  }
+
+  /* Group name tags pop in one by one with a small overshoot. */
+  [data-reveal="pending"] .reveal-pop {
+    opacity: 0;
+    transform: translateY(16px) scale(0.86);
+  }
+
+  [data-reveal="shown"] .reveal-pop {
+    transition: opacity 320ms ease,
+      transform 620ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition-delay: calc(var(--reveal-i, 0) * 60ms);
+  }
+
+  /* The icon of a group name tag gives a little wave on hover / focus. */
+  @keyframes tag-wave {
+    0%,
+    100% {
+      transform: rotate(0);
+    }
+    30% {
+      transform: rotate(-14deg) scale(1.08);
+    }
+    65% {
+      transform: rotate(10deg) scale(1.08);
+    }
+  }
+
+  .group-tag:hover .group-tag-icon,
+  .group-tag:focus-visible .group-tag-icon {
+    animation: tag-wave 600ms ease-in-out;
+  }
+
+  /* „Днес в чинията“: the three meals are re-plated when the day or the
+     unit changes (the list is re-keyed, so the animation restarts). */
+  @keyframes meal-plate {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .meal-row {
+    animation: meal-plate 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--meal-i, 0) * 70ms);
+  }
+
+  /* Desktop nav dropdown opens from its trigger. */
+  @keyframes nav-menu-open {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .nav-menu {
+    transform-origin: top left;
+    animation: nav-menu-open 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 }
 
@@ -510,7 +859,10 @@
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
   }
 }
 

@@ -14,10 +14,9 @@ import {
   type NavDropdownItem,
 } from "./nav-data";
 
-/** Plain text nav item; the current section gets a 2px green underline. */
-const NAV_LINK_CLASS =
-  "inline-flex h-10 items-center rounded-md border-y-2 border-transparent type-body font-medium whitespace-nowrap text-foreground transition-colors hover:text-brand";
-const NAV_LINK_ACTIVE_CLASS = "border-b-brand text-brand";
+/** Top nav item: see `.nav-item` in globals.css. The current section is a
+    soft leaf pill behind the label (aria-current / data-current). */
+const NAV_ITEM_CLASS = "nav-item";
 
 function NavDropdown({
   dropdown,
@@ -76,16 +75,15 @@ function NavDropdown({
         aria-expanded={isOpen}
         aria-haspopup="true"
         aria-controls={isOpen ? menuId : undefined}
-        className={cn(
-          NAV_LINK_CLASS,
-          "gap-1",
-          (isOpen || isGroupActive) && NAV_LINK_ACTIVE_CLASS
-        )}
+        data-current={isGroupActive ? "true" : undefined}
+        className={NAV_ITEM_CLASS}
       >
-        {dropdown.label}
+        <span className="nav-label" data-label={dropdown.label}>
+          {dropdown.label}
+        </span>
         <CaretDownIcon
           className={cn(
-            "size-3.5 transition-transform duration-150",
+            "size-3.5 transition-transform duration-200",
             isOpen && "rotate-180"
           )}
           aria-hidden="true"
@@ -95,7 +93,7 @@ function NavDropdown({
       {isOpen ? (
         <div
           id={menuId}
-          className="absolute top-full left-0 z-40 mt-2 w-80 rounded-md border border-border bg-white p-1.5"
+          className="nav-menu absolute top-full left-0 z-40 mt-3 w-80 rounded-2xl border border-border bg-white p-2 shadow-soft"
         >
           <ul className="flex flex-col">
             {dropdown.items.map((item) => {
@@ -108,8 +106,8 @@ function NavDropdown({
                     onClick={onClose}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex flex-col gap-0.5 rounded-md px-3 py-2.5 transition-colors hover:bg-brand-soft",
-                      active && "bg-brand-soft"
+                      "flex flex-col gap-0.5 rounded-md px-3.5 py-2.5 transition-colors hover:bg-secondary",
+                      active && "bg-mint-strong hover:bg-mint-strong"
                     )}
                   >
                     <span
@@ -156,21 +154,24 @@ export function Header() {
     pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-white">
+    <header className="header-surface sticky top-0 z-30 border-b border-border/85 bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 lg:h-18 lg:gap-6 lg:px-8">
         <Link
           href="/"
-          className="inline-flex min-w-0 items-center gap-3 rounded-md"
+          className="group inline-flex min-w-0 items-center gap-3 rounded-pill py-1 pr-2"
         >
-          <LogoMark size={40} />
-          <span className="min-w-0 type-lead leading-tight font-bold text-foreground min-[380px]:whitespace-nowrap">
+          <LogoMark
+            size={40}
+            className="transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3"
+          />
+          <span className="min-w-0 type-lead leading-tight font-bold text-foreground transition-colors group-hover:text-brand min-[380px]:whitespace-nowrap">
             ДГ № 52 „Илинденче“
           </span>
         </Link>
 
         {/* Desktop 6-item parent-first navigation */}
         <nav aria-label="Основна навигация" className="hidden lg:block">
-          <ul className="flex items-center gap-5 xl:gap-7">
+          <ul className="flex items-center gap-1 xl:gap-1.5">
             <NavDropdown
               dropdown={ABOUT_DROPDOWN}
               isOpen={openDropdown === ABOUT_DROPDOWN.id}
@@ -194,10 +195,7 @@ export function Header() {
                     <Link
                       href={item.href}
                       aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "inline-flex h-10 items-center rounded-md border-y-3 border-transparent bg-brand-accent px-3.5 type-body font-semibold whitespace-nowrap text-foreground transition-colors hover:bg-brand-accent-hover",
-                        active && "border-b-brand"
-                      )}
+                      className={cn(NAV_ITEM_CLASS, "nav-item-accent mx-1.5")}
                     >
                       {item.label}
                     </Link>
@@ -210,12 +208,11 @@ export function Header() {
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={cn(
-                      NAV_LINK_CLASS,
-                      active && NAV_LINK_ACTIVE_CLASS
-                    )}
+                    className={NAV_ITEM_CLASS}
                   >
-                    {item.label}
+                    <span className="nav-label" data-label={item.label}>
+                      {item.label}
+                    </span>
                   </Link>
                 </li>
               );

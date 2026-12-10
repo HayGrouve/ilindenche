@@ -2,7 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { FilePdfIcon } from "@phosphor-icons/react";
+import {
+  BowlFoodIcon,
+  BreadIcon,
+  FilePdfIcon,
+  OrangeSliceIcon,
+} from "@phosphor-icons/react";
 import type { ResolvedWeeklyMenu } from "@/lib/menu-parser";
 import type { AgeUnit, DayKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -46,8 +51,19 @@ const SURFACE = "card-dvor flex h-full flex-col overflow-hidden";
 /** Solid green title block: the widget is the lively cell of the homepage. */
 const HEADER = "bg-brand px-5 py-5 text-white sm:px-7 sm:py-6";
 const BODY = "flex flex-1 flex-col p-5 sm:p-7";
-const MEAL_TERM = "type-meta font-semibold text-brand";
+/** One meal: icon disc + term in the first column, dishes in the second.
+    `.meal-row` re-plates the row when the day or the unit changes. */
+const MEAL_ROW =
+  "meal-row py-3.5 sm:grid sm:grid-cols-[13rem_1fr] sm:items-start sm:gap-x-5";
+const MEAL_TERM =
+  "mb-1.5 flex items-center gap-2.5 type-meta font-semibold text-brand sm:mb-0";
+const MEAL_DISC = "grid size-9 shrink-0 place-items-center rounded-full";
+const MEAL_VALUE = "text-foreground sm:pt-1.5";
 const MEAL_UNIT_NOTE = "font-medium text-muted-foreground";
+
+function mealIndex(index: number): React.CSSProperties {
+  return { "--meal-i": index } as React.CSSProperties;
+}
 
 export function TodayMenuHomeCard({
   kindergartenMenu,
@@ -127,8 +143,13 @@ export function TodayMenuHomeCard({
 
   const units: readonly { id: AgeUnit; label: string }[] = [
     { id: "kindergarten", label: "Детска градина" },
-    { id: "nursery", label: "Ясла (1–3 г.)" },
+    { id: "nursery", label: "Ясла (1-3 г.)" },
   ];
+
+  const selectedDayIndex = Math.max(
+    0,
+    activeMenu.days.findIndex((d) => d.dayKey === selectedDay?.dayKey)
+  );
 
   return (
     <section aria-labelledby="today-plate-heading" className={SURFACE}>
@@ -169,13 +190,19 @@ export function TodayMenuHomeCard({
           ))}
         </div>
 
-        {/* Mon–Fri quick day selector */}
+        {/* Mon-Fri quick day selector: a green marker slides under the
+            chosen day (`.day-marker`), the day cells themselves stay put. */}
         {activeMenu.hasStructuredMeals && activeMenu.days.length > 0 ? (
           <div
             role="group"
             aria-label="Избор на ден от седмицата"
-            className="mt-3 grid grid-cols-5 gap-1.5"
+            className="relative mt-3 grid grid-cols-5 gap-1.5"
           >
+            <span
+              aria-hidden="true"
+              className="day-marker z-0"
+              style={{ "--day-index": selectedDayIndex } as React.CSSProperties}
+            />
             {activeMenu.days.map((day) => {
               const selected = selectedDay?.dayKey === day.dayKey;
               const isToday = isCurrentWeek && todayDayKey === day.dayKey;
@@ -186,17 +213,25 @@ export function TodayMenuHomeCard({
                   onClick={() => handleSelectDay(day.dayKey)}
                   aria-pressed={selected}
                   className={cn(
-                    "flex min-h-14 flex-col items-center justify-center rounded-md border px-1 leading-tight transition-colors",
+                    "relative z-10 flex min-h-14 flex-col items-center justify-center rounded-md border px-1 leading-tight transition-[color,border-color,background-color,transform] duration-200 active:scale-[0.96]",
                     selected
-                      ? "border-brand bg-brand text-white"
-                      : "border-input bg-white text-foreground hover:border-brand hover:bg-brand-soft"
+                      ? "border-transparent font-bold text-white"
+                      : isToday
+                        ? "border-brand-accent bg-tint-honey/55 text-foreground hover:border-brand hover:bg-tint-honey/80"
+                        : "border-input text-foreground hover:border-brand hover:text-brand"
                   )}
                 >
-                  <span className="type-body leading-tight font-semibold">{day.shortLabel}</span>
+                  <span className="type-body leading-tight font-semibold">
+                    {day.shortLabel}
+                  </span>
                   <span
                     className={cn(
                       "type-fine tabular-nums",
-                      selected ? "text-white" : "text-muted-foreground"
+                      selected
+                        ? "text-white"
+                        : isToday
+                          ? "font-semibold text-ink-honey"
+                          : "text-muted-foreground"
                     )}
                   >
                     {isToday ? "днес" : day.date}
@@ -210,27 +245,43 @@ export function TodayMenuHomeCard({
         {/* Meal list or PDF fallback */}
         {activeMenu.hasStructuredMeals && selectedDay ? (
           <div className="mt-7 mb-6">
-            {isSelectedToday ? (
-              <p className="type-meta font-semibold text-brand">Днес</p>
-            ) : null}
-            <p className="type-h3 font-bold text-foreground tabular-nums">
-              {selectedDay.dayLabel}, {selectedDay.date}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="type-h3 font-bold text-foreground tabular-nums">
+                {selectedDay.dayLabel}, {selectedDay.date}
+              </p>
+              {isSelectedToday ? (
+                <span className="inline-flex items-center rounded-pill bg-tint-honey px-3 py-0.5 type-fine font-bold text-ink-honey">
+                  Днес
+                </span>
+              ) : null}
+            </div>
             {unit === "nursery" && selectedDay.hasNurseryDiff ? (
               <p className="type-meta text-muted-foreground">
                 различно в Ясла
               </p>
             ) : null}
 
-            <dl className="mt-3 divide-y divide-border border-t-2 border-foreground leading-normal">
-              <div className="py-3.5 sm:grid sm:grid-cols-[11rem_1fr] sm:gap-x-6">
+            {/* Re-keyed per unit + day so the three meals re-plate. */}
+            <dl
+              key={`${unit}-${selectedDay.dayKey}`}
+              className="mt-3 divide-y divide-border border-t border-border leading-normal"
+            >
+              <div className={MEAL_ROW} style={mealIndex(0)}>
                 <dt className={MEAL_TERM}>
-                  Закуска
-                  {selectedDay.breakfast.isNurseryDiff ? (
-                    <span className={MEAL_UNIT_NOTE}> (Ясла)</span>
-                  ) : null}
+                  <span
+                    aria-hidden="true"
+                    className={cn(MEAL_DISC, "bg-tint-honey text-ink-honey")}
+                  >
+                    <BreadIcon weight="fill" className="size-5" />
+                  </span>
+                  <span>
+                    Закуска
+                    {selectedDay.breakfast.isNurseryDiff ? (
+                      <span className={MEAL_UNIT_NOTE}> (Ясла)</span>
+                    ) : null}
+                  </span>
                 </dt>
-                <dd className="text-foreground">{selectedDay.breakfast.text}</dd>
+                <dd className={MEAL_VALUE}>{selectedDay.breakfast.text}</dd>
                 {selectedDay.breakfast.snack10 ? (
                   <dd className="mt-0.5 type-meta text-muted-foreground sm:col-start-2">
                     <span className="font-semibold text-foreground">10:00 ч.:</span>{" "}
@@ -239,9 +290,17 @@ export function TodayMenuHomeCard({
                 ) : null}
               </div>
 
-              <div className="py-3.5 sm:grid sm:grid-cols-[11rem_1fr] sm:gap-x-6">
-                <dt className={MEAL_TERM}>Обяд</dt>
-                <dd className="space-y-0.5 text-foreground">
+              <div className={MEAL_ROW} style={mealIndex(1)}>
+                <dt className={MEAL_TERM}>
+                  <span
+                    aria-hidden="true"
+                    className={cn(MEAL_DISC, "bg-mint-strong text-brand")}
+                  >
+                    <BowlFoodIcon weight="fill" className="size-5" />
+                  </span>
+                  Обяд
+                </dt>
+                <dd className={cn(MEAL_VALUE, "space-y-0.5")}>
                   {selectedDay.lunchFirst.text ? (
                     <p>
                       <span className="font-semibold text-muted-foreground">I:</span>{" "}
@@ -263,21 +322,29 @@ export function TodayMenuHomeCard({
                 </dd>
               </div>
 
-              <div className="py-3.5 sm:grid sm:grid-cols-[11rem_1fr] sm:gap-x-6">
+              <div className={MEAL_ROW} style={mealIndex(2)}>
                 <dt className={MEAL_TERM}>
-                  Следобедна закуска
-                  {selectedDay.afternoonSnack.isNurseryDiff ? (
-                    <span className={MEAL_UNIT_NOTE}> (Ясла)</span>
-                  ) : null}
+                  <span
+                    aria-hidden="true"
+                    className={cn(MEAL_DISC, "bg-tint-apricot text-ink-apricot")}
+                  >
+                    <OrangeSliceIcon weight="fill" className="size-5" />
+                  </span>
+                  <span>
+                    Следобедна закуска
+                    {selectedDay.afternoonSnack.isNurseryDiff ? (
+                      <span className={MEAL_UNIT_NOTE}> (Ясла)</span>
+                    ) : null}
+                  </span>
                 </dt>
-                <dd className="text-foreground">
+                <dd className={MEAL_VALUE}>
                   {selectedDay.afternoonSnack.text}
                 </dd>
               </div>
             </dl>
           </div>
         ) : (
-          <div className="mt-7 mb-6 border-t-2 border-foreground pt-5">
+          <div className="mt-7 mb-6 border-t border-border pt-5">
             <p className="text-foreground">
               Менюто за тази седмица е публикувано в PDF формат.
             </p>
@@ -296,7 +363,7 @@ export function TodayMenuHomeCard({
         )}
 
         <Link href="/sedmichno-menyu" className="btn-pill mt-auto w-full">
-          Цялото седмично меню и алергени
+          Седмично меню и алергени
         </Link>
       </div>
     </section>

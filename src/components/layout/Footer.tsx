@@ -6,12 +6,12 @@ export function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="bg-brand-deep text-white">
+    <footer className="border-t-4 border-brand-accent bg-brand-deep text-white">
       <div className="mx-auto max-w-6xl px-5 pt-16 pb-10 lg:px-8 lg:pt-20">
         <div className="mb-12 flex flex-col gap-4 border-b border-white/15 pb-10 sm:flex-row sm:items-center sm:justify-between">
           <Link
             href="/"
-            className="inline-flex items-center gap-3 rounded-md focus-visible:outline-brand-accent"
+            className="inline-flex items-center gap-3 rounded-2xl focus-visible:outline-brand-accent"
           >
             <LogoMark size={44} />
             <span className="flex flex-col leading-tight">
@@ -24,7 +24,7 @@ export function Footer() {
             </span>
           </Link>
           <p className="type-body text-brand-deep-muted tabular-nums">
-            Работно време: понеделник – петък, 07:00 – 19:00 ч.
+            Работно време: от понеделник до петък, 07:00 - 19:00 ч.
           </p>
         </div>
 
@@ -52,7 +52,7 @@ export function Footer() {
 
         <div className="mt-14 flex flex-col gap-2 border-t border-white/15 pt-8 type-meta text-brand-deep-muted sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © {year} ДГ № 52 „Илинденче“ – София, Столична община. Всички права
+            © {year} ДГ № 52 „Илинденче“, София, Столична община. Всички права
             запазени.
           </p>
           <p>Сайтът не използва проследяващи бисквитки.</p>

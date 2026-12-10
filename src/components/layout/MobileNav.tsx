@@ -21,9 +21,11 @@ import {
   PRIMARY_DIRECT_LINKS,
 } from "./nav-data";
 
+/** Sheet row. The current page is a soft leaf block with bold green text,
+    the same "you are here" language as the desktop nav pill. */
 const ROW_CLASS =
-  "flex min-h-12 items-center border-b border-l-3 border-border border-l-transparent py-2.5 pr-5 pl-4.5 leading-snug text-foreground transition-colors hover:bg-brand-soft hover:text-brand focus-visible:outline-offset-[-3px]";
-const ROW_ACTIVE_CLASS = "border-l-brand font-bold text-brand";
+  "flex min-h-12 items-center rounded-md px-4 py-2.5 leading-snug text-foreground transition-colors hover:bg-secondary hover:text-brand focus-visible:outline-offset-[-3px]";
+const ROW_ACTIVE_CLASS = "bg-mint-strong font-bold text-brand hover:bg-mint-strong";
 
 export function MobileNav() {
   const [open, setOpen] = React.useState(false);
@@ -65,7 +67,7 @@ export function MobileNav() {
             </span>
           </SheetTitle>
           <SheetDescription className="sr-only">
-            Основна навигация на сайта на ДГ № 52 „Илинденче“ – София
+            Основна навигация на сайта на ДГ № 52 „Илинденче“, София
           </SheetDescription>
         </SheetHeader>
 
@@ -77,8 +79,9 @@ export function MobileNav() {
               onClick={handleClose}
               aria-current={isActive("/sedmichno-menyu") ? "page" : undefined}
               className={cn(
-                "flex min-h-12 items-center justify-center rounded-md border-y-3 border-transparent bg-brand-accent px-4 type-body font-semibold text-foreground transition-colors hover:bg-brand-accent-hover",
-                isActive("/sedmichno-menyu") && "border-b-brand"
+                "flex min-h-12 items-center justify-center rounded-pill bg-brand-accent px-4 type-body font-semibold text-foreground transition-[background-color,transform] hover:bg-brand-accent-hover active:scale-[0.98]",
+                isActive("/sedmichno-menyu") &&
+                  "font-bold shadow-[0_0_0_2px_#FFFFFF,0_0_0_4px_var(--brand)]"
               )}
             >
               Седмично меню
@@ -86,7 +89,7 @@ export function MobileNav() {
           </div>
 
           {/* Direct links */}
-          <ul className="flex flex-col">
+          <ul className="flex flex-col gap-0.5 px-3 pt-3">
             {directLinks.map((item) => (
               <li key={item.href}>
                 <Link
@@ -107,10 +110,10 @@ export function MobileNav() {
 
           {[PARENTS_DROPDOWN, ABOUT_DROPDOWN].map((group) => (
             <div key={group.id} className="flex flex-col">
-              <p className="px-5 pt-8 pb-2 type-meta font-semibold text-muted-foreground">
+              <p className="mx-5 mt-5 border-t border-border pt-5 pb-1.5 type-meta font-semibold text-muted-foreground">
                 {group.label}
               </p>
-              <ul className="flex flex-col border-t border-border">
+              <ul className="flex flex-col gap-0.5 px-3">
                 {group.items.map((item) => (
                   <li key={item.href}>
                     <Link
