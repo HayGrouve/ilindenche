@@ -3,7 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FilePdfIcon } from "@phosphor-icons/react/dist/ssr";
-import { PAGE_CONTAINER, PageHeader } from "@/components/pages/page-parts";
+import {
+  InnerPageBand,
+  PAGE_BODY_GAP,
+  PAGE_CONTAINER,
+  PageHeader,
+} from "@/components/pages/page-parts";
 import {
   EditorialProse,
   extractAttachedPdfs,
@@ -57,8 +62,8 @@ export default async function EventDetailPage({
   const coverAlt = resolveImageAlt(event.coverAlt, event.title);
 
   return (
-    <div className={PAGE_CONTAINER}>
-      <article>
+    <article>
+      <InnerPageBand>
         <PageHeader
           className="max-w-4xl"
           breadcrumbs={[
@@ -71,10 +76,12 @@ export default async function EventDetailPage({
           }
           lead={event.summary}
         />
+      </InnerPageBand>
 
+      <div className={`${PAGE_CONTAINER} ${PAGE_BODY_GAP}`}>
         {event.coverImage ? (
-          <figure className="mt-10 max-w-4xl lg:mt-12">
-            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-md bg-mint-strong">
+          <figure className="max-w-4xl">
+            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl bg-mint-strong shadow-soft">
               <Image
                 src={event.coverImage}
                 alt={coverAlt}
@@ -84,29 +91,35 @@ export default async function EventDetailPage({
                 priority
               />
             </div>
-            <figcaption className="mt-2 type-meta text-muted-foreground">
+            <figcaption className="mt-2.5 type-meta text-muted-foreground">
               {coverAlt}
             </figcaption>
           </figure>
         ) : null}
 
-        <div className="mt-10 border-t-2 border-foreground pt-8 lg:mt-12 lg:pt-10">
+        <div
+          className={
+            event.coverImage
+              ? "mt-10 border-t border-border pt-8 lg:mt-12 lg:pt-10"
+              : "border-t border-border pt-8 lg:pt-10"
+          }
+        >
           <EditorialProse content={event.body} />
         </div>
 
         {attachedPdfs.length > 0 ? (
           <section
             aria-label="Документи към събитието"
-            className="mt-12 max-w-4xl lg:mt-16"
+            className="card-dvor mt-12 max-w-4xl p-6 sm:p-7 lg:mt-16"
           >
             <h2 className="type-h3 font-bold text-foreground">
               Приложени документи (PDF)
             </h2>
-            <ul className="mt-4 divide-y divide-border border-y border-border">
+            <ul className="mt-4 divide-y divide-border">
               {attachedPdfs.map((pdf) => (
                 <li
                   key={pdf.href}
-                  className="flex flex-col gap-x-8 gap-y-3 py-4 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-x-8 gap-y-3 py-4 first:pt-1 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <span className="font-semibold text-foreground">
                     {pdf.label}
@@ -121,7 +134,7 @@ export default async function EventDetailPage({
                     Отворете PDF
                     <span className="sr-only">
                       {" "}
-                      — {pdf.label} (отваря се в нов прозорец)
+                      ({pdf.label}, отваря се в нов прозорец)
                     </span>
                   </a>
                 </li>
@@ -151,7 +164,7 @@ export default async function EventDetailPage({
             Разгледайте Галерия
           </Link>
         </nav>
-      </article>
-    </div>
+      </div>
+    </article>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  InnerPageBand,
   PAGE_BODY_GAP,
   PAGE_CONTAINER,
   PageHeader,
@@ -57,41 +58,43 @@ export default async function GalleryAlbumPage({
   }
 
   return (
-    <div className={PAGE_CONTAINER}>
-      <PageHeader
-        className="max-w-4xl"
-        breadcrumbs={[
-          { label: "Галерия", href: "/galeriya" },
-          { label: album.title },
-        ]}
-        title={album.title}
-        dateline={
-          <>
-            <time dateTime={album.date}>{formatBgDateLong(album.date)}</time>
-            {album.photos.length > 0
-              ? `, ${formatPhotoCountBg(album.photos.length)}`
-              : null}
-          </>
-        }
-        lead={album.description}
-      />
+    <div>
+      <InnerPageBand>
+        <PageHeader
+          className="max-w-4xl"
+          breadcrumbs={[
+            { label: "Галерия", href: "/galeriya" },
+            { label: album.title },
+          ]}
+          title={album.title}
+          dateline={
+            <>
+              <time dateTime={album.date}>{formatBgDateLong(album.date)}</time>
+              {album.photos.length > 0
+                ? `, ${formatPhotoCountBg(album.photos.length)}`
+                : null}
+            </>
+          }
+          lead={album.description}
+        />
+      </InnerPageBand>
 
-      <div className={PAGE_BODY_GAP}>
+      <div className={`${PAGE_CONTAINER} ${PAGE_BODY_GAP}`}>
         <PhotoGallery
           photos={album.photos}
           fallbackTitle={album.title}
           emptyMessage="Снимките в този албум предстои да бъдат публикувани скоро."
         />
-      </div>
 
-      <nav
-        aria-label="Навигация към всички албуми"
-        className="mt-14 border-t border-border pt-6 lg:mt-20"
-      >
-        <Link href="/galeriya" className="link-text">
-          Всички албуми в Галерия
-        </Link>
-      </nav>
+        <nav
+          aria-label="Навигация към всички албуми"
+          className="mt-14 border-t border-border pt-6 lg:mt-20"
+        >
+          <Link href="/galeriya" className="link-text">
+            Всички албуми в Галерия
+          </Link>
+        </nav>
+      </div>
     </div>
   );
 }

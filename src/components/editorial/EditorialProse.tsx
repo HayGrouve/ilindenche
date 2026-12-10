@@ -110,7 +110,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
       nodes.push(
         <code
           key={key}
-          className="rounded-md bg-mint-strong px-1.5 py-0.5 font-medium text-foreground"
+          className="rounded-md bg-band-warm px-2 py-0.5 font-medium text-foreground"
         >
           {match[5]}
         </code>
@@ -300,7 +300,7 @@ export function EditorialProse({
             return (
               <ol
                 key={key}
-                className="flex list-decimal flex-col gap-2 pl-6 marker:font-semibold marker:text-brand"
+                className="flex list-decimal flex-col gap-2 pl-6 marker:font-semibold marker:text-brand marker:tabular-nums"
               >
                 {block.items.map((item, itemIdx) => (
                   <li key={`${key}-li-${itemIdx}`} className="pl-1">
@@ -314,7 +314,7 @@ export function EditorialProse({
             return (
               <blockquote
                 key={key}
-                className="my-1 rounded-md bg-mint-strong px-5 py-4 text-foreground"
+                className="my-1 space-y-2 rounded-2xl border-l-4 border-brand-accent bg-band-warm px-5 py-4 text-foreground"
               >
                 {block.lines.map((line, lineIdx) => (
                   <p key={`${key}-q-${lineIdx}`}>

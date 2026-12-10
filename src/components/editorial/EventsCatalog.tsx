@@ -1,16 +1,17 @@
 "use client";
 
 import * as React from "react";
+import { Reveal } from "@/components/home/Reveal";
 import type { EventPost } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { EventCard } from "./EventCard";
 import { formatEventCountBg, getDateYear } from "./format-bg-date";
 
 const YEAR_BUTTON =
-  "inline-flex min-h-11 items-center rounded-md border-[1.5px] px-4 py-2 font-semibold tabular-nums transition-colors";
-const YEAR_BUTTON_ON = "border-brand bg-brand text-white";
+  "inline-flex min-h-11 items-center rounded-pill border-[1.5px] px-4 py-2 font-semibold tabular-nums transition-[background-color,border-color,color,transform] motion-safe:active:scale-[0.98]";
+const YEAR_BUTTON_ON = "border-brand bg-brand text-white shadow-soft";
 const YEAR_BUTTON_OFF =
-  "border-input bg-white text-foreground hover:border-brand hover:text-brand";
+  "border-input bg-white text-foreground hover:border-brand hover:bg-brand-soft hover:text-brand";
 
 export function EventsCatalog({ events }: { events: readonly EventPost[] }) {
   const years = React.useMemo(() => {
@@ -50,7 +51,7 @@ export function EventsCatalog({ events }: { events: readonly EventPost[] }) {
 
   if (events.length === 0) {
     return (
-      <section className="border-t-2 border-foreground pt-8">
+      <section className="card-dvor p-6 sm:p-8">
         <h2 className="type-h3 font-bold text-foreground">
           Все още няма публикувани събития
         </h2>
@@ -125,22 +126,34 @@ export function EventsCatalog({ events }: { events: readonly EventPost[] }) {
           const headingId = `events-year-${group.year || "other"}`;
           return (
             <section key={group.year} aria-labelledby={headingId}>
-              <h2
-                id={headingId}
-                className="section-heading border-b-2 border-foreground pb-4 tabular-nums"
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-b border-border pb-3">
+                <h2 id={headingId} className="section-heading tabular-nums">
+                  {group.year ? `${group.year} г.` : "Събития"}
+                </h2>
+                <span className="rounded-pill bg-tint-honey px-3 py-0.5 type-meta font-semibold text-foreground tabular-nums">
+                  {formatEventCountBg(group.items.length)}
+                </span>
+              </div>
+              <Reveal
+                key={`${selectedYear}-${group.year}`}
+                as="ul"
+                className="card-dvor mt-5 divide-y divide-border px-5 sm:px-8"
               >
-                {group.year ? `${group.year} г.` : "Събития"}
-              </h2>
-              <ul className="divide-y divide-border">
-                {group.items.map((event) => (
-                  <li key={event.slug} className="last:[&>article]:pb-0">
+                {group.items.map((event, index) => (
+                  <li
+                    key={event.slug}
+                    className="reveal-item"
+                    style={
+                      { "--reveal-i": Math.min(index, 6) } as React.CSSProperties
+                    }
+                  >
                     <EventCard
                       event={event}
                       priority={event.slug === firstSlug}
                     />
                   </li>
                 ))}
-              </ul>
+              </Reveal>
             </section>
           );
         })}

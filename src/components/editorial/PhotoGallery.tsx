@@ -127,21 +127,21 @@ export function PhotoGallery({
     }
 
     return (
-      <p className="max-w-[65ch] rounded-md bg-mint-strong px-5 py-5 text-foreground sm:px-6">
+      <p className="max-w-[65ch] rounded-2xl border border-border/80 bg-band-warm px-5 py-5 text-foreground sm:px-6">
         {emptyMessage}
       </p>
     );
   }
 
   const controlButton =
-    "inline-grid size-11 shrink-0 place-items-center rounded-md bg-white text-foreground transition-colors hover:bg-mint-strong focus-visible:outline-white";
+    "inline-grid size-11 shrink-0 place-items-center rounded-pill bg-white text-foreground shadow-soft transition-[background-color,transform] hover:bg-mint-strong motion-safe:active:scale-[0.97] focus-visible:outline-white";
 
   return (
     <section aria-label={heading ?? "Фотогалерия"}>
       {heading ? (
-        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b-2 border-foreground pb-4">
+        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-border pb-4">
           <h2 className="section-heading">{heading}</h2>
-          <span className="type-meta text-muted-foreground tabular-nums">
+          <span className="rounded-pill bg-tint-honey px-3 py-0.5 type-meta font-semibold text-foreground tabular-nums">
             {formatPhotoCountBg(photos.length)}
           </span>
         </div>
@@ -159,15 +159,15 @@ export function PhotoGallery({
                 type="button"
                 onClick={() => openLightbox(index)}
                 aria-label={`Отворете снимка ${index + 1} от ${photos.length}: ${alt}`}
-                className="block w-full rounded-md text-left"
+                className="group block w-full rounded-2xl text-left"
               >
-                <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-md bg-mint-strong">
+                <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-2xl bg-mint-strong shadow-soft">
                   <Image
                     src={photo.src}
                     alt={alt}
                     fill
                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                    className="object-cover"
+                    className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
                   />
                 </span>
                 {photo.caption ? (
@@ -204,7 +204,7 @@ export function PhotoGallery({
               type="button"
               onClick={closeLightbox}
               aria-label="Затворете прегледа на снимката"
-              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-white px-4 py-2 font-semibold text-foreground transition-colors hover:bg-mint-strong focus-visible:outline-white"
+              className="inline-flex min-h-11 items-center gap-2 rounded-pill bg-white px-5 py-2 font-semibold text-foreground shadow-soft transition-[background-color,transform] hover:bg-mint-strong motion-safe:active:scale-[0.97] focus-visible:outline-white"
             >
               <XIcon className="size-5" aria-hidden="true" />
               Затворете
@@ -224,7 +224,7 @@ export function PhotoGallery({
               </button>
             ) : null}
 
-            <div className="relative h-[68vh] min-w-0 flex-1 overflow-hidden rounded-md">
+            <div className="relative h-[68vh] min-w-0 flex-1 overflow-hidden rounded-2xl">
               <Image
                 src={activePhoto.src}
                 alt={clientFallbackAlt(activePhoto, fallbackTitle, activeIndex)}

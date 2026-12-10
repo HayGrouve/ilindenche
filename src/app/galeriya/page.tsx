@@ -1,7 +1,10 @@
+import type * as React from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { Reveal } from "@/components/home/Reveal";
 import {
+  InnerPageBand,
   PAGE_BODY_GAP,
   PAGE_CONTAINER,
   PageHeader,
@@ -28,114 +31,130 @@ export default function GalleryPage() {
   const asRows = albums.length < 3;
 
   return (
-    <div className={PAGE_CONTAINER}>
-      <PageHeader
-        breadcrumbs={[{ label: "Галерия" }]}
-        title="Галерия"
-        lead="Разгледайте нашите албуми със споделени моменти от заниманията, празниците и творчеството на децата в ДГ № 52 „Илинденче“."
-      >
-        <p className="mt-4">
-          <Link href="/sabitiya" className="link-text">
-            Към Събития
-          </Link>
-        </p>
-      </PageHeader>
-
-      {albums.length === 0 ? (
-        <section className={`${PAGE_BODY_GAP} border-t-2 border-foreground pt-8`}>
-          <h2 className="type-h3 font-bold text-foreground">
-            Все още няма публикувани албуми
-          </h2>
-          <p className="mt-3 max-w-[65ch] text-foreground">
-            Новите албуми със снимки от живота в детската градина ще бъдат
-            публикувани тук скоро.
-          </p>
-        </section>
-      ) : (
-        <ul
-          className={
-            asRows
-              ? `${PAGE_BODY_GAP} divide-y divide-border border-t-2 border-foreground`
-              : `${PAGE_BODY_GAP} grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3`
-          }
+    <div>
+      <InnerPageBand>
+        <PageHeader
+          breadcrumbs={[{ label: "Галерия" }]}
+          title="Галерия"
+          lead="Разгледайте нашите албуми със споделени моменти от заниманията, празниците и творчеството на децата в ДГ № 52 „Илинденче“."
         >
-          {albums.map((album) => {
-            const coverSrc = album.coverImage ?? album.photos[0]?.src;
-            const coverAlt = resolveImageAlt(album.coverAlt, album.title);
+          <p className="mt-4">
+            <Link href="/sabitiya" className="link-text">
+              Към Събития
+            </Link>
+          </p>
+        </PageHeader>
+      </InnerPageBand>
 
-            return (
-              <li key={album.slug}>
-                <article
-                  className={
-                    asRows
-                      ? "relative grid grid-cols-1 items-center gap-x-12 gap-y-5 py-8 last:pb-0 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-10"
-                      : "relative"
+      <div className={`${PAGE_CONTAINER} ${PAGE_BODY_GAP}`}>
+        {albums.length === 0 ? (
+          <section className="card-dvor p-6 sm:p-8">
+            <h2 className="type-h3 font-bold text-foreground">
+              Все още няма публикувани албуми
+            </h2>
+            <p className="mt-3 max-w-[65ch] text-foreground">
+              Новите албуми със снимки от живота в детската градина ще бъдат
+              публикувани тук скоро.
+            </p>
+          </section>
+        ) : (
+          <Reveal
+            as="ul"
+            className={
+              asRows
+                ? "flex flex-col gap-6 lg:gap-8"
+                : "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8"
+            }
+          >
+            {albums.map((album, index) => {
+              const coverSrc = album.coverImage ?? album.photos[0]?.src;
+              const coverAlt = resolveImageAlt(album.coverAlt, album.title);
+
+              return (
+                <li
+                  key={album.slug}
+                  className="reveal-item flex"
+                  style={
+                    { "--reveal-i": Math.min(index, 6) } as React.CSSProperties
                   }
                 >
-                  {/* Solid mint block reserves the 4/3 frame with or without a cover */}
-                  <div className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-md bg-mint-strong">
-                    {coverSrc ? (
-                      <Image
-                        src={coverSrc}
-                        alt={coverAlt}
-                        fill
-                        sizes={
-                          asRows
-                            ? "(max-width: 768px) 100vw, 440px"
-                            : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        }
-                        className="object-cover"
-                      />
-                    ) : (
-                      <p className="px-4 text-center font-semibold text-foreground">
-                        Албум в подготовка
-                      </p>
-                    )}
-                  </div>
+                  <article
+                    className={
+                      asRows
+                        ? "card-dvor tile-press group relative grid w-full grid-cols-1 items-center gap-6 overflow-hidden p-4 sm:p-5 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-8 lg:p-6"
+                        : "card-dvor tile-press group relative flex w-full flex-col overflow-hidden p-3.5 sm:p-4"
+                    }
+                  >
+                    {/* Solid mint block reserves the 4/3 frame with or without a cover */}
+                    <div className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-2xl bg-mint-strong">
+                      {coverSrc ? (
+                        <Image
+                          src={coverSrc}
+                          alt={coverAlt}
+                          fill
+                          sizes={
+                            asRows
+                              ? "(max-width: 768px) 100vw, 440px"
+                              : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                          }
+                          className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out motion-safe:group-hover:scale-[1.03]"
+                        />
+                      ) : (
+                        <p className="px-4 text-center font-semibold text-foreground">
+                          Албум в подготовка
+                        </p>
+                      )}
+                    </div>
 
-                  <div className="min-w-0">
-                    <h2
+                    <div
                       className={
                         asRows
-                          ? "type-h3 font-bold text-foreground"
-                          : "mt-4 type-h3 font-bold text-foreground"
+                          ? "min-w-0 px-1 pb-2 md:px-0 md:py-2 md:pr-2"
+                          : "flex min-w-0 flex-1 flex-col px-1.5 pt-4 pb-1"
                       }
                     >
-                      <Link
-                        href={`/galeriya/${album.slug}`}
-                        className="link-cover"
-                      >
-                        {album.title}
-                      </Link>
-                    </h2>
+                      <h2 className="type-h3 font-bold text-foreground">
+                        <Link
+                          href={`/galeriya/${album.slug}`}
+                          className="link-cover"
+                        >
+                          {album.title}
+                        </Link>
+                      </h2>
 
-                    <p className="mt-1.5 type-meta text-muted-foreground tabular-nums">
-                      <time dateTime={album.date}>
-                        {formatBgDateLong(album.date)}
-                      </time>
-                      {album.photos.length > 0
-                        ? `, ${formatPhotoCountBg(album.photos.length)}`
-                        : null}
-                    </p>
+                      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                        <time
+                          dateTime={album.date}
+                          className="type-meta text-muted-foreground tabular-nums"
+                        >
+                          {formatBgDateLong(album.date)}
+                        </time>
+                        {album.photos.length > 0 ? (
+                          <span className="inline-flex items-center rounded-pill bg-tint-honey px-2.5 py-0.5 type-meta font-semibold text-foreground tabular-nums">
+                            {formatPhotoCountBg(album.photos.length)}
+                          </span>
+                        ) : null}
+                      </div>
 
-                    {album.description ? (
-                      <p
-                        className={
-                          asRows
-                            ? "mt-3 max-w-[60ch] text-foreground"
-                            : "mt-3 line-clamp-3 text-foreground"
-                        }
-                      >
-                        {album.description}
-                      </p>
-                    ) : null}
-                  </div>
-                </article>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                      {album.description ? (
+                        <p
+                          className={
+                            asRows
+                              ? "mt-3 max-w-[60ch] text-foreground"
+                              : "mt-3 line-clamp-3 text-foreground"
+                          }
+                        >
+                          {album.description}
+                        </p>
+                      ) : null}
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
+          </Reveal>
+        )}
+      </div>
     </div>
   );
 }
