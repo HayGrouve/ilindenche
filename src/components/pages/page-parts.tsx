@@ -1,5 +1,6 @@
 import * as React from "react";
 import Link from "next/link";
+import { LeafIcon } from "@phosphor-icons/react/dist/ssr";
 import {
   Breadcrumbs,
   type BreadcrumbItem,
@@ -43,6 +44,35 @@ export function NewWindowNote() {
   return <span className="sr-only"> (отваря се в нов прозорец)</span>;
 }
 
+export interface InnerPageBandProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+/**
+ * Full-bleed sunlit header band for inner pages. Sits flush under the sticky
+ * header in soft honey (`--band-warm`) with a quiet linden-leaf silhouette.
+ */
+export function InnerPageBand({ children, className }: InnerPageBandProps) {
+  return (
+    <div
+      className={cn(
+        "relative overflow-x-clip border-b border-border/80 bg-band-warm",
+        className
+      )}
+    >
+      <div className={`${PAGE_CONTAINER} relative pb-10 lg:pb-12`}>
+        <LeafIcon
+          weight="fill"
+          aria-hidden="true"
+          className="pointer-events-none absolute right-6 -bottom-7 hidden size-36 rotate-12 text-brand/[0.06] select-none lg:block"
+        />
+        <div className="relative">{children}</div>
+      </div>
+    </div>
+  );
+}
+
 export interface PageHeaderProps {
   /** Trail after „Начало“ (which is always prepended). */
   breadcrumbs: readonly BreadcrumbItem[];
@@ -76,7 +106,7 @@ export function PageHeader({
       <Breadcrumbs items={[{ label: "Начало", href: "/" }, ...breadcrumbs]} />
       <h1 className="type-h1 font-extrabold text-foreground">{title}</h1>
       {dateline ? (
-        <p className="mt-4 type-lead font-semibold text-foreground tabular-nums">
+        <p className="mt-4 inline-flex flex-wrap items-center rounded-pill bg-tint-honey px-3.5 py-1 type-meta font-semibold text-foreground tabular-nums">
           {dateline}
         </p>
       ) : null}
@@ -107,16 +137,13 @@ export interface SidePanelProps {
   children: React.ReactNode;
 }
 
-/** Side panel block: a 2px ink rule, a heading and plain content. */
+/** Side panel block: warm elevated courtyard card with heading and content. */
 export function SidePanel({ title, navLabel, children }: SidePanelProps) {
   const Tag = navLabel ? "nav" : "div";
   return (
-    <Tag
-      aria-label={navLabel}
-      className="border-t-2 border-foreground pt-4"
-    >
+    <Tag aria-label={navLabel} className="card-dvor p-6">
       <h2 className="type-lead font-bold text-foreground">{title}</h2>
-      <div className="mt-3 space-y-3">{children}</div>
+      <div className="mt-3.5 space-y-3">{children}</div>
     </Tag>
   );
 }
@@ -149,12 +176,12 @@ export interface CalloutProps {
   className?: string;
 }
 
-/** Quiet highlighted note: a solid strong-mint 6px block, no icon. */
+/** Highlighted note: a solid leaf-tinted 20px surface card with soft shadow. */
 export function Callout({ title, children, action, className }: CalloutProps) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-5 rounded-md bg-mint-strong p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:p-6",
+        "flex flex-col gap-5 rounded-2xl border border-border/70 bg-mint-strong p-6 shadow-soft sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:p-7",
         className
       )}
     >

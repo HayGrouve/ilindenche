@@ -375,8 +375,8 @@ export function MarkdownProse({
                 "space-y-2.5 pl-6",
                 MEASURE,
                 block.ordered
-                  ? "list-decimal marker:font-bold marker:tabular-nums"
-                  : "list-disc"
+                  ? "list-decimal marker:font-bold marker:text-brand marker:tabular-nums"
+                  : "list-disc marker:text-brand"
               )}
             >
               {block.items.map((item, itemIdx) => (
@@ -390,42 +390,41 @@ export function MarkdownProse({
 
         if (block.type === "table") {
           return (
-            <div key={key} className="overflow-x-auto py-1">
-              <table className="w-full border-collapse text-left">
-                <thead>
-                  <tr className="border-b-2 border-foreground">
-                    {block.headers.map((header, hIdx) => (
-                      <th
-                        key={`${key}-th-${hIdx}`}
-                        scope="col"
-                        className="py-3 pr-5 font-bold text-foreground last:pr-0"
-                      >
-                        {renderInline(header, `${key}-th-${hIdx}`)}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {block.rows.map((row, rIdx) => (
-                    <tr
-                      key={`${key}-tr-${rIdx}`}
-                      className="border-b border-border"
-                    >
-                      {block.headers.map((_, cIdx) => (
-                        <td
-                          key={`${key}-td-${rIdx}-${cIdx}`}
-                          className={cn(
-                            "py-3 pr-5 align-top last:pr-0",
-                            cIdx === 0 && "tabular-nums whitespace-nowrap"
-                          )}
+            <div key={key} className="card-dvor my-2 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-border bg-band-warm">
+                      {block.headers.map((header, hIdx) => (
+                        <th
+                          key={`${key}-th-${hIdx}`}
+                          scope="col"
+                          className="px-4 py-3.5 type-meta font-bold text-foreground"
                         >
-                          {renderInline(row[cIdx] ?? "", `${key}-td-${rIdx}-${cIdx}`)}
-                        </td>
+                          {renderInline(header, `${key}-th-${hIdx}`)}
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {block.rows.map((row, rIdx) => (
+                      <tr key={`${key}-tr-${rIdx}`}>
+                        {block.headers.map((_, cIdx) => (
+                          <td
+                            key={`${key}-td-${rIdx}-${cIdx}`}
+                            className={cn(
+                              "px-4 py-3.5 align-top",
+                              cIdx === 0 && "tabular-nums whitespace-nowrap"
+                            )}
+                          >
+                            {renderInline(row[cIdx] ?? "", `${key}-td-${rIdx}-${cIdx}`)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           );
         }
@@ -435,7 +434,7 @@ export function MarkdownProse({
             <blockquote
               key={key}
               className={cn(
-                "space-y-2 rounded-md bg-mint-strong px-5 py-4",
+                "space-y-2 rounded-2xl border-l-4 border-brand-accent bg-band-warm px-5 py-4",
                 MEASURE
               )}
             >

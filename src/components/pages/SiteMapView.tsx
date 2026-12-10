@@ -54,7 +54,7 @@ export interface SiteMapViewProps {
   breadcrumbs: readonly BreadcrumbItem[];
 }
 
-const SECTION = "border-t-2 border-foreground pt-4";
+const SECTION = "card-dvor p-6";
 const HEADING = "type-h3 font-bold text-foreground";
 const LIST = "mt-4 space-y-3";
 const META = "block type-meta text-muted-foreground tabular-nums";
@@ -73,7 +73,7 @@ export function SiteMapView({ breadcrumbs }: SiteMapViewProps) {
       breadcrumbs={breadcrumbs}
       wide
     >
-      <div className="grid grid-cols-1 gap-x-12 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
         {/* Core institutional & parent pages */}
         <section aria-labelledby="sitemap-about" className={SECTION}>
           <h2 id="sitemap-about" className={HEADING}>
