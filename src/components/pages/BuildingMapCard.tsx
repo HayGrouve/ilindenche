@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowSquareOutIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, ShieldCheckIcon } from "@phosphor-icons/react";
 import type { BuildingContact } from "@/lib/types";
 import { BuildingMapFigure, MAP_FRAME } from "./BuildingMapFigure";
 import { NewWindowNote } from "./page-parts";
@@ -64,8 +64,8 @@ export function BuildingMapCard({ building, children }: BuildingMapCardProps) {
 
       {children}
 
-      {/* The toggle keeps its own line in both states */}
-      <div className="mt-7 flex flex-col items-start gap-y-1">
+      {/* The toggle keeps its place in both states */}
+      <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-1">
         <a
           href={building.mapsUrl}
           target="_blank"
@@ -86,9 +86,15 @@ export function BuildingMapCard({ building, children }: BuildingMapCardProps) {
         </button>
       </div>
 
-      <p className="mt-3 max-w-[60ch] type-meta text-muted-foreground">
-        Интерактивната карта от Google Maps се зарежда само след Ваше
-        натискане, за да не се поставят бисквитки от трети страни.
+      <p className="mt-4 flex items-start gap-2.5 rounded-md bg-brand-soft px-4 py-3 type-meta text-foreground">
+        <ShieldCheckIcon
+          className="mt-0.5 size-5 shrink-0 text-brand"
+          aria-hidden="true"
+        />
+        <span className="max-w-[60ch]">
+          Интерактивната карта от Google Maps се зарежда само след Ваше
+          натискане, за да не се поставят бисквитки от трети страни.
+        </span>
       </p>
     </>
   );
