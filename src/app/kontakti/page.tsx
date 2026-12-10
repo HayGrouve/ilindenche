@@ -102,7 +102,7 @@ export default function KontaktiPage() {
                 style={{ "--reveal-i": index } as React.CSSProperties}
               >
                 {/* Privacy-safe map (zero cookies on load) + map actions */}
-                <BuildingMapCard building={building}>
+                <BuildingMapCard building={building} priority={index === 0}>
                   <h3 className="mt-5 type-h3 font-bold text-foreground">
                     {building.label}
                   </h3>

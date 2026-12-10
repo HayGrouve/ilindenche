@@ -30,7 +30,7 @@ export function Reveal({ as: Tag = "div", className, children }: RevealProps) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     // Already on screen (or scrolled past) when the page hydrates: leave it.
-    if (element.getBoundingClientRect().top < window.innerHeight * 0.9) return;
+    if (element.getBoundingClientRect().top < window.innerHeight * 0.98) return;
 
     element.dataset.reveal = "pending";
     const observer = new IntersectionObserver(
@@ -40,7 +40,7 @@ export function Reveal({ as: Tag = "div", className, children }: RevealProps) {
           observer.disconnect();
         }
       },
-      { rootMargin: "0px 0px -8% 0px" }
+      { rootMargin: "0px 0px 40px 0px" }
     );
     observer.observe(element);
 

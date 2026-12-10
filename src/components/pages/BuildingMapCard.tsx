@@ -10,6 +10,7 @@ export interface BuildingMapCardProps {
   building: BuildingContact;
   /** Building facts shown between the map and the map actions. */
   children?: React.ReactNode;
+  priority?: boolean;
 }
 
 /** Exact coordinates for the interactive map, where known. */
@@ -24,7 +25,11 @@ const MAP_COORDS: Readonly<Record<string, string>> = {
  * Google Maps link and an explicit opt-in click-to-load interactive Google Maps iframe.
  * Layout: map, then `children` (the building facts), then the map actions.
  */
-export function BuildingMapCard({ building, children }: BuildingMapCardProps) {
+export function BuildingMapCard({
+  building,
+  children,
+  priority = false,
+}: BuildingMapCardProps) {
   const [mapLoaded, setMapLoaded] = React.useState(false);
   const coords = MAP_COORDS[building.id];
 
@@ -59,6 +64,7 @@ export function BuildingMapCard({ building, children }: BuildingMapCardProps) {
           building={building}
           onActivate={() => setMapLoaded(true)}
           activateLabel={`Заредете интерактивна карта за ${building.label} – ${building.address}`}
+          priority={priority}
         />
       )}
 

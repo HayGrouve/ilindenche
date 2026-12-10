@@ -18,6 +18,7 @@ export interface BuildingMapFigureProps {
   /** Makes the preview a button (the contacts page loads the live map). */
   onActivate?: () => void;
   activateLabel?: string;
+  priority?: boolean;
 }
 
 /**
@@ -30,12 +31,14 @@ export function BuildingMapFigure({
   building,
   onActivate,
   activateLabel,
+  priority = false,
 }: BuildingMapFigureProps) {
   const image = (
     <Image
       src={BUILDING_MAP_SRC[building.id]}
       alt={`Карта на местоположението на ${building.label} – ${building.address}`}
       fill
+      priority={priority}
       sizes="(max-width: 768px) min(100vw, 576px), 552px"
       className="object-cover object-center"
     />

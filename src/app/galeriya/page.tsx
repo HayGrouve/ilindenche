@@ -92,6 +92,7 @@ export default function GalleryPage() {
                           src={coverSrc}
                           alt={coverAlt}
                           fill
+                          priority={index === 0}
                           sizes={
                             asRows
                               ? "(max-width: 768px) 100vw, 440px"

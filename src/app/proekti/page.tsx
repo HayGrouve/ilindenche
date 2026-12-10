@@ -28,7 +28,13 @@ const STATUS_ARCHIVED_PILL =
   "inline-flex items-center rounded-pill bg-secondary px-3 py-0.5 type-meta font-semibold text-foreground";
 
 /** A project as a two-column courtyard card: title and facts left, cover and summary right. */
-function ProjectRow({ project }: { project: Project }) {
+function ProjectRow({
+  project,
+  priority = false,
+}: {
+  project: Project;
+  priority?: boolean;
+}) {
   const coverAlt = resolveImageAlt(project.coverAlt, project.title);
   const isActive = project.status === "active";
 
@@ -74,6 +80,7 @@ function ProjectRow({ project }: { project: Project }) {
               src={project.coverImage}
               alt={coverAlt}
               fill
+              priority={priority}
               sizes="(max-width: 768px) 100vw, 448px"
               className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out motion-safe:group-hover:scale-[1.03]"
             />
@@ -133,7 +140,7 @@ export default function ProjectsPage() {
                     { "--reveal-i": Math.min(index, 6) } as React.CSSProperties
                   }
                 >
-                  <ProjectRow project={project} />
+                  <ProjectRow project={project} priority={index === 0} />
                 </li>
               ))}
             </Reveal>
@@ -167,7 +174,7 @@ export default function ProjectsPage() {
                     { "--reveal-i": Math.min(index, 6) } as React.CSSProperties
                   }
                 >
-                  <ProjectRow project={project} />
+                  <ProjectRow project={project} priority={index === 0} />
                 </li>
               ))}
             </Reveal>
