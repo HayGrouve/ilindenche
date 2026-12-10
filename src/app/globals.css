@@ -6,6 +6,65 @@
  * „Двор“ Design System — ДГ № 52 „Илинденче“ (София)
  * Light-mode only in v1. All brand colors are isolated in 4 swappable CSS
  * custom properties below for a 1-minute retune when the final logo arrives.
+ *
+ * RULES (every page consumes these; do not invent local variants)
+ *
+ * Type — Sofia Sans, one scale, used through the `type-*` utilities:
+ *   type-fine  13px       only the day-cell sublabel in the menu widgets
+ *   type-meta  15px       dates, terms, captions, footer small print
+ *   type-body  17px/1.6   every paragraph, control and nav item (body default)
+ *   type-lead  19px       one intro paragraph per page, wordmark, list leads
+ *   type-h3    22px       item titles, key facts
+ *   type-h2    28 → 32px  section headings (use `.section-heading`)
+ *   type-h1    34 → 52px  page title; also the big day number in date blocks
+ *   type-display 38 → 52 → 64px  the homepage welcome only, weight 800
+ *   The utilities are named `type-*`, not `text-*`, on purpose: the `cn()`
+ *   merger treats an unknown `text-*` as a colour and drops it next to
+ *   `text-foreground`. Sentence case always; no uppercase tracked labels.
+ *
+ * Shape — one radius, 6px (`--radius`), for buttons, inputs, photos and any
+ *   contained surface. No pills, no circles except the logo mark and real
+ *   switches. No shadows, no hover lift, no image zoom.
+ *
+ * Layout — content sits on the page, grouped by whitespace, a hairline
+ *   (`border-t border-border`) or a full-bleed band. Bands are SOLID colour,
+ *   never gradients: page mint (default), white, strong mint
+ *   (`--mint-strong`), marigold (`--brand-accent`, ink text only), green or
+ *   deep forest (white text). A section divider under a heading is a 2px ink
+ *   rule, used sparingly; 1px pale rules only separate rows in a list. A band
+ *   is a full-width element whose content sits in `max-w-6xl px-5 lg:px-8`
+ *   (`PAGE_CONTAINER`) with `py-16 lg:py-24` (`BAND_PADDING`; the last band
+ *   of a page on page mint uses `BAND_PADDING_TOP`). `.card-dvor` (white,
+ *   bordered) is only for a self-contained tool. <main> owns the gap above
+ *   the footer (64px): pages add no bottom margin or padding of their own. A
+ *   page whose last band must touch the footer sets `data-flush-footer` on
+ *   its root. Every inner page starts with `<PageHeader>` (page-parts.tsx).
+ *
+ * Borders — `--border` (pale) is decorative: hairlines between rows, frames
+ *   of photos and cards. `--input` (3:1 on white, page mint and strong mint)
+ *   is the edge of anything operable: inputs, selects, unpressed toggles,
+ *   day cells, segmented controls. Never use `border-border` on a control.
+ *
+ * Text colour — paragraphs are ink (`text-foreground`). Muted green
+ *   (`text-muted-foreground`) is for meta only: dates, dt labels, captions,
+ *   and never on marigold.
+ *
+ * Motion — colour/underline transitions only, plus one load moment on the
+ *   homepage hero (`.hero-rise`), disabled under prefers-reduced-motion.
+ *
+ * Links and buttons — `.link-text` for standalone text links (green, 600,
+ *   underlined, nothing appended; its vertical padding gives a 44px tap
+ *   target without moving the line). `.link-inline` is the same link inside
+ *   a sentence, without the padding. `.link-cover` is the title link of a
+ *   list row: its ::after covers the nearest `relative` ancestor, so the
+ *   whole row is one target. `.btn-pill` primary, `.btn-pill-outline`
+ *   secondary (legacy names, 6px rectangles, 44px tall). `.segment` is one
+ *   half of a joined two-option control; state comes from `aria-pressed` /
+ *   `aria-selected`. A selected toggle is never marked by colour alone.
+ *   Marigold is the single accent.
+ *
+ * Icons — functional only (phone, external link, PDF/download, print, menu,
+ *   close, dropdown chevron). Phosphor `regular` weight, no icon badges.
  */
 :root {
   /* 4 Swappable Brand Tokens */
@@ -13,6 +72,12 @@
   --brand-deep: #0F3027;   /* Dark forest footer */
   --brand-soft: #F2F7F3;   /* Soft mint page surface */
   --brand-accent: #F3B53F; /* Marigold highlight — 7.98:1 with #132E20 */
+  --brand-hover: #145033;  /* Pressed / hover state of the linden green */
+  --brand-accent-hover: #EAB034; /* Hover state of the marigold */
+  --brand-deep-muted: #C4DCCD;   /* Secondary text on the deep forest footer */
+  --band-warm: #FBF4E1;    /* Very soft marigold tint (announcement band) */
+  --mint-strong: #D5E7DA;  /* Solid mint a step above the page: hero band, tiles */
+  --mint-strong-hover: #C6DDCD;
 
   /* Semantic Surface & Ink Tokens */
   --background: var(--brand-soft);
@@ -30,15 +95,16 @@
   --accent: var(--brand-accent);
   --accent-foreground: #132E20;
   --destructive: #B42318;
-  --border: #D3E3D8;
-  --input: #B9CFC0;
+  --border: #D3E3D8;       /* Decorative hairlines only */
+  /* Edge of operable controls: 4.05:1 on #FFFFFF, 3.73:1 on page mint,
+     3.13:1 on strong mint (WCAG 1.4.11 needs 3:1). */
+  --input: #5F8771;
   --ring: var(--brand);
 
   /* Shape Tokens */
-  --radius: 1.25rem; /* 20px card radius */
-  --radius-card: 20px;
-  --radius-sm: 12px;
-  --radius-pill: 9999px;
+  --radius: 6px; /* The one radius. Every other radius token resolves to it. */
+  --radius-card: var(--radius);
+  --radius-pill: var(--radius); /* Legacy name: there are no pills */
 
   /* Charts & Sidebar (unused in public v1, mapped to palette) */
   --chart-1: var(--brand);
@@ -57,14 +123,20 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-ubuntu), system-ui, "Segoe UI", "Noto Sans", sans-serif;
-  --font-heading: var(--font-ubuntu), system-ui, "Segoe UI", "Noto Sans", sans-serif;
+  --font-sans: var(--font-sofia-sans), system-ui, "Segoe UI", "Noto Sans", sans-serif;
+  --font-heading: var(--font-sofia-sans), system-ui, "Segoe UI", "Noto Sans", sans-serif;
 
   /* Brand & Semantic Colors */
   --color-brand: var(--brand);
   --color-brand-deep: var(--brand-deep);
   --color-brand-soft: var(--brand-soft);
   --color-brand-accent: var(--brand-accent);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-accent-hover: var(--brand-accent-hover);
+  --color-brand-deep-muted: var(--brand-deep-muted);
+  --color-band-warm: var(--band-warm);
+  --color-mint-strong: var(--mint-strong);
+  --color-mint-strong-hover: var(--mint-strong-hover);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -100,15 +172,92 @@
   --color-sidebar-ring: var(--sidebar-ring);
 
   /* Shape Tokens */
-  --radius-sm: 12px;
-  --radius-md: 16px;
-  --radius-lg: var(--radius-card);
-  --radius-xl: var(--radius-card);
-  --radius-2xl: 24px;
-  --radius-3xl: 28px;
-  --radius-4xl: 9999px;
+  --radius-xs: var(--radius);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
+  --radius-4xl: var(--radius);
   --radius-card: var(--radius-card);
   --radius-pill: var(--radius-pill);
+}
+
+/* Type scale (see the rules block at the top of this file). */
+@theme static {
+  --type-fine: 0.8125rem;  /* 13px */
+  --type-meta: 0.9375rem;  /* 15px */
+  --type-body: 1.0625rem;  /* 17px */
+  --type-lead: 1.1875rem;  /* 19px */
+  --type-h3: 1.375rem;     /* 22px */
+  --type-h2-sm: 1.75rem;   /* 28px, below md */
+  --type-h2: 2rem;         /* 32px */
+  --type-h1-sm: 2.125rem;  /* 34px, below md */
+  --type-h1: 3.25rem;      /* 52px */
+  --type-display-sm: 2.375rem; /* 38px, below md */
+  --type-display: 4rem;        /* 64px, from lg (52px between md and lg) */
+}
+
+@utility type-fine {
+  font-size: var(--type-fine);
+  line-height: var(--tw-leading, 1.3);
+}
+
+@utility type-meta {
+  font-size: var(--type-meta);
+  line-height: var(--tw-leading, 1.5);
+}
+
+@utility type-body {
+  font-size: var(--type-body);
+  line-height: var(--tw-leading, 1.6);
+}
+
+@utility type-lead {
+  font-size: var(--type-lead);
+  line-height: var(--tw-leading, 1.55);
+}
+
+@utility type-h3 {
+  font-size: var(--type-h3);
+  line-height: var(--tw-leading, 1.3);
+}
+
+@utility type-h2 {
+  font-size: var(--type-h2-sm);
+  line-height: var(--tw-leading, 1.15);
+  letter-spacing: -0.01em;
+
+  @media (width >= 48rem) {
+    font-size: var(--type-h2);
+  }
+}
+
+@utility type-h1 {
+  font-size: var(--type-h1-sm);
+  line-height: var(--tw-leading, 1.1);
+  letter-spacing: -0.015em;
+
+  @media (width >= 48rem) {
+    font-size: var(--type-h1);
+    line-height: var(--tw-leading, 1.06);
+  }
+}
+
+@utility type-display {
+  font-size: var(--type-display-sm);
+  line-height: var(--tw-leading, 1.06);
+  letter-spacing: -0.02em;
+
+  @media (width >= 48rem) {
+    font-size: var(--type-h1);
+  }
+
+  @media (width >= 64rem) {
+    font-size: var(--type-display);
+    line-height: var(--tw-leading, 1.02);
+  }
 }
 
 @layer base {
@@ -123,7 +272,15 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+    /* Sofia Sans runs small: 17px body with open leading. */
+    font-size: var(--type-body);
+    line-height: 1.6;
     text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
   }
 
   button:not(:disabled),
@@ -147,10 +304,9 @@
   background: var(--brand);
   color: #FFFFFF;
   padding: 0.625rem 1.25rem;
-  font-size: 0.9375rem;
+  font-size: var(--type-body);
   font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 8px 24px -8px rgba(15, 48, 39, 0.45);
 }
 
 .skip-link:focus {
@@ -158,42 +314,49 @@
 }
 
 /* „Двор“ Reusable Helpers */
+
+/* Primary button. Class name is legacy: the shape is a 6px rectangle. */
 .btn-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 2.75rem;
   border-radius: var(--radius-pill);
+  border: 1.5px solid var(--brand);
   background-color: var(--brand);
   color: #FFFFFF;
-  padding: 0.625rem 1.25rem;
-  font-size: 0.9375rem;
+  padding: 0.5rem 1.25rem;
+  font-size: var(--type-body);
   font-weight: 600;
   line-height: 1.25;
-  transition: background-color 150ms ease, transform 120ms ease;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .btn-pill:hover {
-  background-color: #145033;
+  border-color: var(--brand-hover);
+  background-color: var(--brand-hover);
 }
 
-.btn-pill:active {
-  transform: translateY(1px);
-}
-
+/* Secondary button: 1.5px green outline. */
 .btn-pill-outline {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 2.75rem;
   border-radius: var(--radius-pill);
   border: 1.5px solid var(--brand);
-  background-color: #FFFFFF;
+  background-color: transparent;
   color: var(--brand);
-  padding: 0.5625rem 1.125rem;
-  font-size: 0.9375rem;
+  padding: 0.5rem 1.25rem;
+  font-size: var(--type-body);
   font-weight: 600;
   line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
   transition: background-color 150ms ease, color 150ms ease;
 }
 
@@ -202,10 +365,139 @@
   color: #FFFFFF;
 }
 
+/* Section heading (h2): the one heading style between page title and items. */
+@layer components {
+  .section-heading {
+    @apply type-h2;
+    color: var(--foreground);
+    font-weight: 700;
+  }
+}
+
+/* Text link: green, semibold, underlined. Nothing appended.
+   `.link-text` is the standalone link: inline vertical padding lifts the tap
+   area to 44px without moving the line. `.link-inline` is the same link
+   inside a sentence, without the padding. */
+@layer components {
+  .link-text,
+  .link-inline {
+    border-radius: var(--radius);
+    color: var(--brand);
+    font-weight: 600;
+    text-decoration-line: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    transition: color 150ms ease;
+  }
+
+  .link-text {
+    padding-block: 0.75rem;
+  }
+
+  .link-text:hover,
+  .link-inline:hover {
+    color: var(--brand-deep);
+  }
+
+  /* A text button with nothing to do keeps its place, quietly. */
+  .link-text:disabled {
+    color: var(--muted-foreground);
+    text-decoration-line: none;
+    cursor: default;
+  }
+  /* Title link of a list row. The row (`relative`) becomes one target. */
+  .link-cover {
+    border-radius: var(--radius);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    transition: color 150ms ease;
+  }
+
+  .link-cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .link-cover:hover {
+    color: var(--brand);
+    text-decoration-line: underline;
+  }
+
+  /* One half of a joined two-option control (unit switch, view switch).
+     Selected = solid green and bold; unselected = white with a 3:1 edge. */
+  .segment {
+    position: relative;
+    min-height: 2.75rem;
+    border: 1px solid var(--input);
+    background-color: #FFFFFF;
+    color: var(--foreground);
+    padding: 0.375rem 0.75rem;
+    font-size: var(--type-meta);
+    font-weight: 600;
+    line-height: 1.25;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+
+  .segment:first-child {
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+
+  .segment:last-child {
+    margin-left: -1px;
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+
+  .segment:hover {
+    background-color: var(--brand-soft);
+  }
+
+  .segment[aria-pressed="true"],
+  .segment[aria-selected="true"] {
+    z-index: 10;
+    border-color: var(--brand);
+    background-color: var(--brand);
+    color: #FFFFFF;
+    font-weight: 700;
+  }
+
+  .segment:focus-visible {
+    z-index: 20;
+  }
+}
+
+/* The one allowed contained surface (self-contained tools only). */
 .card-dvor {
   border-radius: var(--radius-card);
   border: 1px solid var(--border);
   background-color: var(--card);
+}
+
+/* The one load moment: homepage hero photo composition. The three layers are
+   siblings and stagger by 80ms. Without motion preference they just appear. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes hero-rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .hero-rise {
+    animation: hero-rise 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .hero-rise:nth-child(2) {
+    animation-delay: 80ms;
+  }
+
+  .hero-rise:nth-child(3) {
+    animation-delay: 160ms;
+  }
 }
 
 .tabular-nums {

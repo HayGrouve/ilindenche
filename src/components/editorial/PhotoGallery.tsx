@@ -5,8 +5,6 @@ import Image from "next/image";
 import {
   CaretLeftIcon,
   CaretRightIcon,
-  ImagesIcon,
-  MagnifyingGlassPlusIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import type { MediaPhoto } from "@/lib/types";
@@ -129,34 +127,27 @@ export function PhotoGallery({
     }
 
     return (
-      <section className="card-dvor flex flex-col items-center gap-3 px-6 py-12 text-center">
-        <span className="inline-grid size-12 place-items-center rounded-full bg-secondary text-[var(--brand)]">
-          <ImagesIcon weight="duotone" className="size-6" aria-hidden="true" />
-        </span>
-        <p className="max-w-md text-base text-muted-foreground">
-          {emptyMessage}
-        </p>
-      </section>
+      <p className="max-w-[65ch] rounded-md bg-mint-strong px-5 py-5 text-foreground sm:px-6">
+        {emptyMessage}
+      </p>
     );
   }
 
+  const controlButton =
+    "inline-grid size-11 shrink-0 place-items-center rounded-md bg-white text-foreground transition-colors hover:bg-mint-strong focus-visible:outline-white";
+
   return (
-    <section
-      aria-label={heading ?? "Фотогалерия"}
-      className="flex flex-col gap-4"
-    >
+    <section aria-label={heading ?? "Фотогалерия"}>
       {heading ? (
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-            {heading}
-          </h2>
-          <span className="text-sm font-medium text-muted-foreground tabular-nums">
+        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b-2 border-foreground pb-4">
+          <h2 className="section-heading">{heading}</h2>
+          <span className="type-meta text-muted-foreground tabular-nums">
             {formatPhotoCountBg(photos.length)}
           </span>
         </div>
       ) : null}
 
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-6 lg:grid-cols-4">
         {photos.map((photo, index) => {
           const alt = clientFallbackAlt(photo, fallbackTitle, index);
           return (
@@ -168,25 +159,19 @@ export function PhotoGallery({
                 type="button"
                 onClick={() => openLightbox(index)}
                 aria-label={`Отворете снимка ${index + 1} от ${photos.length}: ${alt}`}
-                className="group relative block w-full overflow-hidden rounded-[var(--radius-md)] border border-border bg-white text-left transition-all hover:-translate-y-0.5 hover:border-[var(--brand)] hover:shadow-md"
+                className="block w-full rounded-md text-left"
               >
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+                <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-md bg-mint-strong">
                   <Image
                     src={photo.src}
                     alt={alt}
                     fill
                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                    className="object-cover"
                   />
-                  <span
-                    aria-hidden="true"
-                    className="absolute right-2.5 bottom-2.5 inline-grid size-8 place-items-center rounded-full bg-[var(--brand-deep)]/80 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-                  >
-                    <MagnifyingGlassPlusIcon weight="bold" className="size-4" />
-                  </span>
-                </div>
+                </span>
                 {photo.caption ? (
-                  <span className="line-clamp-2 block px-3 py-2 text-xs leading-snug text-muted-foreground">
+                  <span className="mt-2 line-clamp-2 block type-meta text-muted-foreground">
                     {photo.caption}
                   </span>
                 ) : null}
@@ -202,7 +187,7 @@ export function PhotoGallery({
           role="dialog"
           aria-modal="true"
           aria-label={`Преглед на снимка ${activeIndex + 1} от ${photos.length}`}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#091c16]/92 p-4 backdrop-blur-xs sm:p-6"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-brand-deep/95 p-4 sm:p-6"
           onClick={(event) => {
             if (event.target === event.currentTarget) {
               closeLightbox();
@@ -211,10 +196,7 @@ export function PhotoGallery({
         >
           {/* Top toolbar */}
           <div className="mb-3 flex w-full max-w-5xl items-center justify-between gap-4 text-white">
-            <p
-              className="rounded-full bg-white/15 px-3.5 py-1 text-sm font-semibold tabular-nums"
-              aria-live="polite"
-            >
+            <p className="font-semibold tabular-nums" aria-live="polite">
               Снимка {activeIndex + 1} от {photos.length}
             </p>
             <button
@@ -222,9 +204,9 @@ export function PhotoGallery({
               type="button"
               onClick={closeLightbox}
               aria-label="Затворете прегледа на снимката"
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-[var(--brand-soft)]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-white px-4 py-2 font-semibold text-foreground transition-colors hover:bg-mint-strong focus-visible:outline-white"
             >
-              <XIcon weight="bold" className="size-4" aria-hidden="true" />
+              <XIcon className="size-5" aria-hidden="true" />
               Затворете
             </button>
           </div>
@@ -236,17 +218,13 @@ export function PhotoGallery({
                 type="button"
                 onClick={showPrev}
                 aria-label="Предишна снимка"
-                className="inline-grid size-11 shrink-0 place-items-center rounded-full bg-white/95 text-foreground shadow-lg transition-colors hover:bg-[var(--brand-accent)]"
+                className={controlButton}
               >
-                <CaretLeftIcon
-                  weight="bold"
-                  className="size-5"
-                  aria-hidden="true"
-                />
+                <CaretLeftIcon className="size-5" aria-hidden="true" />
               </button>
             ) : null}
 
-            <div className="relative h-[68vh] w-full overflow-hidden rounded-[var(--radius-md)] bg-black/25">
+            <div className="relative h-[68vh] min-w-0 flex-1 overflow-hidden rounded-md">
               <Image
                 src={activePhoto.src}
                 alt={clientFallbackAlt(activePhoto, fallbackTitle, activeIndex)}
@@ -262,24 +240,20 @@ export function PhotoGallery({
                 type="button"
                 onClick={showNext}
                 aria-label="Следваща снимка"
-                className="inline-grid size-11 shrink-0 place-items-center rounded-full bg-white/95 text-foreground shadow-lg transition-colors hover:bg-[var(--brand-accent)]"
+                className={controlButton}
               >
-                <CaretRightIcon
-                  weight="bold"
-                  className="size-5"
-                  aria-hidden="true"
-                />
+                <CaretRightIcon className="size-5" aria-hidden="true" />
               </button>
             ) : null}
           </div>
 
           {/* Caption & keyboard hint */}
           <div className="mt-3 flex w-full max-w-4xl flex-col items-center gap-1 text-center text-white">
-            <p className="text-sm leading-relaxed text-white/95 sm:text-base">
+            <p>
               {activePhoto.caption ??
                 clientFallbackAlt(activePhoto, fallbackTitle, activeIndex)}
             </p>
-            <p className="text-xs text-white/70">
+            <p className="type-meta text-brand-deep-muted">
               Използвайте стрелките наляво/надясно за смяна на снимка и клавиша
               Escape за затваряне.
             </p>

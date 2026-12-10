@@ -2,17 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  ArrowLeftIcon,
-  CalendarBlankIcon,
-  CameraIcon,
-} from "@phosphor-icons/react/dist/ssr";
-import { Breadcrumbs } from "@/components/editorial/Breadcrumbs";
+  PAGE_BODY_GAP,
+  PAGE_CONTAINER,
+  PageHeader,
+} from "@/components/pages/page-parts";
 import { PhotoGallery } from "@/components/editorial/PhotoGallery";
 import {
   formatBgDateLong,
   formatPhotoCountBg,
 } from "@/components/editorial/format-bg-date";
-import { Badge } from "@/components/ui/badge";
 import { getAlbumBySlug, getAllAlbums } from "@/lib/content";
 
 export const dynamicParams = false;
@@ -59,65 +57,38 @@ export default async function GalleryAlbumPage({
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <Breadcrumbs
-        items={[
-          { label: "Начало", href: "/" },
+    <div className={PAGE_CONTAINER}>
+      <PageHeader
+        className="max-w-4xl"
+        breadcrumbs={[
           { label: "Галерия", href: "/galeriya" },
           { label: album.title },
         ]}
+        title={album.title}
+        dateline={
+          <>
+            <time dateTime={album.date}>{formatBgDateLong(album.date)}</time>
+            {album.photos.length > 0
+              ? `, ${formatPhotoCountBg(album.photos.length)}`
+              : null}
+          </>
+        }
+        lead={album.description}
       />
 
-      <header className="mb-8 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <time
-            dateTime={album.date}
-            className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3.5 py-1 text-sm font-semibold text-[var(--brand)] tabular-nums"
-          >
-            <CalendarBlankIcon
-              weight="bold"
-              className="size-4"
-              aria-hidden="true"
-            />
-            {formatBgDateLong(album.date)}
-          </time>
-
-          <Badge
-            variant="outline"
-            className="h-auto gap-1.5 rounded-full border-border bg-white px-3.5 py-1 text-sm font-semibold text-foreground tabular-nums"
-          >
-            <CameraIcon
-              weight="bold"
-              className="size-4 text-[var(--brand)]"
-              aria-hidden="true"
-            />
-            {formatPhotoCountBg(album.photos.length)}
-          </Badge>
-        </div>
-
-        <h1 className="text-3xl leading-tight font-bold tracking-tight text-foreground sm:text-4xl">
-          {album.title}
-        </h1>
-
-        {album.description ? (
-          <p className="max-w-3xl text-base leading-relaxed text-muted-foreground">
-            {album.description}
-          </p>
-        ) : null}
-      </header>
-
-      <PhotoGallery
-        photos={album.photos}
-        fallbackTitle={album.title}
-        emptyMessage="Снимките в този албум предстои да бъдат публикувани скоро."
-      />
+      <div className={PAGE_BODY_GAP}>
+        <PhotoGallery
+          photos={album.photos}
+          fallbackTitle={album.title}
+          emptyMessage="Снимките в този албум предстои да бъдат публикувани скоро."
+        />
+      </div>
 
       <nav
         aria-label="Навигация към всички албуми"
-        className="mt-10 border-t border-border pt-6"
+        className="mt-14 border-t border-border pt-6 lg:mt-20"
       >
-        <Link href="/galeriya" className="btn-pill-outline">
-          <ArrowLeftIcon weight="bold" className="size-4" aria-hidden="true" />
+        <Link href="/galeriya" className="link-text">
           Всички албуми в Галерия
         </Link>
       </nav>

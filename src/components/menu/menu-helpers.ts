@@ -39,6 +39,18 @@ export const DAY_PILL_SHORT_LABELS: Readonly<Record<DayKey, string>> = {
   fri: "Пет",
 };
 
+/** Quiet allergen tag; turns solid marigold when picked in the filter. */
+export const ALLERGEN_TAG_CLASS =
+  "inline-flex items-center rounded-md border-2 px-1.5 type-meta leading-snug transition-colors";
+export const ALLERGEN_TAG_IDLE_CLASS =
+  "border-transparent bg-mint-strong font-medium text-foreground";
+/** A picked allergen: marigold plus a 2px ink edge and bold text, so the
+    match does not depend on colour. */
+export const ALLERGEN_TAG_HIT_CLASS =
+  "border-foreground bg-brand-accent font-bold text-foreground";
+/** Plain-text marker for a dish that differs in Ясла. */
+export const NURSERY_DIFF_CLASS = "type-meta font-semibold text-brand";
+
 export interface MenuPdfLink {
   unit: AgeUnit;
   label: string;

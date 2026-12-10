@@ -2,15 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  ArrowRightIcon,
-  BowlFoodIcon,
-  CookieIcon,
-  FilePdfIcon,
-  ForkKnifeIcon,
-  SparkleIcon,
-  SunHorizonIcon,
-} from "@phosphor-icons/react";
+import { FilePdfIcon } from "@phosphor-icons/react";
 import type { ResolvedWeeklyMenu } from "@/lib/menu-parser";
 import type { AgeUnit, DayKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -49,6 +41,13 @@ function resolveDayKeyForIso(
   }
   return days[0].dayKey;
 }
+
+const SURFACE = "card-dvor flex h-full flex-col overflow-hidden";
+/** Solid green title block: the widget is the lively cell of the homepage. */
+const HEADER = "bg-brand px-5 py-5 text-white sm:px-7 sm:py-6";
+const BODY = "flex flex-1 flex-col p-5 sm:p-7";
+const MEAL_TERM = "type-meta font-semibold text-brand";
+const MEAL_UNIT_NOTE = "font-medium text-muted-foreground";
 
 export function TodayMenuHomeCard({
   kindergartenMenu,
@@ -94,28 +93,22 @@ export function TodayMenuHomeCard({
 
   if (!activeMenu) {
     return (
-      <section
-        aria-labelledby="today-plate-heading"
-        className="card-dvor flex h-full flex-col justify-between p-6 shadow-xs"
-      >
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 text-[var(--brand)]">
-            <span className="inline-grid size-9 place-items-center rounded-full bg-[var(--brand-accent)] text-foreground">
-              <BowlFoodIcon weight="bold" className="size-5" aria-hidden="true" />
-            </span>
-            <h2 id="today-plate-heading" className="text-xl font-bold text-foreground">
-              Днес в чинията
-            </h2>
-          </div>
-          <p className="text-sm leading-relaxed text-muted-foreground">
+      <section aria-labelledby="today-plate-heading" className={SURFACE}>
+        <div className={HEADER}>
+          <h3
+            id="today-plate-heading"
+            className="section-heading font-extrabold text-white"
+          >
+            Днес в чинията
+          </h3>
+        </div>
+        <div className={BODY}>
+          <p>
             Актуалното седмично меню се публикува всяка седмица за звената
             „Детска градина“ и „Ясла“.
           </p>
-        </div>
-        <div className="mt-6">
-          <Link href="/sedmichno-menyu" className="btn-pill w-full">
+          <Link href="/sedmichno-menyu" className="btn-pill mt-auto w-full">
             Към седмичното меню
-            <ArrowRightIcon weight="bold" className="size-4" aria-hidden="true" />
           </Link>
         </div>
       </section>
@@ -132,218 +125,178 @@ export function TodayMenuHomeCard({
   const isSelectedToday =
     isCurrentWeek && Boolean(selectedDay) && todayDayKey === selectedDay?.dayKey;
 
+  const units: readonly { id: AgeUnit; label: string }[] = [
+    { id: "kindergarten", label: "Детска градина" },
+    { id: "nursery", label: "Ясла (1–3 г.)" },
+  ];
+
   return (
-    <section
-      aria-labelledby="today-plate-heading"
-      className="card-dvor flex h-full flex-col justify-between overflow-hidden shadow-xs"
-    >
-      <div>
-        {/* Card top header */}
-        <div className="border-b border-border bg-[var(--brand-soft)]/70 px-5 pt-5 pb-4 sm:px-6">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span className="inline-grid size-9 shrink-0 place-items-center rounded-full bg-[var(--brand-accent)] text-foreground">
-                <BowlFoodIcon weight="bold" className="size-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h2
-                  id="today-plate-heading"
-                  className="text-lg leading-tight font-bold text-foreground sm:text-xl"
-                >
-                  Днес в чинията
-                </h2>
-                <p className="mt-0.5 text-xs font-medium text-muted-foreground tabular-nums">
-                  Седмица {activeMenu.weekLabel}
-                </p>
-              </div>
-            </div>
-            {isSelectedToday ? (
-              <span className="rounded-full bg-[var(--brand)] px-2.5 py-0.5 text-xs font-bold text-white">
-                Днес
-              </span>
-            ) : null}
-          </div>
+    <section aria-labelledby="today-plate-heading" className={SURFACE}>
+      <div
+        className={cn(
+          HEADER,
+          "flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1"
+        )}
+      >
+        <h3
+          id="today-plate-heading"
+          className="section-heading font-extrabold text-white"
+        >
+          Днес в чинията
+        </h3>
+        <p className="font-semibold tabular-nums">
+          Седмица {activeMenu.weekLabel}
+        </p>
+      </div>
 
-          {/* Unit switcher: Детска градина / Ясла */}
-          <div
-            role="group"
-            aria-label="Избор на звено"
-            className="mt-4 grid grid-cols-2 gap-1.5 rounded-full border border-border bg-white p-1"
-          >
+      <div className={BODY}>
+        {/* Unit switcher: Детска градина / Ясла */}
+        <div
+          role="group"
+          aria-label="Избор на звено"
+          className="grid grid-cols-2"
+        >
+          {units.map((option) => (
             <button
+              key={option.id}
               type="button"
-              onClick={() => setUnit("kindergarten")}
-              aria-pressed={unit === "kindergarten"}
-              className={cn(
-                "rounded-full px-3 py-1.5 text-xs font-bold transition-colors sm:text-sm",
-                unit === "kindergarten"
-                  ? "bg-[var(--brand)] text-white"
-                  : "text-foreground hover:bg-secondary"
-              )}
+              onClick={() => setUnit(option.id)}
+              aria-pressed={unit === option.id}
+              className="segment"
             >
-              Детска градина
+              {option.label}
             </button>
-            <button
-              type="button"
-              onClick={() => setUnit("nursery")}
-              aria-pressed={unit === "nursery"}
-              className={cn(
-                "rounded-full px-3 py-1.5 text-xs font-bold transition-colors sm:text-sm",
-                unit === "nursery"
-                  ? "bg-[var(--brand)] text-white"
-                  : "text-foreground hover:bg-secondary"
-              )}
-            >
-              Ясла (1–3 г.)
-            </button>
-          </div>
-
-          {/* Mon–Fri quick day selector */}
-          {activeMenu.hasStructuredMeals && activeMenu.days.length > 0 ? (
-            <div
-              role="group"
-              aria-label="Избор на ден от седмицата"
-              className="mt-3 grid grid-cols-5 gap-1"
-            >
-              {activeMenu.days.map((day) => {
-                const selected = selectedDay?.dayKey === day.dayKey;
-                const isToday = isCurrentWeek && todayDayKey === day.dayKey;
-                return (
-                  <button
-                    key={day.dayKey}
-                    type="button"
-                    onClick={() => handleSelectDay(day.dayKey)}
-                    aria-pressed={selected}
-                    className={cn(
-                      "flex flex-col items-center rounded-[10px] border px-1 py-1.5 text-xs transition-colors",
-                      selected
-                        ? "border-[var(--brand)] bg-[var(--brand)] font-bold text-white"
-                        : "border-border bg-white text-foreground hover:border-[var(--brand)]/50 hover:bg-secondary/60"
-                    )}
-                  >
-                    <span>{day.shortLabel}</span>
-                    <span
-                      className={cn(
-                        "text-[10px] tabular-nums",
-                        selected ? "text-white/85" : "text-muted-foreground"
-                      )}
-                    >
-                      {isToday ? "днес" : day.date}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
+          ))}
         </div>
 
-        {/* Meal list or PDF fallback */}
-        <div className="p-5 sm:p-6">
-          {activeMenu.hasStructuredMeals && selectedDay ? (
-            <div className="space-y-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-bold text-foreground tabular-nums">
-                  {selectedDay.dayLabel}, {selectedDay.date}
-                </p>
-                {unit === "nursery" && selectedDay.hasNurseryDiff ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-accent)]/35 px-2.5 py-0.5 text-[11px] font-bold text-foreground">
-                    <SparkleIcon weight="fill" className="size-3" aria-hidden="true" />
-                    различно в Ясла
+        {/* Mon–Fri quick day selector */}
+        {activeMenu.hasStructuredMeals && activeMenu.days.length > 0 ? (
+          <div
+            role="group"
+            aria-label="Избор на ден от седмицата"
+            className="mt-3 grid grid-cols-5 gap-1.5"
+          >
+            {activeMenu.days.map((day) => {
+              const selected = selectedDay?.dayKey === day.dayKey;
+              const isToday = isCurrentWeek && todayDayKey === day.dayKey;
+              return (
+                <button
+                  key={day.dayKey}
+                  type="button"
+                  onClick={() => handleSelectDay(day.dayKey)}
+                  aria-pressed={selected}
+                  className={cn(
+                    "flex min-h-14 flex-col items-center justify-center rounded-md border px-1 leading-tight transition-colors",
+                    selected
+                      ? "border-brand bg-brand text-white"
+                      : "border-input bg-white text-foreground hover:border-brand hover:bg-brand-soft"
+                  )}
+                >
+                  <span className="type-body leading-tight font-semibold">{day.shortLabel}</span>
+                  <span
+                    className={cn(
+                      "type-fine tabular-nums",
+                      selected ? "text-white" : "text-muted-foreground"
+                    )}
+                  >
+                    {isToday ? "днес" : day.date}
                   </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {/* Meal list or PDF fallback */}
+        {activeMenu.hasStructuredMeals && selectedDay ? (
+          <div className="mt-7 mb-6">
+            {isSelectedToday ? (
+              <p className="type-meta font-semibold text-brand">Днес</p>
+            ) : null}
+            <p className="type-h3 font-bold text-foreground tabular-nums">
+              {selectedDay.dayLabel}, {selectedDay.date}
+            </p>
+            {unit === "nursery" && selectedDay.hasNurseryDiff ? (
+              <p className="type-meta text-muted-foreground">
+                различно в Ясла
+              </p>
+            ) : null}
+
+            <dl className="mt-3 divide-y divide-border border-t-2 border-foreground leading-normal">
+              <div className="py-3.5 sm:grid sm:grid-cols-[11rem_1fr] sm:gap-x-6">
+                <dt className={MEAL_TERM}>
+                  Закуска
+                  {selectedDay.breakfast.isNurseryDiff ? (
+                    <span className={MEAL_UNIT_NOTE}> (Ясла)</span>
+                  ) : null}
+                </dt>
+                <dd className="text-foreground">{selectedDay.breakfast.text}</dd>
+                {selectedDay.breakfast.snack10 ? (
+                  <dd className="mt-0.5 type-meta text-muted-foreground sm:col-start-2">
+                    <span className="font-semibold text-foreground">10:00 ч.:</span>{" "}
+                    {selectedDay.breakfast.snack10}
+                  </dd>
                 ) : null}
               </div>
 
-              <dl className="space-y-3 text-sm">
-                <div className="rounded-[14px] bg-[var(--brand-soft)]/70 p-3">
-                  <dt className="mb-1 flex items-center gap-1.5 text-xs font-bold tracking-wide text-[var(--brand)] uppercase">
-                    <SunHorizonIcon weight="bold" className="size-3.5" aria-hidden="true" />
-                    Закуска
-                    {selectedDay.breakfast.isNurseryDiff ? (
-                      <span className="ml-auto rounded-full bg-[var(--brand-accent)] px-2 py-0.5 text-[10px] font-bold text-foreground normal-case">
-                        Ясла
-                      </span>
-                    ) : null}
-                  </dt>
-                  <dd className="leading-snug font-medium text-foreground">
-                    {selectedDay.breakfast.text}
-                  </dd>
-                  {selectedDay.breakfast.snack10 ? (
-                    <dd className="mt-1 text-xs text-muted-foreground">
-                      <span className="font-semibold text-foreground">10:00 ч.:</span>{" "}
-                      {selectedDay.breakfast.snack10}
-                    </dd>
+              <div className="py-3.5 sm:grid sm:grid-cols-[11rem_1fr] sm:gap-x-6">
+                <dt className={MEAL_TERM}>Обяд</dt>
+                <dd className="space-y-0.5 text-foreground">
+                  {selectedDay.lunchFirst.text ? (
+                    <p>
+                      <span className="font-semibold text-muted-foreground">I:</span>{" "}
+                      {selectedDay.lunchFirst.text}
+                    </p>
                   ) : null}
-                </div>
+                  {selectedDay.lunchSecond.text ? (
+                    <p>
+                      <span className="font-semibold text-muted-foreground">II:</span>{" "}
+                      {selectedDay.lunchSecond.text}
+                    </p>
+                  ) : null}
+                  {selectedDay.lunchThird.text ? (
+                    <p>
+                      <span className="font-semibold text-muted-foreground">III:</span>{" "}
+                      {selectedDay.lunchThird.text}
+                    </p>
+                  ) : null}
+                </dd>
+              </div>
 
-                <div className="rounded-[14px] bg-[var(--brand-soft)]/70 p-3">
-                  <dt className="mb-1 flex items-center gap-1.5 text-xs font-bold tracking-wide text-[var(--brand)] uppercase">
-                    <ForkKnifeIcon weight="bold" className="size-3.5" aria-hidden="true" />
-                    Обяд
-                  </dt>
-                  <dd className="space-y-1 text-foreground">
-                    {selectedDay.lunchFirst.text ? (
-                      <p className="leading-snug">
-                        <span className="font-semibold text-muted-foreground">I:</span>{" "}
-                        {selectedDay.lunchFirst.text}
-                      </p>
-                    ) : null}
-                    {selectedDay.lunchSecond.text ? (
-                      <p className="leading-snug">
-                        <span className="font-semibold text-muted-foreground">II:</span>{" "}
-                        {selectedDay.lunchSecond.text}
-                      </p>
-                    ) : null}
-                    {selectedDay.lunchThird.text ? (
-                      <p className="leading-snug">
-                        <span className="font-semibold text-muted-foreground">III:</span>{" "}
-                        {selectedDay.lunchThird.text}
-                      </p>
-                    ) : null}
-                  </dd>
-                </div>
+              <div className="py-3.5 sm:grid sm:grid-cols-[11rem_1fr] sm:gap-x-6">
+                <dt className={MEAL_TERM}>
+                  Следобедна закуска
+                  {selectedDay.afternoonSnack.isNurseryDiff ? (
+                    <span className={MEAL_UNIT_NOTE}> (Ясла)</span>
+                  ) : null}
+                </dt>
+                <dd className="text-foreground">
+                  {selectedDay.afternoonSnack.text}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        ) : (
+          <div className="mt-7 mb-6 border-t-2 border-foreground pt-5">
+            <p className="text-foreground">
+              Менюто за тази седмица е публикувано в PDF формат.
+            </p>
+            {activeMenu.pdfUrl ? (
+              <a
+                href={activeMenu.pdfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-pill-outline mt-4"
+              >
+                <FilePdfIcon className="size-5" aria-hidden="true" />
+                Изтеглете PDF меню
+              </a>
+            ) : null}
+          </div>
+        )}
 
-                <div className="rounded-[14px] bg-[var(--brand-soft)]/70 p-3">
-                  <dt className="mb-1 flex items-center gap-1.5 text-xs font-bold tracking-wide text-[var(--brand)] uppercase">
-                    <CookieIcon weight="bold" className="size-3.5" aria-hidden="true" />
-                    Следобедна закуска
-                    {selectedDay.afternoonSnack.isNurseryDiff ? (
-                      <span className="ml-auto rounded-full bg-[var(--brand-accent)] px-2 py-0.5 text-[10px] font-bold text-foreground normal-case">
-                        Ясла
-                      </span>
-                    ) : null}
-                  </dt>
-                  <dd className="leading-snug font-medium text-foreground">
-                    {selectedDay.afternoonSnack.text}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          ) : (
-            <div className="space-y-3 rounded-[14px] bg-[var(--brand-soft)] p-4">
-              <p className="text-sm leading-relaxed text-foreground">
-                Менюто за тази седмица е публикувано в PDF формат.
-              </p>
-              {activeMenu.pdfUrl ? (
-                <a
-                  href={activeMenu.pdfUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-pill-outline text-xs"
-                >
-                  <FilePdfIcon weight="bold" className="size-4" aria-hidden="true" />
-                  Изтеглете PDF меню
-                </a>
-              ) : null}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Footer link to full menu */}
-      <div className="border-t border-border bg-white px-5 py-4 sm:px-6">
-        <Link href="/sedmichno-menyu" className="btn-pill w-full">
+        <Link href="/sedmichno-menyu" className="btn-pill mt-auto w-full">
           Цялото седмично меню и алергени
-          <ArrowRightIcon weight="bold" className="size-4" aria-hidden="true" />
         </Link>
       </div>
     </section>

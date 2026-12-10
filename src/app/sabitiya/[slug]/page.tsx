@@ -2,13 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  ArrowLeftIcon,
-  CalendarBlankIcon,
-  FilePdfIcon,
-  ImagesIcon,
-} from "@phosphor-icons/react/dist/ssr";
-import { Breadcrumbs } from "@/components/editorial/Breadcrumbs";
+import { FilePdfIcon } from "@phosphor-icons/react/dist/ssr";
+import { PAGE_CONTAINER, PageHeader } from "@/components/pages/page-parts";
 import {
   EditorialProse,
   extractAttachedPdfs,
@@ -62,41 +57,24 @@ export default async function EventDetailPage({
   const coverAlt = resolveImageAlt(event.coverAlt, event.title);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
-      <Breadcrumbs
-        items={[
-          { label: "Начало", href: "/" },
-          { label: "Събития", href: "/sabitiya" },
-          { label: event.title },
-        ]}
-      />
-
-      <article className="flex flex-col gap-8">
-        <header className="flex flex-col gap-3">
-          <time
-            dateTime={event.date}
-            className="inline-flex w-fit items-center gap-1.5 rounded-full bg-secondary px-3.5 py-1 text-sm font-semibold text-[var(--brand)] tabular-nums"
-          >
-            <CalendarBlankIcon
-              weight="bold"
-              className="size-4"
-              aria-hidden="true"
-            />
-            {formatBgDateLong(event.date)}
-          </time>
-
-          <h1 className="text-3xl leading-tight font-bold tracking-tight text-foreground sm:text-4xl">
-            {event.title}
-          </h1>
-
-          <p className="text-lg leading-relaxed text-muted-foreground">
-            {event.summary}
-          </p>
-        </header>
+    <div className={PAGE_CONTAINER}>
+      <article>
+        <PageHeader
+          className="max-w-4xl"
+          breadcrumbs={[
+            { label: "Събития", href: "/sabitiya" },
+            { label: event.title },
+          ]}
+          title={event.title}
+          dateline={
+            <time dateTime={event.date}>{formatBgDateLong(event.date)}</time>
+          }
+          lead={event.summary}
+        />
 
         {event.coverImage ? (
-          <figure className="card-dvor overflow-hidden">
-            <div className="relative aspect-[16/9] w-full bg-muted">
+          <figure className="mt-10 max-w-4xl lg:mt-12">
+            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-md bg-mint-strong">
               <Image
                 src={event.coverImage}
                 alt={coverAlt}
@@ -106,44 +84,40 @@ export default async function EventDetailPage({
                 priority
               />
             </div>
-            <figcaption className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
+            <figcaption className="mt-2 type-meta text-muted-foreground">
               {coverAlt}
             </figcaption>
           </figure>
         ) : null}
 
-        <div className="card-dvor p-6 sm:p-8">
+        <div className="mt-10 border-t-2 border-foreground pt-8 lg:mt-12 lg:pt-10">
           <EditorialProse content={event.body} />
         </div>
 
         {attachedPdfs.length > 0 ? (
           <section
             aria-label="Документи към събитието"
-            className="card-dvor flex flex-col gap-3 p-5 sm:p-6"
+            className="mt-12 max-w-4xl lg:mt-16"
           >
-            <h2 className="text-base font-bold text-foreground">
+            <h2 className="type-h3 font-bold text-foreground">
               Приложени документи (PDF)
             </h2>
-            <ul className="divide-y divide-border">
+            <ul className="mt-4 divide-y divide-border border-y border-border">
               {attachedPdfs.map((pdf) => (
                 <li
                   key={pdf.href}
-                  className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-x-8 gap-y-3 py-4 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <span className="text-sm font-semibold text-foreground">
+                  <span className="font-semibold text-foreground">
                     {pdf.label}
                   </span>
                   <a
                     href={pdf.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-pill self-start text-sm sm:self-auto"
+                    className="btn-pill-outline shrink-0 self-start whitespace-nowrap sm:self-auto"
                   >
-                    <FilePdfIcon
-                      weight="bold"
-                      className="size-4"
-                      aria-hidden="true"
-                    />
+                    <FilePdfIcon className="size-5 shrink-0" aria-hidden="true" />
                     Отворете PDF
                     <span className="sr-only">
                       {" "}
@@ -157,23 +131,23 @@ export default async function EventDetailPage({
         ) : null}
 
         {event.gallery.length > 0 ? (
-          <PhotoGallery
-            photos={event.gallery}
-            fallbackTitle={event.title}
-            heading="Снимки от събитието"
-          />
+          <div className="mt-14 lg:mt-20">
+            <PhotoGallery
+              photos={event.gallery}
+              fallbackTitle={event.title}
+              heading="Снимки от събитието"
+            />
+          </div>
         ) : null}
 
         <nav
           aria-label="Допълнителна навигация"
-          className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6"
+          className="mt-14 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-border pt-6 lg:mt-20"
         >
-          <Link href="/sabitiya" className="btn-pill-outline">
-            <ArrowLeftIcon weight="bold" className="size-4" aria-hidden="true" />
+          <Link href="/sabitiya" className="link-text">
             Всички събития
           </Link>
-          <Link href="/galeriya" className="btn-pill-outline">
-            <ImagesIcon weight="bold" className="size-4" aria-hidden="true" />
+          <Link href="/galeriya" className="link-text">
             Разгледайте Галерия
           </Link>
         </nav>

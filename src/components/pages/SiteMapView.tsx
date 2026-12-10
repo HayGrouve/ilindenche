@@ -1,16 +1,5 @@
 import Link from "next/link";
 import {
-  ArrowRightIcon,
-  CalendarBlankIcon,
-  FolderOpenIcon,
-  ImagesIcon,
-  InfoIcon,
-  RocketLaunchIcon,
-  ScalesIcon,
-  UsersThreeIcon,
-} from "@phosphor-icons/react/dist/ssr";
-import { Badge } from "@/components/ui/badge";
-import {
   getAllAlbums,
   getAllEvents,
   getAllGroups,
@@ -62,11 +51,15 @@ const LEGAL_LINKS = [
 ] as const;
 
 export interface SiteMapViewProps {
-  sectionLabel: string;
   breadcrumbs: readonly BreadcrumbItem[];
 }
 
-export function SiteMapView({ sectionLabel, breadcrumbs }: SiteMapViewProps) {
+const SECTION = "border-t-2 border-foreground pt-4";
+const HEADING = "type-h3 font-bold text-foreground";
+const LIST = "mt-4 space-y-3";
+const META = "block type-meta text-muted-foreground tabular-nums";
+
+export function SiteMapView({ breadcrumbs }: SiteMapViewProps) {
   const categoryCounts = getDocumentCategoryCounts();
   const groups = getAllGroups();
   const projects = getAllProjects();
@@ -77,166 +70,89 @@ export function SiteMapView({ sectionLabel, breadcrumbs }: SiteMapViewProps) {
     <StaticPageTemplate
       title="Карта на сайта"
       subtitle="Пълен преглед на всички страници, категории документи, групи, проекти и събития в сайта на ДГ № 52 „Илинденче“."
-      sectionLabel={sectionLabel}
       breadcrumbs={breadcrumbs}
+      wide
     >
-      <div className="space-y-8">
+      <div className="grid grid-cols-1 gap-x-12 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
         {/* Core institutional & parent pages */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <section
-            aria-labelledby="sitemap-about"
-            className="rounded-[var(--radius-sm)] border border-border bg-[var(--brand-soft)]/60 p-5"
-          >
-            <h2
-              id="sitemap-about"
-              className="mb-3 flex items-center gap-2 text-lg font-bold text-foreground"
-            >
-              <InfoIcon
-                weight="bold"
-                className="size-5 text-[var(--brand)]"
-                aria-hidden="true"
-              />
-              За нас
-            </h2>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <Link
-                  href="/"
-                  className="font-semibold text-[var(--brand)] hover:underline"
-                >
-                  Начало
+        <section aria-labelledby="sitemap-about" className={SECTION}>
+          <h2 id="sitemap-about" className={HEADING}>
+            За нас
+          </h2>
+          <ul className={LIST}>
+            <li>
+              <Link href="/" className="link-text">
+                Начало
+              </Link>
+            </li>
+            {ABOUT_LINKS.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className="link-text">
+                  {item.label}
                 </Link>
               </li>
-              {ABOUT_LINKS.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="font-medium text-foreground hover:text-[var(--brand)] hover:underline"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
+            ))}
+          </ul>
+        </section>
 
-          <section
-            aria-labelledby="sitemap-parents"
-            className="rounded-[var(--radius-sm)] border border-border bg-[var(--brand-soft)]/60 p-5"
-          >
-            <h2
-              id="sitemap-parents"
-              className="mb-3 flex items-center gap-2 text-lg font-bold text-foreground"
-            >
-              <UsersThreeIcon
-                weight="bold"
-                className="size-5 text-[var(--brand)]"
-                aria-hidden="true"
-              />
-              За родителите
-            </h2>
-            <ul className="space-y-2 text-sm">
-              {PARENTS_LINKS.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="font-medium text-foreground hover:text-[var(--brand)] hover:underline"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
+        <section aria-labelledby="sitemap-parents" className={SECTION}>
+          <h2 id="sitemap-parents" className={HEADING}>
+            За родителите
+          </h2>
+          <ul className={LIST}>
+            {PARENTS_LINKS.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className="link-text">
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         {/* All 8 Document Categories */}
-        <section
-          aria-labelledby="sitemap-documents"
-          className="rounded-[var(--radius-sm)] border border-border bg-white p-5"
-        >
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2
-              id="sitemap-documents"
-              className="flex items-center gap-2 text-lg font-bold text-foreground"
-            >
-              <FolderOpenIcon
-                weight="bold"
-                className="size-5 text-[var(--brand)]"
-                aria-hidden="true"
-              />
-              Библиотека „Документи“ (8 категории)
-            </h2>
-            <Link
-              href="/dokumenti"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--brand)] hover:underline"
-            >
-              Всички документи
-              <ArrowRightIcon weight="bold" className="size-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <section aria-labelledby="sitemap-documents" className={SECTION}>
+          <h2 id="sitemap-documents" className={HEADING}>
+            Библиотека „Документи“ (8 категории)
+          </h2>
+          <ul className={LIST}>
+            <li>
+              <Link href="/dokumenti" className="link-text">
+                Всички документи
+              </Link>
+            </li>
             {DOCUMENT_CATEGORIES.map((category) => (
-              <li
-                key={category}
-                className="flex items-center justify-between gap-2 rounded-[10px] bg-[var(--brand-soft)]/65 px-3 py-2 text-sm"
-              >
-                <Link
-                  href={`/dokumenti/${category}`}
-                  className="font-medium text-foreground hover:text-[var(--brand)] hover:underline"
-                >
+              <li key={category}>
+                <Link href={`/dokumenti/${category}`} className="link-text">
                   {DOCUMENT_CATEGORY_LABELS[category]}
-                </Link>
-                <Badge
-                  variant="secondary"
-                  className="rounded-full text-xs font-bold tabular-nums"
-                >
-                  {categoryCounts[category]}
-                </Badge>
+                </Link>{" "}
+                <span className="type-meta text-muted-foreground tabular-nums">
+                  ({categoryCounts[category]})
+                </span>
               </li>
             ))}
           </ul>
         </section>
 
         {/* All Classroom Groups */}
-        <section
-          aria-labelledby="sitemap-groups"
-          className="rounded-[var(--radius-sm)] border border-border bg-white p-5"
-        >
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2
-              id="sitemap-groups"
-              className="flex items-center gap-2 text-lg font-bold text-foreground"
-            >
-              <UsersThreeIcon
-                weight="bold"
-                className="size-5 text-[var(--brand)]"
-                aria-hidden="true"
-              />
-              Групи ({groups.length})
-            </h2>
-            <Link
-              href="/ekip"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--brand)] hover:underline"
-            >
-              Екип и групи
-              <ArrowRightIcon weight="bold" className="size-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <section aria-labelledby="sitemap-groups" className={SECTION}>
+          <h2 id="sitemap-groups" className={HEADING}>
+            Групи ({groups.length})
+          </h2>
+          <ul className={LIST}>
+            <li>
+              <Link href="/ekip" className="link-text">
+                Екип и групи
+              </Link>
+            </li>
             {groups.map((group) => (
-              <li
-                key={group.slug}
-                className="flex items-center justify-between gap-2 rounded-[10px] bg-[var(--brand-soft)]/65 px-3 py-2 text-sm"
-              >
-                <Link
-                  href={`/ekip/${group.slug}`}
-                  className="font-medium text-foreground hover:text-[var(--brand)] hover:underline"
-                >
+              <li key={group.slug}>
+                <Link href={`/ekip/${group.slug}`} className="link-text">
                   {group.name}
                 </Link>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {AGE_UNIT_LABELS[group.ageUnit]} · {BUILDING_LABELS[group.building]}
+                <span className={META}>
+                  {AGE_UNIT_LABELS[group.ageUnit]} ·{" "}
+                  {BUILDING_LABELS[group.building]}
                 </span>
               </li>
             ))}
@@ -244,126 +160,67 @@ export function SiteMapView({ sectionLabel, breadcrumbs }: SiteMapViewProps) {
         </section>
 
         {/* Projects & Gallery */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <section
-            aria-labelledby="sitemap-projects"
-            className="rounded-[var(--radius-sm)] border border-border bg-white p-5"
-          >
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2
-                id="sitemap-projects"
-                className="flex items-center gap-2 text-lg font-bold text-foreground"
-              >
-                <RocketLaunchIcon
-                  weight="bold"
-                  className="size-5 text-[var(--brand)]"
-                  aria-hidden="true"
-                />
-                Проекти ({projects.length})
-              </h2>
-              <Link
-                href="/proekti"
-                className="text-xs font-semibold text-[var(--brand)] hover:underline"
-              >
+        <section aria-labelledby="sitemap-projects" className={SECTION}>
+          <h2 id="sitemap-projects" className={HEADING}>
+            Проекти ({projects.length})
+          </h2>
+          <ul className={LIST}>
+            <li>
+              <Link href="/proekti" className="link-text">
                 Всички
               </Link>
-            </div>
-            <ul className="space-y-2 text-sm">
-              {projects.map((project) => (
-                <li key={project.slug}>
-                  <Link
-                    href={`/proekti/${project.slug}`}
-                    className="font-medium text-foreground hover:text-[var(--brand)] hover:underline"
-                  >
-                    {project.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
+            </li>
+            {projects.map((project) => (
+              <li key={project.slug}>
+                <Link href={`/proekti/${project.slug}`} className="link-text">
+                  {project.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-          <section
-            aria-labelledby="sitemap-gallery"
-            className="rounded-[var(--radius-sm)] border border-border bg-white p-5"
-          >
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2
-                id="sitemap-gallery"
-                className="flex items-center gap-2 text-lg font-bold text-foreground"
-              >
-                <ImagesIcon
-                  weight="bold"
-                  className="size-5 text-[var(--brand)]"
-                  aria-hidden="true"
-                />
-                Галерия ({albums.length})
-              </h2>
-              <Link
-                href="/galeriya"
-                className="text-xs font-semibold text-[var(--brand)] hover:underline"
-              >
+        <section aria-labelledby="sitemap-gallery" className={SECTION}>
+          <h2 id="sitemap-gallery" className={HEADING}>
+            Галерия ({albums.length})
+          </h2>
+          <ul className={LIST}>
+            <li>
+              <Link href="/galeriya" className="link-text">
                 Всички албуми
               </Link>
-            </div>
-            <ul className="space-y-2 text-sm">
-              {albums.map((album) => (
-                <li key={album.slug} className="flex items-baseline justify-between gap-2">
-                  <Link
-                    href={`/galeriya/${album.slug}`}
-                    className="font-medium text-foreground hover:text-[var(--brand)] hover:underline"
-                  >
-                    {album.title}
-                  </Link>
-                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                    {formatBgShortDate(album.date)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
+            </li>
+            {albums.map((album) => (
+              <li key={album.slug}>
+                <Link href={`/galeriya/${album.slug}`} className="link-text">
+                  {album.title}
+                </Link>
+                <span className={META}>{formatBgShortDate(album.date)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         {/* All Events */}
         <section
           aria-labelledby="sitemap-events"
-          className="rounded-[var(--radius-sm)] border border-border bg-white p-5"
+          className={`${SECTION} sm:col-span-2 lg:col-span-3`}
         >
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2
-              id="sitemap-events"
-              className="flex items-center gap-2 text-lg font-bold text-foreground"
-            >
-              <CalendarBlankIcon
-                weight="bold"
-                className="size-5 text-[var(--brand)]"
-                aria-hidden="true"
-              />
-              Събития ({events.length})
-            </h2>
-            <Link
-              href="/sabitiya"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--brand)] hover:underline"
-            >
-              Всички събития
-              <ArrowRightIcon weight="bold" className="size-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-          <ul className="divide-y divide-border/70 text-sm">
+          <h2 id="sitemap-events" className={HEADING}>
+            Събития ({events.length})
+          </h2>
+          <ul className="mt-4 grid grid-cols-1 gap-x-12 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+            <li className="sm:col-span-2 lg:col-span-3">
+              <Link href="/sabitiya" className="link-text">
+                Всички събития
+              </Link>
+            </li>
             {events.map((event) => (
-              <li
-                key={event.slug}
-                className="flex flex-wrap items-baseline justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
-              >
-                <Link
-                  href={`/sabitiya/${event.slug}`}
-                  className="font-medium text-foreground hover:text-[var(--brand)] hover:underline"
-                >
+              <li key={event.slug}>
+                <Link href={`/sabitiya/${event.slug}`} className="link-text">
                   {event.title}
                 </Link>
-                <time
-                  dateTime={event.date}
-                  className="shrink-0 text-xs text-muted-foreground tabular-nums"
-                >
+                <time dateTime={event.date} className={META}>
                   {formatBgShortDate(event.date)}
                 </time>
               </li>
@@ -374,26 +231,15 @@ export function SiteMapView({ sectionLabel, breadcrumbs }: SiteMapViewProps) {
         {/* Legal & Transparency */}
         <section
           aria-labelledby="sitemap-legal"
-          className="rounded-[var(--radius-sm)] border border-border bg-[var(--brand-soft)]/60 p-5"
+          className={`${SECTION} sm:col-span-2 lg:col-span-3`}
         >
-          <h2
-            id="sitemap-legal"
-            className="mb-3 flex items-center gap-2 text-lg font-bold text-foreground"
-          >
-            <ScalesIcon
-              weight="bold"
-              className="size-5 text-[var(--brand)]"
-              aria-hidden="true"
-            />
+          <h2 id="sitemap-legal" className={HEADING}>
             Правна информация и прозрачност
           </h2>
-          <ul className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+          <ul className="mt-4 grid grid-cols-1 gap-x-12 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
             {LEGAL_LINKS.map((item) => (
               <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="font-medium text-foreground hover:text-[var(--brand)] hover:underline"
-                >
+                <Link href={item.href} className="link-text">
                   {item.label}
                 </Link>
               </li>

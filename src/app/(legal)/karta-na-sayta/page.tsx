@@ -13,7 +13,6 @@ export const metadata: Metadata = {
 export default function KartaNaSaytaPage() {
   return (
     <SiteMapView
-      sectionLabel="Навигация"
       breadcrumbs={[{ label: "Карта на сайта" }]}
     />
   );

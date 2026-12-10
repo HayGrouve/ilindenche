@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BowlFoodIcon, CaretDownIcon } from "@phosphor-icons/react";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "./LogoMark";
 import { MobileNav } from "./MobileNav";
@@ -13,6 +13,11 @@ import {
   PRIMARY_DIRECT_LINKS,
   type NavDropdownItem,
 } from "./nav-data";
+
+/** Plain text nav item; the current section gets a 2px green underline. */
+const NAV_LINK_CLASS =
+  "inline-flex h-10 items-center rounded-md border-y-2 border-transparent type-body font-medium whitespace-nowrap text-foreground transition-colors hover:text-brand";
+const NAV_LINK_ACTIVE_CLASS = "border-b-brand text-brand";
 
 function NavDropdown({
   dropdown,
@@ -72,13 +77,13 @@ function NavDropdown({
         aria-haspopup="true"
         aria-controls={isOpen ? menuId : undefined}
         className={cn(
-          "inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-[0.9375rem] font-medium whitespace-nowrap text-foreground transition-colors hover:bg-secondary",
-          (isOpen || isGroupActive) && "bg-secondary font-semibold text-[var(--brand)]"
+          NAV_LINK_CLASS,
+          "gap-1",
+          (isOpen || isGroupActive) && NAV_LINK_ACTIVE_CLASS
         )}
       >
         {dropdown.label}
         <CaretDownIcon
-          weight="bold"
           className={cn(
             "size-3.5 transition-transform duration-150",
             isOpen && "rotate-180"
@@ -90,9 +95,9 @@ function NavDropdown({
       {isOpen ? (
         <div
           id={menuId}
-          className="absolute top-full left-0 z-40 mt-2 w-72 rounded-[var(--radius-card)] border border-border bg-white p-2 shadow-lg shadow-[var(--brand-deep)]/10"
+          className="absolute top-full left-0 z-40 mt-2 w-80 rounded-md border border-border bg-white p-1.5"
         >
-          <ul className="flex flex-col gap-0.5">
+          <ul className="flex flex-col">
             {dropdown.items.map((item) => {
               const active =
                 pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -103,20 +108,20 @@ function NavDropdown({
                     onClick={onClose}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex flex-col gap-0.5 rounded-[var(--radius-sm)] px-3 py-2.5 transition-colors hover:bg-[var(--brand-soft)]",
-                      active && "bg-secondary"
+                      "flex flex-col gap-0.5 rounded-md px-3 py-2.5 transition-colors hover:bg-brand-soft",
+                      active && "bg-brand-soft"
                     )}
                   >
                     <span
                       className={cn(
-                        "text-sm font-semibold text-foreground",
-                        active && "text-[var(--brand)]"
+                        "type-body leading-snug font-semibold text-foreground",
+                        active && "text-brand"
                       )}
                     >
                       {item.label}
                     </span>
                     {item.description ? (
-                      <span className="text-xs leading-snug text-muted-foreground">
+                      <span className="type-meta leading-snug text-muted-foreground">
                         {item.description}
                       </span>
                     ) : null}
@@ -151,26 +156,21 @@ export function Header() {
     pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border/80 bg-[var(--brand-soft)]/95 backdrop-blur-xs">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+    <header className="sticky top-0 z-30 border-b border-border bg-white">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 lg:h-18 lg:gap-6 lg:px-8">
         <Link
           href="/"
-          className="group inline-flex shrink-0 items-center gap-2.5 rounded-full pr-2"
+          className="inline-flex min-w-0 items-center gap-3 rounded-md"
         >
-          <LogoMark size={44} />
-          <span className="flex flex-col leading-tight">
-            <span className="text-xs font-medium text-muted-foreground">
-              ДГ № 52 · София
-            </span>
-            <span className="text-lg font-bold tracking-tight text-[var(--brand)] group-hover:underline">
-              „Илинденче“
-            </span>
+          <LogoMark size={40} />
+          <span className="min-w-0 type-lead leading-tight font-bold text-foreground min-[380px]:whitespace-nowrap">
+            ДГ № 52 „Илинденче“
           </span>
         </Link>
 
         {/* Desktop 6-item parent-first navigation */}
         <nav aria-label="Основна навигация" className="hidden lg:block">
-          <ul className="flex items-center gap-1">
+          <ul className="flex items-center gap-5 xl:gap-7">
             <NavDropdown
               dropdown={ABOUT_DROPDOWN}
               isOpen={openDropdown === ABOUT_DROPDOWN.id}
@@ -195,15 +195,10 @@ export function Header() {
                       href={item.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-accent)] px-4 py-2 text-[0.9375rem] font-bold whitespace-nowrap text-foreground transition-colors hover:bg-[#eab034]",
-                        active && "ring-2 ring-[var(--brand)] ring-offset-2 ring-offset-[var(--brand-soft)]"
+                        "inline-flex h-10 items-center rounded-md border-y-3 border-transparent bg-brand-accent px-3.5 type-body font-semibold whitespace-nowrap text-foreground transition-colors hover:bg-brand-accent-hover",
+                        active && "border-b-brand"
                       )}
                     >
-                      <BowlFoodIcon
-                        weight="bold"
-                        className="size-4 shrink-0"
-                        aria-hidden="true"
-                      />
                       {item.label}
                     </Link>
                   </li>
@@ -216,9 +211,8 @@ export function Header() {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "inline-flex items-center rounded-full px-3.5 py-2 text-[0.9375rem] font-medium whitespace-nowrap text-foreground transition-colors hover:bg-secondary",
-                      active &&
-                        "bg-[var(--brand)] font-semibold text-white hover:bg-[#145033]"
+                      NAV_LINK_CLASS,
+                      active && NAV_LINK_ACTIVE_CLASS
                     )}
                   >
                     {item.label}

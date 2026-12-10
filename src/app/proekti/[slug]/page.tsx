@@ -3,19 +3,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  ArrowLeftIcon,
-  CalendarBlankIcon,
-  GraduationCapIcon,
-} from "@phosphor-icons/react/dist/ssr";
-import { Breadcrumbs } from "@/components/editorial/Breadcrumbs";
+  FACT_TERM,
+  PAGE_CONTAINER,
+  PageHeader,
+} from "@/components/pages/page-parts";
 import { EditorialProse } from "@/components/editorial/EditorialProse";
 import { PhotoGallery } from "@/components/editorial/PhotoGallery";
-import { Badge } from "@/components/ui/badge";
 import {
   getAllProjects,
   getProjectBySlug,
   resolveImageAlt,
 } from "@/lib/content";
+
+
 
 export const dynamicParams = false;
 
@@ -62,71 +62,42 @@ export default async function ProjectDetailPage({
   const coverAlt = resolveImageAlt(project.coverAlt, project.title);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
-      <Breadcrumbs
-        items={[
-          { label: "Начало", href: "/" },
-          { label: "Проекти", href: "/proekti" },
-          { label: project.title },
-        ]}
-      />
-
-      <article className="flex flex-col gap-8">
-        <header className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-2.5">
-            {isActive ? (
-              <Badge className="h-auto rounded-full bg-[var(--brand)] px-3.5 py-1 text-xs font-semibold text-white">
-                Активен проект
-              </Badge>
-            ) : (
-              <Badge
-                variant="outline"
-                className="h-auto rounded-full border-[#D6AF56] bg-[#FFF4D6] px-3.5 py-1 text-xs font-semibold text-foreground"
-              >
-                Архив
-              </Badge>
-            )}
-
+    <div className={PAGE_CONTAINER}>
+      <article>
+        <PageHeader
+          className="max-w-4xl"
+          breadcrumbs={[
+            { label: "Проекти", href: "/proekti" },
+            { label: project.title },
+          ]}
+          title={project.title}
+          lead={project.summary}
+        >
+          <dl className="mt-8 grid grid-cols-1 gap-x-8 gap-y-1 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-y-3">
+            <dt className={FACT_TERM}>Статус</dt>
+            <dd className="mb-3 font-semibold text-foreground sm:mb-0">
+              {isActive ? "Активен проект" : "Архив"}
+            </dd>
             {project.period ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3.5 py-1 text-xs font-semibold text-foreground tabular-nums">
-                <CalendarBlankIcon
-                  weight="bold"
-                  className="size-3.5 text-[var(--brand)]"
-                  aria-hidden="true"
-                />
-                Период: {project.period} г.
-              </span>
+              <>
+                <dt className={FACT_TERM}>Период</dt>
+                <dd className="mb-3 text-foreground tabular-nums sm:mb-0">
+                  {project.period} г.
+                </dd>
+              </>
             ) : null}
-          </div>
-
-          <h1 className="text-3xl leading-tight font-bold tracking-tight text-foreground sm:text-4xl">
-            {project.title}
-          </h1>
-
-          <p className="text-lg leading-relaxed text-muted-foreground">
-            {project.summary}
-          </p>
-
-          {project.fundingSource ? (
-            <div className="flex items-start gap-3 rounded-[var(--radius-md)] border border-border bg-white px-4 py-3.5 text-sm text-foreground">
-              <GraduationCapIcon
-                weight="bold"
-                className="mt-0.5 size-5 shrink-0 text-[var(--brand)]"
-                aria-hidden="true"
-              />
-              <div>
-                <span className="font-bold">Финансираща рамка: </span>
-                <span className="text-muted-foreground">
-                  {project.fundingSource}
-                </span>
-              </div>
-            </div>
-          ) : null}
-        </header>
+            {project.fundingSource ? (
+              <>
+                <dt className={FACT_TERM}>Финансираща рамка</dt>
+                <dd className="text-foreground">{project.fundingSource}</dd>
+              </>
+            ) : null}
+          </dl>
+        </PageHeader>
 
         {project.coverImage ? (
-          <figure className="card-dvor overflow-hidden">
-            <div className="relative aspect-[16/9] w-full bg-muted">
+          <figure className="mt-10 max-w-4xl lg:mt-12">
+            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-md bg-mint-strong">
               <Image
                 src={project.coverImage}
                 alt={coverAlt}
@@ -136,30 +107,31 @@ export default async function ProjectDetailPage({
                 priority
               />
             </div>
-            <figcaption className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
+            <figcaption className="mt-2 type-meta text-muted-foreground">
               {coverAlt}
             </figcaption>
           </figure>
         ) : null}
 
-        <div className="card-dvor p-6 sm:p-8">
+        <div className="mt-10 border-t-2 border-foreground pt-8 lg:mt-12 lg:pt-10">
           <EditorialProse content={project.body} />
         </div>
 
         {project.gallery.length > 0 ? (
-          <PhotoGallery
-            photos={project.gallery}
-            fallbackTitle={project.title}
-            heading="Снимки по проекта"
-          />
+          <div className="mt-14 lg:mt-20">
+            <PhotoGallery
+              photos={project.gallery}
+              fallbackTitle={project.title}
+              heading="Снимки по проекта"
+            />
+          </div>
         ) : null}
 
         <nav
           aria-label="Навигация към всички проекти"
-          className="border-t border-border pt-6"
+          className="mt-14 border-t border-border pt-6 lg:mt-20"
         >
-          <Link href="/proekti" className="btn-pill-outline">
-            <ArrowLeftIcon weight="bold" className="size-4" aria-hidden="true" />
+          <Link href="/proekti" className="link-text">
             Всички проекти
           </Link>
         </nav>

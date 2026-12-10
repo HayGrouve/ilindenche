@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
+import { SideLinks, SidePanel } from "@/components/pages/page-parts";
 import { getStaticPageBySlug } from "@/lib/content";
 
 export function generateMetadata(): Metadata {
@@ -23,37 +22,23 @@ export default function ObshtiUsloviyaPage() {
   }
 
   const aside = (
-    <nav aria-label="Правна информация" className="card-dvor p-5 shadow-xs">
-      <h2 className="mb-3 text-base font-bold text-foreground">
-        Правна информация
-      </h2>
-      <ul className="space-y-2.5 text-sm">
-        {[
+    <SidePanel title="Правна информация" navLabel="Правна информация">
+      <SideLinks
+        items={[
           { label: "Декларация за достъпност", href: "/deklaratsiya-za-dostapnost" },
           { label: "Политика за лични данни", href: "/politika-za-lichni-danni" },
           { label: "Достъп до информация (ЗДОИ)", href: "/dostap-do-informatsiya" },
           { label: "Карта на сайта", href: "/karta-na-sayta" },
           { label: "Контакти", href: "/kontakti" },
-        ].map((item) => (
-          <li key={item.href}>
-            <Link
-              href={item.href}
-              className="inline-flex items-center gap-1.5 font-semibold text-[var(--brand)] hover:underline"
-            >
-              <ArrowRightIcon weight="bold" className="size-3.5" aria-hidden="true" />
-              {item.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+        ]}
+      />
+    </SidePanel>
   );
 
   return (
     <StaticPageTemplate
       title={page.title}
       subtitle={page.subtitle}
-      sectionLabel="Правна информация"
       breadcrumbs={[{ label: "Правна информация" }, { label: page.title }]}
       updatedAt={page.updatedAt}
       markdownBody={page.body}

@@ -1,11 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { CalendarBlankIcon } from "@phosphor-icons/react";
 import type { EventPost } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { EventCard } from "./EventCard";
 import { formatEventCountBg, getDateYear } from "./format-bg-date";
+
+const YEAR_BUTTON =
+  "inline-flex min-h-11 items-center rounded-md border-[1.5px] px-4 py-2 font-semibold tabular-nums transition-colors";
+const YEAR_BUTTON_ON = "border-brand bg-brand text-white";
+const YEAR_BUTTON_OFF =
+  "border-input bg-white text-foreground hover:border-brand hover:text-brand";
 
 export function EventsCatalog({ events }: { events: readonly EventPost[] }) {
   const years = React.useMemo(() => {
@@ -28,20 +33,28 @@ export function EventsCatalog({ events }: { events: readonly EventPost[] }) {
     return events.filter((event) => getDateYear(event.date) === selectedYear);
   }, [events, selectedYear]);
 
+  // Events arrive newest first; keep that order inside each year group.
+  const groups = React.useMemo(() => {
+    const byYear = new Map<string, EventPost[]>();
+    for (const event of filteredEvents) {
+      const year = getDateYear(event.date) ?? "";
+      const bucket = byYear.get(year);
+      if (bucket) {
+        bucket.push(event);
+      } else {
+        byYear.set(year, [event]);
+      }
+    }
+    return Array.from(byYear, ([year, items]) => ({ year, items }));
+  }, [filteredEvents]);
+
   if (events.length === 0) {
     return (
-      <section className="card-dvor flex flex-col items-center gap-3 px-6 py-12 text-center">
-        <span className="inline-grid size-12 place-items-center rounded-full bg-secondary text-[var(--brand)]">
-          <CalendarBlankIcon
-            weight="duotone"
-            className="size-6"
-            aria-hidden="true"
-          />
-        </span>
-        <h2 className="text-lg font-bold text-foreground">
+      <section className="border-t-2 border-foreground pt-8">
+        <h2 className="type-h3 font-bold text-foreground">
           Все още няма публикувани събития
         </h2>
-        <p className="max-w-md text-sm text-muted-foreground">
+        <p className="mt-3 max-w-[65ch] text-foreground">
           Тук ще откривате празниците, изложбите и споделените моменти от живота
           в ДГ № 52 „Илинденче“.
         </p>
@@ -49,12 +62,12 @@ export function EventsCatalog({ events }: { events: readonly EventPost[] }) {
     );
   }
 
-  const [leadEvent, ...remainingEvents] = filteredEvents;
+  const firstSlug = filteredEvents[0]?.slug;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div>
       {years.length > 1 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div
             role="group"
             aria-label="Филтриране на събитията по година"
@@ -65,10 +78,8 @@ export function EventsCatalog({ events }: { events: readonly EventPost[] }) {
               onClick={() => setSelectedYear("all")}
               aria-pressed={selectedYear === "all"}
               className={cn(
-                "rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors",
-                selectedYear === "all"
-                  ? "border-[var(--brand)] bg-[var(--brand)] text-white"
-                  : "border-border bg-white text-foreground hover:border-[var(--brand)] hover:bg-secondary/60"
+                YEAR_BUTTON,
+                selectedYear === "all" ? YEAR_BUTTON_ON : YEAR_BUTTON_OFF
               )}
             >
               Всички години ({events.length})
@@ -85,10 +96,8 @@ export function EventsCatalog({ events }: { events: readonly EventPost[] }) {
                   onClick={() => setSelectedYear(year)}
                   aria-pressed={active}
                   className={cn(
-                    "rounded-full border px-4 py-1.5 text-sm font-semibold tabular-nums transition-colors",
-                    active
-                      ? "border-[var(--brand)] bg-[var(--brand)] text-white"
-                      : "border-border bg-white text-foreground hover:border-[var(--brand)] hover:bg-secondary/60"
+                    YEAR_BUTTON,
+                    active ? YEAR_BUTTON_ON : YEAR_BUTTON_OFF
                   )}
                 >
                   {year} г. ({count})
@@ -99,22 +108,43 @@ export function EventsCatalog({ events }: { events: readonly EventPost[] }) {
 
           <p
             aria-live="polite"
-            className="text-sm font-medium text-muted-foreground tabular-nums"
+            className="type-meta text-muted-foreground tabular-nums"
           >
             Показани: {formatEventCountBg(filteredEvents.length)}
           </p>
         </div>
       ) : null}
 
-      {leadEvent ? <EventCard event={leadEvent} variant="lead" /> : null}
-
-      {remainingEvents.length > 0 ? (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {remainingEvents.map((event) => (
-            <EventCard key={event.slug} event={event} variant="grid" />
-          ))}
-        </div>
-      ) : null}
+      <div
+        className={cn(
+          "flex flex-col gap-12 lg:gap-16",
+          years.length > 1 && "mt-10 lg:mt-14"
+        )}
+      >
+        {groups.map((group) => {
+          const headingId = `events-year-${group.year || "other"}`;
+          return (
+            <section key={group.year} aria-labelledby={headingId}>
+              <h2
+                id={headingId}
+                className="section-heading border-b-2 border-foreground pb-4 tabular-nums"
+              >
+                {group.year ? `${group.year} г.` : "Събития"}
+              </h2>
+              <ul className="divide-y divide-border">
+                {group.items.map((event) => (
+                  <li key={event.slug} className="last:[&>article]:pb-0">
+                    <EventCard
+                      event={event}
+                      priority={event.slug === firstSlug}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }
