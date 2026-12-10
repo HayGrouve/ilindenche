@@ -2,8 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   EnvelopeSimpleIcon,
+  IdentificationCardIcon,
   PhoneIcon,
+  ShieldCheckIcon,
+  UserCircleIcon,
 } from "@phosphor-icons/react/dist/ssr";
+import { Reveal } from "@/components/home/Reveal";
 import { BuildingMapCard } from "@/components/pages/BuildingMapCard";
 import { CopyEmailButton } from "@/components/pages/CopyEmailButton";
 import { toTelHref } from "@/components/pages/format-bg";
@@ -11,9 +15,9 @@ import {
   BAND_PADDING,
   BAND_PADDING_TOP,
   CONTACT_LINK,
-  FACT_LIST,
   FACT_LIST_HALF,
   FACT_TERM,
+  InnerPageBand,
   PAGE_CONTAINER,
   PageHeader,
 } from "@/components/pages/page-parts";
@@ -28,14 +32,19 @@ export const metadata: Metadata = {
   },
 };
 
+/** Warm icon disc in front of a contact block. */
+const ICON_DISC =
+  "grid size-11 shrink-0 place-items-center rounded-full bg-tint-honey text-ink-honey";
+const DISC_LABEL = "type-meta font-semibold text-muted-foreground";
+
 export default function KontaktiPage() {
   const settings = getSiteSettings();
   const buildings = [settings.building1, settings.building2];
 
   return (
     <div>
-      {/* Header on the page: intro + general email and institutional ID */}
-      <div className={`${PAGE_CONTAINER} pb-12 lg:pb-16`}>
+      {/* Sunlit header band: intro + the general email and institutional ID */}
+      <InnerPageBand>
         <PageHeader
           breadcrumbs={[{ label: "Контакти" }]}
           title="Контакти"
@@ -47,37 +56,59 @@ export default function KontaktiPage() {
               <span className="font-bold tabular-nums">07:00 до 19:00 ч.</span>
             </>
           }
-        />
+        >
+          <dl className="mt-8 flex flex-col gap-5 rounded-2xl border border-border bg-white p-5 shadow-soft sm:p-6 lg:w-fit lg:flex-row lg:items-center lg:gap-10">
+            <div className="flex min-w-0 items-start gap-4">
+              <span aria-hidden="true" className={ICON_DISC}>
+                <EnvelopeSimpleIcon className="size-6" />
+              </span>
+              <div className="min-w-0">
+                <dt className={DISC_LABEL}>Обща електронна поща</dt>
+                <dd className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-3">
+                  <a href={`mailto:${settings.email}`} className={CONTACT_LINK}>
+                    <span className="min-w-0 break-words">{settings.email}</span>
+                  </a>
+                  <CopyEmailButton email={settings.email} />
+                </dd>
+              </div>
+            </div>
+            <div className="flex items-start gap-4 border-t border-border pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
+              <span aria-hidden="true" className={ICON_DISC}>
+                <IdentificationCardIcon className="size-6" />
+              </span>
+              <div>
+                <dt className={DISC_LABEL}>ЕИК</dt>
+                <dd className="font-bold text-foreground tabular-nums">
+                  {settings.eik}
+                </dd>
+              </div>
+            </div>
+          </dl>
+        </PageHeader>
+      </InnerPageBand>
 
-        <dl className={`${FACT_LIST} mt-8 sm:items-center`}>
-          <dt className={FACT_TERM}>Електронна поща</dt>
-          <dd className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <a href={`mailto:${settings.email}`} className={CONTACT_LINK}>
-              <EnvelopeSimpleIcon className="size-5 shrink-0" aria-hidden="true" />
-              <span className="min-w-0 break-words">{settings.email}</span>
-            </a>
-            <CopyEmailButton email={settings.email} />
-          </dd>
-          <dt className={FACT_TERM}>ЕИК</dt>
-          <dd className="tabular-nums">{settings.eik}</dd>
-        </dl>
-      </div>
-
-      {/* The two buildings on a white band */}
+      {/* The two buildings as courtyard cards on a white band */}
       <section aria-labelledby="buildings-contacts-heading" className="bg-white">
         <div className={`${PAGE_CONTAINER} ${BAND_PADDING}`}>
           <h2 id="buildings-contacts-heading" className="section-heading">
             Нашите две сгради
           </h2>
 
-          <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-14 md:grid-cols-2 lg:mt-10">
-            {buildings.map((building) => (
-              <article key={building.id}>
+          <Reveal className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:mt-10 lg:gap-8">
+            {buildings.map((building, index) => (
+              <article
+                key={building.id}
+                className="card-dvor reveal-item p-5 sm:p-7"
+                style={{ "--reveal-i": index } as React.CSSProperties}
+              >
                 {/* Privacy-safe map (zero cookies on load) + map actions */}
-                <BuildingMapCard building={building}>
+                <BuildingMapCard building={building} priority={index === 0}>
                   <h3 className="mt-5 type-h3 font-bold text-foreground">
-                    {building.label} – {building.district}
+                    {building.label}
                   </h3>
+                  <p className="type-meta text-muted-foreground">
+                    {building.district}
+                  </p>
                   {building.notes ? (
                     <p className="mt-3 max-w-[60ch]">{building.notes}</p>
                   ) : null}
@@ -118,29 +149,39 @@ export default function KontaktiPage() {
                 </BuildingMapCard>
               </article>
             ))}
-          </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* Director & data protection officer, back on the page mint */}
+      {/* Director & data protection officer, side by side on the page daylight */}
       <section aria-labelledby="admin-contacts-heading">
         <div className={`${PAGE_CONTAINER} ${BAND_PADDING_TOP}`}>
-          <h2
-            id="admin-contacts-heading"
-            className="section-heading border-b-2 border-foreground pb-5"
-          >
+          <h2 id="admin-contacts-heading" className="section-heading">
             Ръководство и защита на личните данни
           </h2>
 
-          <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-10 md:grid-cols-2">
-            <div>
-              <h3 className="type-h3 font-bold text-foreground">
-                {settings.director.name}
-              </h3>
-              <p className="type-meta text-muted-foreground">
-                {settings.director.title}
-              </p>
-              <dl className={`${FACT_LIST_HALF} mt-5`}>
+          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:mt-10 lg:gap-8">
+            <section
+              aria-labelledby="director-contact-heading"
+              className="card-dvor p-6 sm:p-7"
+            >
+              <div className="flex items-start gap-4">
+                <span aria-hidden="true" className={ICON_DISC}>
+                  <UserCircleIcon className="size-6" />
+                </span>
+                <div className="min-w-0">
+                  <h3
+                    id="director-contact-heading"
+                    className="type-h3 font-bold text-foreground"
+                  >
+                    {settings.director.name}
+                  </h3>
+                  <p className="type-meta text-muted-foreground">
+                    {settings.director.title}
+                  </p>
+                </div>
+              </div>
+              <dl className={`${FACT_LIST_HALF} mt-6 border-t border-border pt-6`}>
                 <dt className={FACT_TERM}>Приемно време</dt>
                 <dd className="tabular-nums">
                   {settings.director.visitingHours}
@@ -170,16 +211,29 @@ export default function KontaktiPage() {
                   </a>
                 </dd>
               </dl>
-            </div>
+            </section>
 
-            <div className="border-t border-border pt-10 md:border-t-0 md:pt-0">
-              <h3 className="type-h3 font-bold text-foreground">
-                {settings.dpo.name}
-              </h3>
-              <p className="type-meta text-muted-foreground">
-                Защита на личните данни (GDPR)
-              </p>
-              <p className="mt-3 max-w-[60ch]">
+            <section
+              aria-labelledby="dpo-contact-heading"
+              className="card-dvor p-6 sm:p-7"
+            >
+              <div className="flex items-start gap-4">
+                <span aria-hidden="true" className={ICON_DISC}>
+                  <ShieldCheckIcon className="size-6" />
+                </span>
+                <div className="min-w-0">
+                  <h3
+                    id="dpo-contact-heading"
+                    className="type-h3 font-bold text-foreground"
+                  >
+                    {settings.dpo.name}
+                  </h3>
+                  <p className="type-meta text-muted-foreground">
+                    Защита на личните данни (GDPR)
+                  </p>
+                </div>
+              </div>
+              <p className="mt-6 max-w-[60ch] border-t border-border pt-6">
                 За въпроси и искания, свързани с обработването на лични данни или
                 достъпността на сайта, можете да се свържете с нас по електронна
                 поща или телефон.
@@ -220,7 +274,7 @@ export default function KontaktiPage() {
                   Политика за лични данни
                 </Link>
               </p>
-            </div>
+            </section>
           </div>
         </div>
       </section>

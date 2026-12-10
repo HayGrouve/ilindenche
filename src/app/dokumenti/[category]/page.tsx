@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DocumentLibrary } from "@/components/documents/DocumentLibrary";
 import {
+  InnerPageBand,
   PAGE_BODY_GAP,
   PAGE_CONTAINER,
   PageHeader,
@@ -87,26 +88,30 @@ export default async function DocumentCategoryPage({
   const settings = getSiteSettings();
 
   return (
-    <div className={PAGE_CONTAINER}>
-      <PageHeader
-        breadcrumbs={[{ label: "Документи", href: "/dokumenti" }, { label }]}
-        title={label}
-        lead={CATEGORY_DESCRIPTIONS[category]}
-      />
+    <div>
+      <InnerPageBand>
+        <PageHeader
+          breadcrumbs={[{ label: "Документи", href: "/dokumenti" }, { label }]}
+          title={label}
+          lead={CATEGORY_DESCRIPTIONS[category]}
+        />
+      </InnerPageBand>
 
-      <DocumentLibrary
-        className={PAGE_BODY_GAP}
-        documents={documents}
-        activeCounts={activeCounts}
-        totalCounts={totalCounts}
-        activeCategory={category}
-        siteInfo={{
-          eik: settings.eik,
-          email: settings.email,
-          caisEopUrl: settings.caisEopUrl,
-          building1Address: settings.building1.address,
-        }}
-      />
+      <div className={PAGE_CONTAINER}>
+        <DocumentLibrary
+          className={PAGE_BODY_GAP}
+          documents={documents}
+          activeCounts={activeCounts}
+          totalCounts={totalCounts}
+          activeCategory={category}
+          siteInfo={{
+            eik: settings.eik,
+            email: settings.email,
+            caisEopUrl: settings.caisEopUrl,
+            building1Address: settings.building1.address,
+          }}
+        />
+      </div>
     </div>
   );
 }

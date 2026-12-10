@@ -41,25 +41,42 @@ export interface DocumentLibraryProps {
   className?: string;
 }
 
-function getDocumentFileAction(fileUrl: string): {
+function getDocumentFileMeta(fileUrl?: string): {
   label: string;
   Icon: typeof FilePdfIcon;
+  discClass: string;
 } {
-  const cleanPath = fileUrl.split(/[?#]/)[0]?.toLowerCase() ?? "";
+  const cleanPath = fileUrl?.split(/[?#]/)[0]?.toLowerCase() ?? "";
   if (cleanPath.endsWith(".pptx") || cleanPath.endsWith(".ppt")) {
-    return { label: "Отворете презентация", Icon: FilePptIcon };
+    return {
+      label: "Отворете презентация",
+      Icon: FilePptIcon,
+      discClass: "bg-tint-honey text-ink-honey",
+    };
   }
   if (cleanPath.endsWith(".docx") || cleanPath.endsWith(".doc")) {
-    return { label: "Отворете документ", Icon: FileDocIcon };
+    return {
+      label: "Отворете документ",
+      Icon: FileDocIcon,
+      discClass: "bg-tint-sky text-ink-sky",
+    };
   }
   if (cleanPath.endsWith(".pdf")) {
-    return { label: "Отворете PDF", Icon: FilePdfIcon };
+    return {
+      label: "Отворете PDF",
+      Icon: FilePdfIcon,
+      discClass: "bg-tint-apricot text-ink-apricot",
+    };
   }
-  return { label: "Отворете документ", Icon: FileTextIcon };
+  return {
+    label: "Отворете документ",
+    Icon: FileTextIcon,
+    discClass: "bg-mint-strong text-brand",
+  };
 }
 
 const NOTE_BLOCK =
-  "flex flex-col gap-x-8 gap-y-4 rounded-md bg-mint-strong px-5 py-5 sm:px-6 md:flex-row md:items-center md:justify-between";
+  "flex flex-col gap-x-8 gap-y-4 rounded-2xl border border-[#EFE1BC] bg-band-warm p-6 shadow-soft md:flex-row md:items-center md:justify-between";
 const NOTE_HEADING = "type-lead font-bold text-foreground";
 const NOTE_TEXT = "mt-1.5 max-w-[65ch] text-foreground";
 const INLINE_LINK = "link-inline";
@@ -167,13 +184,14 @@ function StatutoryNoteBanner({
   return null;
 }
 
-/** Below `lg` a wrapping row of 44px toggle links with a 3:1 edge; from `lg`
-    a plain borderless list beside the documents. */
+/** Below `lg`: tactile wrapping pills with a 3:1 edge; from `lg`: clean pill
+    rows inside the sticky courtyard sidebar card. */
 const CATEGORY_LINK =
-  "flex min-h-11 items-center justify-between gap-3 rounded-md border px-3.5 py-1.5 leading-snug transition-colors lg:border-transparent lg:py-2";
-const CATEGORY_LINK_ON = "border-brand bg-brand font-bold text-white lg:border-brand";
+  "group flex min-h-11 items-center justify-between gap-3 rounded-pill border px-4 py-1.5 leading-snug transition-[color,background-color,border-color,transform] active:scale-[0.98] motion-reduce:active:scale-100 lg:border-transparent lg:py-2";
+const CATEGORY_LINK_ON =
+  "border-brand bg-brand font-bold text-white lg:border-brand";
 const CATEGORY_LINK_OFF =
-  "border-input bg-white font-medium text-foreground hover:bg-mint-strong lg:bg-transparent";
+  "border-input bg-white font-medium text-foreground hover:bg-mint-strong lg:bg-transparent lg:hover:bg-brand-soft lg:hover:text-brand";
 
 function CategoryLink({
   href,
@@ -195,11 +213,13 @@ function CategoryLink({
         current ? CATEGORY_LINK_ON : CATEGORY_LINK_OFF
       )}
     >
-      <span>{label}</span>
+      <span className="min-w-0">{label}</span>
       <span
         className={cn(
-          "shrink-0 tabular-nums",
-          current ? "text-white" : "text-muted-foreground"
+          "inline-flex min-w-7 shrink-0 items-center justify-center rounded-pill px-2 py-0.5 type-fine font-semibold tabular-nums transition-colors",
+          current
+            ? "bg-white/15 text-white"
+            : "bg-brand-soft text-muted-foreground group-hover:bg-white/75 group-hover:text-foreground lg:group-hover:bg-mint-strong lg:group-hover:text-brand"
         )}
       >
         {count}
@@ -272,23 +292,23 @@ export function DocumentLibrary({
   return (
     <div
       className={cn(
-        "grid grid-cols-1 items-start gap-x-12 gap-y-8 lg:grid-cols-[16.5rem_minmax(0,1fr)]",
+        "grid grid-cols-1 items-start gap-x-10 gap-y-8 lg:grid-cols-[18rem_minmax(0,1fr)]",
         className
       )}
     >
-      {/* Categories: one nav. Wrapping toggle links below lg (nothing scrolls
-          sideways), a plain list beside the documents from lg. */}
+      {/* Categories: one nav. Tactile wrapping pills below lg, warm sticky
+          courtyard card from lg. */}
       <nav
         aria-labelledby="document-categories-heading"
-        className="min-w-0 lg:sticky lg:top-24"
+        className="min-w-0 lg:sticky lg:top-24 lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:p-4 lg:shadow-soft"
       >
         <h2
           id="document-categories-heading"
-          className="type-meta font-semibold text-muted-foreground lg:px-3.5"
+          className="type-meta font-bold text-muted-foreground lg:px-4 lg:pt-1"
         >
           Категории документи
         </h2>
-        <ul className="mt-3 flex flex-wrap gap-2 lg:mt-2 lg:flex-col lg:flex-nowrap lg:gap-0.5">
+        <ul className="mt-3 flex flex-wrap gap-2 lg:flex-col lg:flex-nowrap lg:gap-1">
           <li className="max-w-full">
             <CategoryLink
               href="/dokumenti"
@@ -314,7 +334,7 @@ export function DocumentLibrary({
       <div className="flex min-w-0 flex-col gap-8">
         <StatutoryNoteBanner category={activeCategory} siteInfo={siteInfo} />
 
-        {/* Search & archive tool: the one white surface on the page */}
+        {/* Search & archive tool */}
         <div className="card-dvor p-5 sm:p-6">
           <div>
             <label
@@ -346,46 +366,58 @@ export function DocumentLibrary({
                   type="button"
                   onClick={() => setQuery("")}
                   aria-label="Изчистете търсенето"
-                  className="absolute right-0 inline-grid size-11 place-items-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
+                  className="group absolute right-0 inline-grid size-11 place-items-center rounded-pill text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  <XIcon className="size-5" aria-hidden="true" />
+                  <span className="grid size-8 place-items-center rounded-pill transition-colors group-hover:bg-brand-soft">
+                    <XIcon className="size-4" aria-hidden="true" />
+                  </span>
                 </button>
               ) : null}
             </div>
           </div>
 
           {/* Live results summary */}
-          <p aria-live="polite" className="mt-4 text-foreground tabular-nums">
-                {filteredDocuments.length === 0
-                  ? "Няма намерени документи"
-                  : `Показани: ${formatDocumentCountBg(filteredDocuments.length)}`}
-                {normalizedQuery ? (
-                  <>
-                    {" "}
-                    за „<span className="font-semibold">{query.trim()}</span>“
-                  </>
-                ) : null}
-                {!showArchived && archivedCountInScope > 0 ? (
-                  <span className="text-muted-foreground">
-                    , скрити архивни: {archivedCountInScope}
-                  </span>
-                ) : null}
+          <p
+            aria-live="polite"
+            className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-foreground tabular-nums"
+          >
+            <span
+              className={cn(
+                "inline-flex items-center rounded-pill px-3 py-0.5 type-meta font-semibold",
+                filteredDocuments.length === 0
+                  ? "bg-tint-honey text-ink-honey"
+                  : "bg-mint-strong text-foreground"
+              )}
+            >
+              {filteredDocuments.length === 0
+                ? "Няма намерени документи"
+                : `Показани: ${formatDocumentCountBg(filteredDocuments.length)}`}
+            </span>
+            {normalizedQuery ? (
+              <span className="type-meta text-foreground">
+                за „<span className="font-semibold">{query.trim()}</span>“
+              </span>
+            ) : null}
+            {!showArchived && archivedCountInScope > 0 ? (
+              <span className="type-meta text-muted-foreground">
+                (скрити архивни: {archivedCountInScope})
+              </span>
+            ) : null}
           </p>
 
           {/* „Покажете архивни“ switch, then the reset link. The link is
               always there (disabled while nothing is filtered), so nothing
               moves when it becomes available. */}
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-x-8">
-            <label className="flex min-h-11 cursor-pointer items-center gap-4">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-border/80 pt-3">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3.5">
               <span
                 id="show-archived-label"
-                className="font-semibold text-foreground"
+                className="inline-flex items-center gap-2 font-semibold text-foreground"
               >
-                Покажете архивни
+                <span>Покажете архивни</span>
                 {archivedCountInScope > 0 ? (
-                  <span className="font-normal text-muted-foreground tabular-nums">
-                    {" "}
-                    ({archivedCountInScope})
+                  <span className="inline-flex min-w-6 items-center justify-center rounded-pill bg-tint-honey px-2 py-0.5 type-fine font-semibold text-ink-honey tabular-nums">
+                    {archivedCountInScope}
                   </span>
                 ) : null}
               </span>
@@ -429,33 +461,47 @@ export function DocumentLibrary({
         {filteredDocuments.length === 0 ? (
           <section
             aria-label="Няма намерени документи"
-            className="border-t-2 border-foreground pt-8"
+            className="card-dvor p-6 sm:p-8"
           >
-            <h2 className="type-h3 font-bold text-foreground">
-              Не открихме документи по зададените критерии
-            </h2>
-            <p className="mt-3 max-w-[65ch] text-foreground">
-              {normalizedQuery
-                ? "Опитайте с друга ключова дума или изчистете филтрите, за да видите всички налични документи."
-                : archivedCountInScope > 0 && !showArchived
-                  ? "В тази категория документи има само архивни записи. Включете „Покажете архивни“, за да ги разгледате."
-                  : "В тази категория документи все още няма публикувани записи."}
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              {!showArchived && archivedCountInScope > 0 ? (
-                <Button type="button" onClick={() => setShowArchived(true)}>
-                  Покажете архивни ({archivedCountInScope})
-                </Button>
-              ) : null}
-              {hasActiveFilters ? (
-                <Button type="button" variant="outline" onClick={resetFilters}>
-                  Изчистете филтрите
-                </Button>
-              ) : activeCategory !== null ? (
-                <Link href="/dokumenti" className="btn-pill-outline">
-                  Вижте всички документи
-                </Link>
-              ) : null}
+            <div className="flex items-start gap-4">
+              <span
+                aria-hidden="true"
+                className="grid size-11 shrink-0 place-items-center rounded-full bg-tint-honey text-ink-honey"
+              >
+                <MagnifyingGlassIcon className="size-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="type-h3 font-bold text-foreground">
+                  Не открихме документи по зададените критерии
+                </h2>
+                <p className="mt-2.5 max-w-[65ch] text-foreground">
+                  {normalizedQuery
+                    ? "Опитайте с друга ключова дума или изчистете филтрите, за да видите всички налични документи."
+                    : archivedCountInScope > 0 && !showArchived
+                      ? "В тази категория документи има само архивни записи. Включете „Покажете архивни“, за да ги разгледате."
+                      : "В тази категория документи все още няма публикувани записи."}
+                </p>
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  {!showArchived && archivedCountInScope > 0 ? (
+                    <Button type="button" onClick={() => setShowArchived(true)}>
+                      Покажете архивни ({archivedCountInScope})
+                    </Button>
+                  ) : null}
+                  {hasActiveFilters ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={resetFilters}
+                    >
+                      Изчистете филтрите
+                    </Button>
+                  ) : activeCategory !== null ? (
+                    <Link href="/dokumenti" className="btn-pill-outline">
+                      Вижте всички документи
+                    </Link>
+                  ) : null}
+                </div>
+              </div>
             </div>
           </section>
         ) : (
@@ -463,67 +509,76 @@ export function DocumentLibrary({
             <h2 id="documents-list-heading" className="sr-only">
               Списък с документи
             </h2>
-            <ul className="divide-y divide-border border-t-2 border-foreground">
+            <ul className="card-dvor divide-y divide-border overflow-hidden">
               {filteredDocuments.map((doc) => {
-                const fileAction = doc.file
-                  ? getDocumentFileAction(doc.file)
-                  : null;
-                const FileIcon = fileAction?.Icon;
+                const fileMeta = getDocumentFileMeta(doc.file);
+                const FileIcon = fileMeta.Icon;
 
                 return (
                   <li
                     key={doc.slug}
-                    className="flex flex-col gap-x-8 gap-y-5 py-7 last:pb-0 md:flex-row md:items-start md:justify-between"
+                    className="flex flex-col gap-x-6 gap-y-5 px-5 py-6 transition-colors hover:bg-brand-soft/45 sm:px-7 md:flex-row md:items-start md:justify-between"
                   >
-                    <div className="min-w-0 flex-1">
-                      <h3 className="type-h3 font-bold text-foreground">
-                        {doc.title}
-                      </h3>
+                    <div className="flex min-w-0 flex-1 items-start gap-4">
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "mt-0.5 grid size-10 shrink-0 place-items-center rounded-full",
+                          fileMeta.discClass
+                        )}
+                      >
+                        <FileIcon className="size-5" aria-hidden="true" />
+                      </span>
 
-                      {/* Meta line: plain comma-separated text */}
-                      <p className="mt-1.5 type-meta text-muted-foreground">
-                        <time
-                          dateTime={doc.publishedDate}
-                          className="tabular-nums"
-                        >
-                          Публикуван {formatBgDateNumeric(doc.publishedDate)}
-                        </time>
-                        {activeCategory === null ? (
-                          <>
-                            ,{" "}
-                            <Link
-                              href={`/dokumenti/${doc.category}`}
-                              className="rounded-md underline decoration-1 underline-offset-4 transition-colors hover:text-foreground"
+                      <div className="min-w-0 flex-1">
+                        <h3 className="type-h3 font-bold text-foreground">
+                          {doc.title}
+                        </h3>
+
+                        {/* Meta line with warm archived status pill */}
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 type-meta text-muted-foreground">
+                          <p className="min-w-0">
+                            <time
+                              dateTime={doc.publishedDate}
+                              className="tabular-nums"
                             >
-                              {DOCUMENT_CATEGORY_LABELS[doc.category]}
-                            </Link>
-                          </>
-                        ) : null}
-                        {doc.schoolYear ? (
-                          <span className="tabular-nums">
-                            , {doc.schoolYear} г.
-                          </span>
-                        ) : null}
-                        {doc.archived ? (
-                          <>
-                            ,{" "}
-                            <span className="font-semibold text-foreground">
+                              Публикуван {formatBgDateNumeric(doc.publishedDate)}
+                            </time>
+                            {activeCategory === null ? (
+                              <>
+                                ,{" "}
+                                <Link
+                                  href={`/dokumenti/${doc.category}`}
+                                  className="rounded-md underline decoration-1 underline-offset-4 transition-colors hover:text-brand"
+                                >
+                                  {DOCUMENT_CATEGORY_LABELS[doc.category]}
+                                </Link>
+                              </>
+                            ) : null}
+                            {doc.schoolYear ? (
+                              <span className="tabular-nums">
+                                , {doc.schoolYear} г.
+                              </span>
+                            ) : null}
+                          </p>
+                          {doc.archived ? (
+                            <span className="inline-flex items-center rounded-pill bg-tint-honey px-2.5 py-0.5 type-fine font-semibold text-ink-honey">
                               архивен
                             </span>
-                          </>
-                        ) : null}
-                      </p>
+                          ) : null}
+                        </div>
 
-                      {doc.description ? (
-                        <p className="mt-3 max-w-[65ch] text-foreground">
-                          {doc.description}
-                        </p>
-                      ) : null}
+                        {doc.description ? (
+                          <p className="mt-3 max-w-[65ch] text-foreground">
+                            {doc.description}
+                          </p>
+                        ) : null}
+                      </div>
                     </div>
 
                     {/* One outline action; a second target is a text link */}
-                    <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 md:flex-col md:items-end">
-                      {doc.file && fileAction && FileIcon ? (
+                    <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 sm:pl-14 md:flex-col md:items-end md:pl-0">
+                      {doc.file ? (
                         <a
                           href={doc.file}
                           target="_blank"
@@ -534,7 +589,7 @@ export function DocumentLibrary({
                             className="size-5 shrink-0"
                             aria-hidden="true"
                           />
-                          {fileAction.label}
+                          {fileMeta.label}
                           <span className="sr-only">
                             {" "}
                             — {doc.title} (отваря се в нов прозорец)

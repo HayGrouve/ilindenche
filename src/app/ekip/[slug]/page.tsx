@@ -7,16 +7,28 @@ import {
   CONTACT_LINK,
   FACT_LIST,
   FACT_TERM,
+  InnerPageBand,
   PAGE_BODY_GAP,
   PAGE_CONTAINER,
   PageHeader,
   SideLinks,
   SidePanel,
 } from "@/components/pages/page-parts";
+import { TINT_DISC, getGroupSymbol } from "@/components/shared/group-symbols";
 import { getAllGroups, getGroupBySlug, getSiteSettings } from "@/lib/content";
 import { AGE_UNIT_LABELS, BUILDING_LABELS } from "@/lib/types";
 
 export const dynamicParams = false;
+
+/** „Виолета Пашова“ -> „ВП“, for the staff discs. */
+function initialsOf(name: string): string {
+  return name
+    .split(/\s+/u)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+}
 
 export function generateStaticParams() {
   return getAllGroups().map((group) => ({ slug: group.slug }));
@@ -65,38 +77,51 @@ export default async function GroupDetailPage({
   const building =
     group.building === "building-1" ? settings.building1 : settings.building2;
 
+  const symbol = getGroupSymbol(group.slug);
+  const SymbolIcon = symbol.icon;
+
   return (
-    <div className={PAGE_CONTAINER}>
-      <PageHeader
-        breadcrumbs={[
-          { label: "Екип и групи", href: "/ekip" },
-          { label: group.name },
-        ]}
-        title={group.name}
-        lead={group.motto ? `„${group.motto}“` : undefined}
-      />
+    <div>
+      <InnerPageBand>
+        <PageHeader
+          breadcrumbs={[
+            { label: "Екип и групи", href: "/ekip" },
+            { label: group.name },
+          ]}
+          title={
+            <span className="flex items-center gap-4 sm:gap-5">
+              <span
+                aria-hidden="true"
+                className={`grid size-14 shrink-0 place-items-center rounded-full shadow-soft ring-4 ring-white sm:size-16 ${TINT_DISC[symbol.tint]}`}
+              >
+                <SymbolIcon weight="fill" className="size-8 sm:size-9" />
+              </span>
+              <span className="min-w-0">{group.name}</span>
+            </span>
+          }
+        >
+          <ul className="mt-6 flex flex-wrap gap-2.5" aria-label="За групата накратко">
+            <li className="rounded-pill border border-border bg-white px-3.5 py-1 type-meta font-semibold text-foreground">
+              {AGE_UNIT_LABELS[group.ageUnit]}
+            </li>
+            <li className="rounded-pill border border-border bg-white px-3.5 py-1 type-meta font-semibold text-foreground">
+              {BUILDING_LABELS[group.building]}
+            </li>
+          </ul>
+          {group.motto ? (
+            <blockquote className="mt-6 max-w-[60ch] rounded-r-2xl border-l-4 border-brand-accent bg-white/80 px-5 py-3.5">
+              <p className="type-lead text-foreground">„{group.motto}“</p>
+            </blockquote>
+          ) : null}
+        </PageHeader>
+      </InnerPageBand>
 
       <div
-        className={`${PAGE_BODY_GAP} grid grid-cols-1 items-start gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_18rem]`}
+        className={`${PAGE_CONTAINER} ${PAGE_BODY_GAP} grid grid-cols-1 items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_19rem]`}
       >
-        <article className="min-w-0">
-          <dl className={FACT_LIST}>
-            <dt className={FACT_TERM}>Звено</dt>
-            <dd>{AGE_UNIT_LABELS[group.ageUnit]}</dd>
-            {group.ageGroupLabel ? (
-              <>
-                <dt className={FACT_TERM}>Възрастова група</dt>
-                <dd>{group.ageGroupLabel}</dd>
-              </>
-            ) : null}
-            <dt className={FACT_TERM}>Сграда</dt>
-            <dd>
-              {BUILDING_LABELS[group.building]}, {building.address}
-            </dd>
-          </dl>
-
+        <article className="min-w-0 space-y-8">
           {group.photo ? (
-            <div className="mt-10 overflow-hidden rounded-md bg-secondary">
+            <div className="overflow-hidden rounded-2xl border border-border bg-secondary shadow-soft">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={group.photo}
@@ -106,33 +131,69 @@ export default async function GroupDetailPage({
             </div>
           ) : null}
 
-          {group.description ? (
-            <section aria-labelledby="group-about-heading" className="mt-10">
-              <h2 id="group-about-heading" className="section-heading">
-                За групата
-              </h2>
-              <p className="mt-4 max-w-[68ch]">{group.description}</p>
-            </section>
-          ) : null}
+          {/* Facts and description */}
+          <section
+            aria-labelledby="group-about-heading"
+            className="card-dvor p-6 sm:p-8"
+          >
+            <h2
+              id="group-about-heading"
+              className="type-h3 font-bold text-foreground"
+            >
+              За групата
+            </h2>
+            <dl className={`${FACT_LIST} mt-5`}>
+              <dt className={FACT_TERM}>Звено</dt>
+              <dd>{AGE_UNIT_LABELS[group.ageUnit]}</dd>
+              {group.ageGroupLabel ? (
+                <>
+                  <dt className={FACT_TERM}>Възрастова група</dt>
+                  <dd>{group.ageGroupLabel}</dd>
+                </>
+              ) : null}
+              <dt className={FACT_TERM}>Сграда</dt>
+              <dd>
+                {BUILDING_LABELS[group.building]}, {building.address}
+              </dd>
+            </dl>
+            {group.description ? (
+              <p className="mt-6 max-w-[68ch] border-t border-border pt-6">
+                {group.description}
+              </p>
+            ) : null}
+          </section>
 
-          {/* Staff roles */}
-          <section aria-labelledby="group-staff-heading" className="mt-10">
+          {/* Staff roster */}
+          <section
+            aria-labelledby="group-staff-heading"
+            className="card-dvor p-6 sm:p-8"
+          >
             <h2
               id="group-staff-heading"
-              className="section-heading border-b-2 border-foreground pb-4"
+              className="type-h3 font-bold text-foreground"
             >
               Екип на групата
             </h2>
 
             {group.teachers.length > 0 ? (
-              <ul className="divide-y divide-border border-b border-border">
+              <ul className="mt-4 divide-y divide-border">
                 {group.teachers.map((member, idx) => (
                   <li
                     key={`${member.name}-${idx}`}
-                    className="grid grid-cols-1 gap-x-6 py-4 sm:grid-cols-2"
+                    className="flex items-center gap-4 py-4 last:pb-0"
                   >
-                    <p className="font-bold text-foreground">{member.name}</p>
-                    <p>{member.role}</p>
+                    <span
+                      aria-hidden="true"
+                      className={`grid size-11 shrink-0 place-items-center rounded-full type-meta font-bold text-foreground ${TINT_DISC[symbol.tint]}`}
+                    >
+                      {initialsOf(member.name)}
+                    </span>
+                    <div className="grid min-w-0 flex-1 grid-cols-1 gap-x-6 sm:grid-cols-2 sm:items-center">
+                      <p className="font-bold text-foreground">{member.name}</p>
+                      <p className="type-meta text-muted-foreground sm:type-body sm:text-foreground">
+                        {member.role}
+                      </p>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -144,7 +205,7 @@ export default async function GroupDetailPage({
             )}
           </section>
 
-          <p className="mt-8">
+          <p>
             <Link href="/ekip" className="link-text">
               Обратно към всички групи
             </Link>
@@ -152,7 +213,7 @@ export default async function GroupDetailPage({
         </article>
 
         {/* Building & parent quick links */}
-        <aside className="flex flex-col gap-10 lg:sticky lg:top-28">
+        <aside className="flex flex-col gap-6 lg:sticky lg:top-28">
           <SidePanel title={`${building.label} · ${building.district}`}>
             <dl className="space-y-3">
               <div>

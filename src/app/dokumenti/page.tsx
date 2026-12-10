@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DocumentLibrary } from "@/components/documents/DocumentLibrary";
 import {
+  InnerPageBand,
   PAGE_BODY_GAP,
   PAGE_CONTAINER,
   PageHeader,
@@ -27,26 +28,30 @@ export default function DocumentsPage() {
   const settings = getSiteSettings();
 
   return (
-    <div className={PAGE_CONTAINER}>
-      <PageHeader
-        breadcrumbs={[{ label: "Документи" }]}
-        title="Документи"
-        lead="Тук ще откриете актуалните официални документи, бланки за родители, бюджетни отчети и записи на Обществения съвет на ДГ № 52 „Илинденче“. Използвайте търсачката или изберете категория документи."
-      />
+    <div>
+      <InnerPageBand>
+        <PageHeader
+          breadcrumbs={[{ label: "Документи" }]}
+          title="Документи"
+          lead="Тук ще откриете актуалните официални документи, бланки за родители, бюджетни отчети и записи на Обществения съвет на ДГ № 52 „Илинденче“. Използвайте търсачката или изберете категория документи."
+        />
+      </InnerPageBand>
 
-      <DocumentLibrary
-        className={PAGE_BODY_GAP}
-        documents={documents}
-        activeCounts={activeCounts}
-        totalCounts={totalCounts}
-        activeCategory={null}
-        siteInfo={{
-          eik: settings.eik,
-          email: settings.email,
-          caisEopUrl: settings.caisEopUrl,
-          building1Address: settings.building1.address,
-        }}
-      />
+      <div className={PAGE_CONTAINER}>
+        <DocumentLibrary
+          className={PAGE_BODY_GAP}
+          documents={documents}
+          activeCounts={activeCounts}
+          totalCounts={totalCounts}
+          activeCategory={null}
+          siteInfo={{
+            eik: settings.eik,
+            email: settings.email,
+            caisEopUrl: settings.caisEopUrl,
+            building1Address: settings.building1.address,
+          }}
+        />
+      </div>
     </div>
   );
 }

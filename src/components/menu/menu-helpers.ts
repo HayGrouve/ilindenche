@@ -39,9 +39,10 @@ export const DAY_PILL_SHORT_LABELS: Readonly<Record<DayKey, string>> = {
   fri: "Пет",
 };
 
-/** Quiet allergen tag; turns solid marigold when picked in the filter. */
+/** Quiet allergen tag, a small pill like the filter chips it answers to;
+    turns solid marigold when picked in the filter. */
 export const ALLERGEN_TAG_CLASS =
-  "inline-flex items-center rounded-md border-2 px-1.5 type-meta leading-snug transition-colors";
+  "inline-flex items-center rounded-pill border-2 px-2.5 py-0.5 type-fine transition-colors";
 export const ALLERGEN_TAG_IDLE_CLASS =
   "border-transparent bg-mint-strong font-medium text-foreground";
 /** A picked allergen: marigold plus a 2px ink edge and bold text, so the

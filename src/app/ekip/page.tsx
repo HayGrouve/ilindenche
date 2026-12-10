@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import {
+  ClockIcon,
   EnvelopeSimpleIcon,
+  MapPinIcon,
   PhoneIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { GroupDirectory } from "@/components/pages/GroupDirectory";
@@ -9,8 +11,7 @@ import {
   BAND_PADDING,
   BAND_PADDING_TOP,
   CONTACT_LINK,
-  FACT_LIST_HALF,
-  FACT_TERM,
+  InnerPageBand,
   PAGE_CONTAINER,
   PageHeader,
 } from "@/components/pages/page-parts";
@@ -25,6 +26,11 @@ export const metadata: Metadata = {
   },
 };
 
+/** Warm icon disc in front of each leadership fact. */
+const FACT_DISC =
+  "grid size-11 shrink-0 place-items-center rounded-full bg-tint-honey text-ink-honey";
+const FACT_LABEL = "type-meta font-semibold text-muted-foreground";
+
 export default function EkipPage() {
   const settings = getSiteSettings();
   const groups = getAllGroups();
@@ -36,7 +42,7 @@ export default function EkipPage() {
 
   return (
     <div>
-      <div className={`${PAGE_CONTAINER} pb-12 lg:pb-16`}>
+      <InnerPageBand>
         <PageHeader
           breadcrumbs={[{ label: "Екип и групи" }]}
           title="Екип и групи"
@@ -55,16 +61,16 @@ export default function EkipPage() {
             </>
           }
         />
-      </div>
+      </InnerPageBand>
 
-      {/* Leadership & administration on a white band */}
+      {/* Leadership & administration: one daylight card on a white band */}
       <section aria-labelledby="leadership-heading" className="bg-white">
         <div className={`${PAGE_CONTAINER} ${BAND_PADDING}`}>
           <h2 id="leadership-heading" className="section-heading">
             Ръководство и администрация
           </h2>
 
-          <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-2">
+          <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-8 rounded-2xl border border-border bg-brand-soft p-6 shadow-soft sm:p-8 md:grid-cols-2 lg:p-10">
             <div>
               <h3 className="type-h3 font-bold text-foreground">
                 {settings.director.name}
@@ -72,7 +78,7 @@ export default function EkipPage() {
               <p className="type-meta text-muted-foreground">
                 {settings.director.title}
               </p>
-              <p className="mt-3 max-w-[60ch]">
+              <p className="mt-4 max-w-[60ch]">
                 Кабинетът на директора и деловодството на детската градина се
                 намират в{" "}
                 <strong className="font-bold">{settings.building1.label}</strong>
@@ -82,41 +88,71 @@ export default function EkipPage() {
               </p>
             </div>
 
-            <dl className={`${FACT_LIST_HALF} content-start`}>
-              <dt className={FACT_TERM}>Приемно време</dt>
-              <dd className="tabular-nums">{settings.director.visitingHours}</dd>
-              <dt className={FACT_TERM}>Адрес</dt>
-              <dd>{settings.building1.address}</dd>
+            <dl className="grid content-start gap-y-5 border-t border-border pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-10">
+              <div className="flex items-start gap-4">
+                <span aria-hidden="true" className={FACT_DISC}>
+                  <ClockIcon className="size-6" />
+                </span>
+                <div className="min-w-0">
+                  <dt className={FACT_LABEL}>Приемно време</dt>
+                  <dd className="font-bold text-foreground tabular-nums">
+                    {settings.director.visitingHours}
+                  </dd>
+                </div>
+              </div>
+              <div className="flex items-start gap-4">
+                <span aria-hidden="true" className={FACT_DISC}>
+                  <MapPinIcon className="size-6" />
+                </span>
+                <div className="min-w-0">
+                  <dt className={FACT_LABEL}>Адрес</dt>
+                  <dd className="text-foreground">
+                    {settings.building1.address}
+                  </dd>
+                </div>
+              </div>
               {settings.director.phone ? (
-                <>
-                  <dt className={FACT_TERM}>Телефон</dt>
+                <div className="flex items-start gap-4">
+                  <span aria-hidden="true" className={FACT_DISC}>
+                    <PhoneIcon className="size-6" />
+                  </span>
+                  <div className="min-w-0">
+                    <dt className={FACT_LABEL}>Телефон</dt>
+                    <dd>
+                      <a
+                        href={toTelHref(settings.director.phone)}
+                        className={CONTACT_LINK}
+                      >
+                        {settings.director.phone}
+                      </a>
+                    </dd>
+                  </div>
+                </div>
+              ) : null}
+              <div className="flex items-start gap-4">
+                <span aria-hidden="true" className={FACT_DISC}>
+                  <EnvelopeSimpleIcon className="size-6" />
+                </span>
+                <div className="min-w-0">
+                  <dt className={FACT_LABEL}>Електронна поща</dt>
                   <dd>
                     <a
-                      href={toTelHref(settings.director.phone)}
+                      href={`mailto:${settings.email}`}
                       className={CONTACT_LINK}
                     >
-                      <PhoneIcon className="size-5 shrink-0" aria-hidden="true" />
-                      {settings.director.phone}
+                      <span className="min-w-0 break-words">
+                        {settings.email}
+                      </span>
                     </a>
                   </dd>
-                </>
-              ) : null}
-              <dt className={FACT_TERM}>Електронна поща</dt>
-              <dd>
-                <a href={`mailto:${settings.email}`} className={CONTACT_LINK}>
-                  <EnvelopeSimpleIcon
-                    className="size-5 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span className="min-w-0 break-words">{settings.email}</span>
-                </a>
-              </dd>
+                </div>
+              </div>
             </dl>
           </div>
         </div>
       </section>
 
-      {/* All groups, one column per building */}
+      {/* All groups, one block per building, on the page daylight */}
       <div className={`${PAGE_CONTAINER} ${BAND_PADDING_TOP}`}>
         <GroupDirectory
           groups={groups}

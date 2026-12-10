@@ -21,23 +21,24 @@ export function CopyEmailButton({ email }: CopyEmailButtonProps) {
   };
 
   return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      className="btn-pill-outline"
-      aria-live="polite"
-    >
-      {copied ? (
-        <>
-          <CheckIcon className="size-5 shrink-0" aria-hidden="true" />
-          Копирано
-        </>
-      ) : (
-        <>
-          <CopyIcon className="size-5 shrink-0" aria-hidden="true" />
-          Копирайте имейла
-        </>
-      )}
-    </button>
+    <>
+      <button type="button" onClick={handleCopy} className="btn-pill-outline">
+        {copied ? (
+          <>
+            <CheckIcon className="size-5 shrink-0" aria-hidden="true" />
+            Копирано
+          </>
+        ) : (
+          <>
+            <CopyIcon className="size-5 shrink-0" aria-hidden="true" />
+            Копирайте имейла
+          </>
+        )}
+      </button>
+      {/* Announces the result once; the button label alone is not re-read. */}
+      <span role="status" className="sr-only">
+        {copied ? "Имейлът е копиран." : ""}
+      </span>
+    </>
   );
 }

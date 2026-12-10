@@ -114,7 +114,7 @@ export function DesktopWeekTable({
             {resolvedMenu.weekLabel}
           </caption>
           <thead>
-            <tr className="border-b border-border bg-mint-strong">
+            <tr className="border-b border-border bg-band-warm">
               <th scope="col" className={cn(HEAD_CELL, "w-[136px] sm:pl-7")}>
                 Ден
               </th>
@@ -142,25 +142,26 @@ export function DesktopWeekTable({
               return (
                 <tr
                   key={day.dayKey}
-                  className={isToday ? "bg-mint-strong/40" : undefined}
+                  className={isToday ? "bg-band-sun/45" : undefined}
                 >
+                  {/* Today: a sunlit row, a marigold bar on its edge and a
+                      honey „днес“ tag (never the wash alone). */}
                   <th
                     scope="row"
                     className={cn(
                       "relative px-4 py-4 align-top leading-normal sm:pl-7",
                       isToday &&
-                        "before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-brand"
+                        "before:absolute before:inset-y-0 before:left-0 before:w-1.5 before:bg-brand-accent"
                     )}
                   >
                     <span className="block font-bold text-foreground">
                       {day.dayLabel}
                     </span>
-                    <span className="block type-meta font-medium text-muted-foreground tabular-nums">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 type-meta font-medium text-muted-foreground tabular-nums">
                       {day.date}
                       {isToday ? (
-                        <span className="font-semibold text-brand">
-                          {" "}
-                          · днес
+                        <span className="inline-flex items-center rounded-pill bg-tint-honey px-2.5 py-0.5 type-fine font-bold text-ink-honey">
+                          днес
                         </span>
                       ) : null}
                     </span>

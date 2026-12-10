@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   FACT_TERM,
+  InnerPageBand,
+  PAGE_BODY_GAP,
   PAGE_CONTAINER,
   PageHeader,
 } from "@/components/pages/page-parts";
@@ -62,8 +64,8 @@ export default async function ProjectDetailPage({
   const coverAlt = resolveImageAlt(project.coverAlt, project.title);
 
   return (
-    <div className={PAGE_CONTAINER}>
-      <article>
+    <article>
+      <InnerPageBand>
         <PageHeader
           className="max-w-4xl"
           breadcrumbs={[
@@ -73,10 +75,18 @@ export default async function ProjectDetailPage({
           title={project.title}
           lead={project.summary}
         >
-          <dl className="mt-8 grid grid-cols-1 gap-x-8 gap-y-1 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-y-3">
+          <dl className="mt-8 grid grid-cols-1 items-baseline gap-x-8 gap-y-1 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-y-3">
             <dt className={FACT_TERM}>Статус</dt>
-            <dd className="mb-3 font-semibold text-foreground sm:mb-0">
-              {isActive ? "Активен проект" : "Архив"}
+            <dd className="mb-3 sm:mb-0">
+              <span
+                className={
+                  isActive
+                    ? "inline-flex items-center rounded-pill bg-mint-strong px-3 py-0.5 type-meta font-semibold text-brand"
+                    : "inline-flex items-center rounded-pill bg-secondary px-3 py-0.5 type-meta font-semibold text-foreground"
+                }
+              >
+                {isActive ? "Активен проект" : "Архив"}
+              </span>
             </dd>
             {project.period ? (
               <>
@@ -94,10 +104,12 @@ export default async function ProjectDetailPage({
             ) : null}
           </dl>
         </PageHeader>
+      </InnerPageBand>
 
+      <div className={`${PAGE_CONTAINER} ${PAGE_BODY_GAP}`}>
         {project.coverImage ? (
-          <figure className="mt-10 max-w-4xl lg:mt-12">
-            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-md bg-mint-strong">
+          <figure className="max-w-4xl">
+            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl bg-mint-strong shadow-soft">
               <Image
                 src={project.coverImage}
                 alt={coverAlt}
@@ -107,13 +119,19 @@ export default async function ProjectDetailPage({
                 priority
               />
             </div>
-            <figcaption className="mt-2 type-meta text-muted-foreground">
+            <figcaption className="mt-2.5 type-meta text-muted-foreground">
               {coverAlt}
             </figcaption>
           </figure>
         ) : null}
 
-        <div className="mt-10 border-t-2 border-foreground pt-8 lg:mt-12 lg:pt-10">
+        <div
+          className={
+            project.coverImage
+              ? "mt-10 border-t border-border pt-8 lg:mt-12 lg:pt-10"
+              : "border-t border-border pt-8 lg:pt-10"
+          }
+        >
           <EditorialProse content={project.body} />
         </div>
 
@@ -135,7 +153,7 @@ export default async function ProjectDetailPage({
             Всички проекти
           </Link>
         </nav>
-      </article>
-    </div>
+      </div>
+    </article>
   );
 }

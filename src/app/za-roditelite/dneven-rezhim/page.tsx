@@ -35,14 +35,14 @@ export default function DnevenRezhimPage() {
       </SidePanel>
 
       {/* The page's one marigold highlight (ink text only) */}
-      <div className="rounded-md bg-brand-accent p-5 text-foreground">
+      <div className="rounded-2xl bg-brand-accent p-6 text-foreground shadow-soft">
         <h2 className="type-lead font-bold">Седмично меню</h2>
         <p className="mt-2">
           Вижте актуалното меню за закуска, обяд и следобедна закуска в Детска
           градина и Ясла.
         </p>
         <Link href="/sedmichno-menyu" className="btn-pill mt-4 w-full">
-          Отворете седмичното меню
+          Седмично меню
         </Link>
       </div>
 
