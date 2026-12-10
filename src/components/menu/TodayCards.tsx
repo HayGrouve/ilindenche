@@ -2,6 +2,14 @@
 
 import * as React from "react";
 import {
+  BowlFoodIcon,
+  BowlSteamIcon,
+  BreadIcon,
+  CookieIcon,
+  OrangeSliceIcon,
+  type Icon,
+} from "@phosphor-icons/react";
+import {
   AGE_UNIT_LABELS,
   ALLERGEN_LABELS,
   type AllergenKey,
@@ -31,7 +39,23 @@ export interface TodayCardsProps {
   breadDiffersInNursery: boolean;
 }
 
+/** The three mealtimes keep the tints of „Днес в чинията“ on the homepage:
+    honey for breakfast, leaf for lunch, apricot for the afternoon snack. */
+const DISC_BREAKFAST = "bg-tint-honey text-ink-honey";
+const DISC_LUNCH = "bg-mint-strong text-brand";
+const DISC_AFTERNOON = "bg-tint-apricot text-ink-apricot";
+
+/** The marigold marker of a day that has a dish with a picked allergen. The
+    ink edge keeps it readable on white, on the honey „днес“ cell and on the
+    green marker of the chosen day. */
+const ALLERGEN_DAY_BAR =
+  "h-1.5 rounded-pill border border-foreground bg-brand-accent";
+
 interface MealRowProps {
+  /** Position in the list: staggers the re-plate animation (`--meal-i`). */
+  index: number;
+  icon: Icon;
+  discClassName: string;
   title: string;
   subtitle?: string;
   slot: ResolvedMealSlot | ResolvedBreakfastSlot;
@@ -40,6 +64,9 @@ interface MealRowProps {
 }
 
 function MealRow({
+  index,
+  icon: MealIcon,
+  discClassName,
   title,
   subtitle,
   slot,
@@ -52,23 +79,33 @@ function MealRow({
   );
 
   return (
-    <div className="py-4 sm:grid sm:grid-cols-[13rem_1fr] sm:gap-x-6">
-      <dt className="leading-normal">
-        <span className="type-meta font-semibold text-brand">{title}</span>
-        {subtitle ? (
-          <span className="type-meta text-muted-foreground sm:block">
-            <span className="sm:hidden"> </span>
-            {subtitle}
-          </span>
-        ) : null}
-        {slot.isNurseryDiff ? (
-          <span className={cn(NURSERY_DIFF_CLASS, "block")}>
-            Различно в Ясла
-          </span>
-        ) : null}
+    <div
+      className="meal-row py-4 sm:grid sm:grid-cols-[15rem_1fr] sm:items-start sm:gap-x-6"
+      style={{ "--meal-i": index } as React.CSSProperties}
+    >
+      <dt className="flex items-start gap-2.5 leading-normal">
+        <span
+          aria-hidden="true"
+          className={cn(
+            "grid size-9 shrink-0 place-items-center rounded-full",
+            discClassName
+          )}
+        >
+          <MealIcon weight="fill" className="size-5" />
+        </span>
+        {/* One line of text centres on the disc; more lines start at its top. */}
+        <span className="flex min-h-9 min-w-0 flex-col justify-center">
+          <span className="type-meta font-semibold text-brand">{title}</span>
+          {subtitle ? (
+            <span className="type-meta text-muted-foreground">{subtitle}</span>
+          ) : null}
+          {slot.isNurseryDiff ? (
+            <span className={NURSERY_DIFF_CLASS}>Различно в Ясла</span>
+          ) : null}
+        </span>
       </dt>
 
-      <dd className="mt-0.5 leading-normal text-foreground sm:mt-0">
+      <dd className="mt-2 leading-normal text-foreground sm:mt-0 sm:pt-1.5">
         <p>{slot.text || "—"}</p>
 
         {snack10 ? (
@@ -136,9 +173,13 @@ export function TodayCards({
     <div className="card-dvor overflow-hidden">
       {/* Selected day on a solid green title block */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 bg-brand px-5 py-5 text-white sm:px-7">
-        <h3 className="type-h3 font-bold tabular-nums">
+        <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1 type-h3 font-bold tabular-nums">
           {currentDay.dayLabel}, {currentDay.date}
-          {isSelectedToday ? <span className="font-medium"> · днес</span> : null}
+          {isSelectedToday ? (
+            <span className="inline-flex items-center rounded-pill bg-tint-honey px-3 py-0.5 type-fine font-bold text-ink-honey">
+              днес
+            </span>
+          ) : null}
         </h3>
         <p className="font-semibold tabular-nums">
           Звено {unitLabel} · седмица {resolvedMenu.weekLabel}
@@ -146,12 +187,19 @@ export function TodayCards({
       </div>
 
       <div className="p-5 sm:p-7">
-        {/* Mon–Fri day cells */}
+        {/* Mon–Fri day cells: a green marker slides under the chosen day
+            (`.day-marker` expects exactly this 5-column, gap-1.5 grid), the
+            cells themselves stay put. */}
         <div
           role="group"
           aria-label="Изберете ден от седмицата"
-          className="grid grid-cols-5 gap-1.5 sm:gap-2"
+          className="relative grid grid-cols-5 gap-1.5"
         >
+          <span
+            aria-hidden="true"
+            className="day-marker z-0"
+            style={{ "--day-index": safeIndex } as React.CSSProperties}
+          />
           {resolvedMenu.days.map((day, index) => {
             const isSelected = index === safeIndex;
             const isToday = index === todayIndex;
@@ -169,10 +217,12 @@ export function TodayCards({
                 aria-pressed={isSelected}
                 onClick={() => onSelectDay(index)}
                 className={cn(
-                  "relative flex min-h-14 flex-col items-center justify-center overflow-hidden rounded-md border px-1 leading-tight transition-colors",
+                  "relative z-10 flex min-h-[3.75rem] flex-col items-center justify-center rounded-md border px-1 pb-1 leading-tight transition-[color,border-color,background-color,transform] duration-200 active:scale-[0.96]",
                   isSelected
-                    ? "border-brand bg-brand text-white"
-                    : "border-input bg-white text-foreground hover:border-brand hover:bg-brand-soft"
+                    ? "border-transparent font-bold text-white"
+                    : isToday
+                      ? "border-brand-accent bg-tint-honey/55 text-foreground hover:border-brand hover:bg-tint-honey/80"
+                      : "border-input text-foreground hover:border-brand hover:text-brand"
                 )}
               >
                 <span className="type-body leading-tight font-semibold">
@@ -184,7 +234,7 @@ export function TodayCards({
                     isSelected
                       ? "text-white"
                       : isToday
-                        ? "font-semibold text-brand"
+                        ? "font-semibold text-ink-honey"
                         : "text-muted-foreground"
                   )}
                 >
@@ -196,7 +246,10 @@ export function TodayCards({
                   <>
                     <span
                       aria-hidden="true"
-                      className="absolute inset-x-0 bottom-0 h-1 bg-brand-accent"
+                      className={cn(
+                        ALLERGEN_DAY_BAR,
+                        "absolute inset-x-2 bottom-1"
+                      )}
                     />
                     <span className="sr-only">
                       , маркирани ястия: {dayAllergenHits}
@@ -214,7 +267,7 @@ export function TodayCards({
             aria-hidden="true"
             className="mt-3 flex items-center gap-2 type-meta text-muted-foreground"
           >
-            <span className="h-1 w-6 shrink-0 bg-brand-accent" />
+            <span className={cn(ALLERGEN_DAY_BAR, "w-6 shrink-0")} />
             Дни с маркирани ястия
           </p>
         ) : null}
@@ -222,15 +275,20 @@ export function TodayCards({
         {resolvedMenu.unit === "nursery" && currentDay.hasNurseryDiff ? (
           <p className={cn(NURSERY_DIFF_CLASS, "mt-5")}>Има разлика в Ясла</p>
         ) : null}
+        {/* Re-keyed per unit + day so the meals re-plate (`.meal-row`). */}
         <dl
+          key={`${resolvedMenu.unit}-${currentDay.dayKey}`}
           className={cn(
-            "divide-y divide-border border-t-2 border-foreground",
+            "divide-y divide-border border-t border-border",
             resolvedMenu.unit === "nursery" && currentDay.hasNurseryDiff
               ? "mt-2"
               : "mt-6"
           )}
         >
           <MealRow
+            index={0}
+            icon={BreadIcon}
+            discClassName={DISC_BREAKFAST}
             title="Закуска"
             subtitle="и подкрепителна в 10 ч."
             slot={currentDay.breakfast}
@@ -238,24 +296,36 @@ export function TodayCards({
             selectedAllergens={selectedAllergens}
           />
           <MealRow
+            index={1}
+            icon={BowlSteamIcon}
+            discClassName={DISC_LUNCH}
             title="Обяд I"
             subtitle="супа / предястие"
             slot={currentDay.lunchFirst}
             selectedAllergens={selectedAllergens}
           />
           <MealRow
+            index={2}
+            icon={BowlFoodIcon}
+            discClassName={DISC_LUNCH}
             title="Обяд II"
             subtitle="основно ястие"
             slot={currentDay.lunchSecond}
             selectedAllergens={selectedAllergens}
           />
           <MealRow
+            index={3}
+            icon={CookieIcon}
+            discClassName={DISC_LUNCH}
             title="Обяд III"
             subtitle="десерт / плод"
             slot={currentDay.lunchThird}
             selectedAllergens={selectedAllergens}
           />
           <MealRow
+            index={4}
+            icon={OrangeSliceIcon}
+            discClassName={DISC_AFTERNOON}
             title="Следобедна закуска"
             slot={currentDay.afternoonSnack}
             selectedAllergens={selectedAllergens}

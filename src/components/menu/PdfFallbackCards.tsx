@@ -42,7 +42,7 @@ export function PdfFallbackCards({
 
   if (orderedLinks.length === 0) {
     return (
-      <section aria-label="Седмично меню">
+      <section aria-label="Седмично меню" className="card-dvor p-6 sm:p-7">
         <h2 className="type-h3 font-bold text-foreground">
           Седмичното меню за {weekLabel} се подготвя
         </h2>
@@ -83,7 +83,8 @@ export function PdfFallbackCards({
         го изтеглите на Вашето устройство.
       </p>
 
-      <div className="mt-6 divide-y divide-border border-t-2 border-foreground">
+      {/* One courtyard card, one row per Звено */}
+      <div className="card-dvor mt-6 divide-y divide-border px-5 sm:px-7">
         {orderedLinks.map((pdf) => {
           const isCurrentUnit = pdf.unit === activeUnit;
           const breadNote =
@@ -94,35 +95,44 @@ export function PdfFallbackCards({
           return (
             <article
               key={pdf.unit}
-              className="flex flex-col gap-x-10 gap-y-4 py-6 md:flex-row md:items-center md:justify-between"
+              className="flex flex-col gap-x-10 gap-y-5 py-6 md:flex-row md:items-center md:justify-between"
             >
-              <div className="min-w-0">
-                <h3 className="type-h3 font-bold text-foreground">
-                  {pdf.label}
-                </h3>
-                <p className="type-meta text-muted-foreground">
-                  Звено {pdf.label} ({pdf.ageRange})
-                  {isCurrentUnit ? (
-                    <span className="font-semibold text-brand">
-                      {" "}
-                      · Избрано звено
-                    </span>
-                  ) : null}
-                </p>
+              <div className="flex min-w-0 items-start gap-4">
+                <span
+                  aria-hidden="true"
+                  className="grid size-11 shrink-0 place-items-center rounded-full bg-tint-apricot text-ink-apricot"
+                >
+                  <FilePdfIcon weight="fill" className="size-6" />
+                </span>
 
-                <p className="mt-2 text-foreground">
-                  Официално седмично меню за{" "}
-                  <strong className="font-semibold tabular-nums">
-                    {weekLabel}
-                  </strong>{" "}
-                  (PDF формат).
-                </p>
-
-                {breadNote ? (
-                  <p className="mt-1 text-foreground">
-                    <strong className="font-bold">Хляб:</strong> {breadNote}
+                <div className="min-w-0">
+                  <h3 className="type-h3 font-bold text-foreground">
+                    {pdf.label}
+                  </h3>
+                  <p className="type-meta text-muted-foreground">
+                    Звено {pdf.label} ({pdf.ageRange})
+                    {isCurrentUnit ? (
+                      <span className="font-semibold text-brand">
+                        {" "}
+                        · Избрано звено
+                      </span>
+                    ) : null}
                   </p>
-                ) : null}
+
+                  <p className="mt-2 text-foreground">
+                    Официално седмично меню за{" "}
+                    <strong className="font-semibold tabular-nums">
+                      {weekLabel}
+                    </strong>{" "}
+                    (PDF формат).
+                  </p>
+
+                  {breadNote ? (
+                    <p className="mt-1 text-foreground">
+                      <strong className="font-bold">Хляб:</strong> {breadNote}
+                    </p>
+                  ) : null}
+                </div>
               </div>
 
               <div className="flex shrink-0 flex-wrap items-center gap-3">

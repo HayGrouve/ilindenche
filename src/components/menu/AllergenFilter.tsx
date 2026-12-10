@@ -61,7 +61,7 @@ export function AllergenFilter({
               aria-pressed={active}
               onClick={() => onToggle(key)}
               className={cn(
-                "min-h-11 rounded-md text-foreground transition-colors",
+                "min-h-11 rounded-pill text-foreground transition-[background-color,border-color,transform] duration-150 active:scale-[0.97]",
                 // Selected: marigold, a 2px ink edge and bold text (not colour alone)
                 active
                   ? "border-2 border-foreground bg-brand-accent px-[calc(1rem-1px)] font-bold hover:bg-brand-accent-hover"
