@@ -1,13 +1,14 @@
+import { isUpcomingOn } from "@/components/editorial/event-schedule";
 import { getSofiaDateIso } from "@/lib/sofia-date";
-import { getEventBySlug, getSiteSettings } from "@/lib/content";
+import { getSiteSettings } from "@/lib/content";
 import {
   buildArticleJsonLd,
   buildEventJsonLd,
   buildPreschoolJsonLd,
-  isUpcomingEvent,
   pickShareImage,
   type JsonLdObject,
 } from "@/lib/seo";
+import type { EventPost } from "@/lib/types";
 
 /**
  * Serialises schema.org data into a `<script type="application/ld+json">`.
@@ -37,28 +38,11 @@ export function PreschoolJsonLd() {
  * content change, so a past event turns into an `Article` with the next
  * deploy.
  */
-export function ArticleJsonLd({
-  path,
-  title,
-  description,
-  datePublished,
-  coverImage,
-  coverAlt,
-  photos,
-}: {
-  path: string;
-  title: string;
-  description?: string;
-  datePublished: string;
-  coverImage?: string;
-  coverAlt: string;
-  photos?: ReadonlyArray<{ src: string; alt: string }>;
-}) {
+export function EventPageJsonLd({ event }: { event: EventPost }) {
   const settings = getSiteSettings();
-  const image = pickShareImage(coverImage, coverAlt, photos);
-  const slug = path.match(/^\/sabitiya\/([^/]+)$/)?.[1];
-  const event = slug ? getEventBySlug(slug) : null;
-  if (event && isUpcomingEvent(event.date, getSofiaDateIso())) {
+  const path = `/sabitiya/${event.slug}`;
+  const image = pickShareImage(event.coverImage, event.coverAlt, event.gallery);
+  if (isUpcomingOn(event.date, getSofiaDateIso())) {
     const building = [settings.building1, settings.building2].find(
       (candidate) => candidate.id === event.building
     );
@@ -66,8 +50,8 @@ export function ArticleJsonLd({
       <JsonLd
         data={buildEventJsonLd({
           path,
-          title,
-          description,
+          title: event.title,
+          description: event.summary,
           date: event.date,
           time: event.time,
           building,
@@ -81,9 +65,9 @@ export function ArticleJsonLd({
     <JsonLd
       data={buildArticleJsonLd({
         path,
-        title,
-        description,
-        datePublished,
+        title: event.title,
+        description: event.summary,
+        datePublished: event.date,
         image,
         settings,
       })}

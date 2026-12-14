@@ -5,6 +5,7 @@ import {
   CURRENT_MENU_DOWNLOAD_IDS,
   DEFAULT_MEDIA_CDN_URL,
   getLegacyRedirects,
+  POST_AUDIT_PAGE_REDIRECT_MAP,
   resolveLegacyQueryStripRedirect,
   TIER_1_PAGE_REDIRECT_MAP,
   TIER_2_DOWNLOAD_MAP,
@@ -371,6 +372,37 @@ describe("Old-site pages added after the audit (#33)", () => {
     expect(resolveRedirect(redirects, "/download-180/")).toBe(
       `${DEFAULT_MEDIA_CDN_URL}/menus/2026-12-07-detska-gradina.pdf`
     );
+  });
+
+  it.each([
+    ["/za-nas/karta-na-sayta/", "/karta-na-sayta"],
+    ["/za-nas/profil-na-kupuvacha/", "/dokumenti/profil-na-kupuvacha"],
+    [
+      "/galeriya/decata-ot-chetvarta-grupa-zdravec/",
+      "/sabitiya/2025-04-02-uchihme-igrahme-i-se-zabavlyavahme#snimki",
+    ],
+  ])("redirects the trailing-slash form %s to %s in one hop", (source, destination) => {
+    expect(resolveRedirect(redirects, source)).toBe(destination);
+    expect(resolveRedirect(redirects, destination.split("#")[0])).toBeNull();
+  });
+
+  it("lands every exact source and its trailing-slash form in one hop", () => {
+    const exact = [...TIER_1_PAGE_REDIRECT_MAP, ...POST_AUDIT_PAGE_REDIRECT_MAP].filter(
+      ([source]) => !/[:*()?+]/.test(source)
+    );
+    expect(exact.length).toBeGreaterThan(40);
+    for (const [source, destination] of exact) {
+      const forms = source.endsWith("/") ? [source] : [source, `${source}/`];
+      for (const form of forms) {
+        expect(resolveRedirect(redirects, form), form).toBe(destination);
+      }
+      if (!destination.startsWith("http")) {
+        expect(
+          resolveRedirect(redirects, destination.split("#")[0]),
+          `${destination} would redirect again`
+        ).toBeNull();
+      }
+    }
   });
 
   it("keeps the generic trailing-slash fallback for other paths", () => {

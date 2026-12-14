@@ -264,11 +264,6 @@ export function buildArticleJsonLd({
   };
 }
 
-/** True when a Събитие (ISO date) is today or later in Sofia time. */
-export function isUpcomingEvent(dateIso: string, todayIso: string): boolean {
-  return dateIso >= todayIso;
-}
-
 /** UTC offset of Europe/Sofia on a given day, e.g. `+02:00` or `+03:00`. */
 export function sofiaUtcOffset(dateIso: string): string {
   const name = new Intl.DateTimeFormat("en-US", {

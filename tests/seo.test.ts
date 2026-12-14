@@ -1,3 +1,4 @@
+import { isUpcomingOn } from "@/components/editorial/event-schedule";
 import { describe, expect, it } from "vitest";
 import { serializeJsonLd } from "@/components/seo/JsonLd";
 import { getAllEvents, getSiteSettings, resolveImageAlt } from "@/lib/content";
@@ -10,7 +11,6 @@ import {
   buildPreschoolJsonLd,
   contentTitle,
   eventStartDate,
-  isUpcomingEvent,
   pageOpenGraph,
   parseBgAddress,
   parseWorkingHours,
@@ -180,9 +180,9 @@ describe("resolveImageAlt (share image alt)", () => {
 
 describe("Event JSON-LD for upcoming Събития", () => {
   it("treats today and later (Sofia dates) as upcoming", () => {
-    expect(isUpcomingEvent("2026-12-14", "2026-12-14")).toBe(true);
-    expect(isUpcomingEvent("2027-01-05", "2026-12-14")).toBe(true);
-    expect(isUpcomingEvent("2026-12-13", "2026-12-14")).toBe(false);
+    expect(isUpcomingOn("2026-12-14", "2026-12-14")).toBe(true);
+    expect(isUpcomingOn("2027-01-05", "2026-12-14")).toBe(true);
+    expect(isUpcomingOn("2026-12-13", "2026-12-14")).toBe(false);
   });
 
   it("reads free-text times with the Sofia offset (summer and winter)", () => {

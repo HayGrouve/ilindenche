@@ -7,6 +7,7 @@ import {
   tokenizeBg,
 } from "@/components/documents/document-search";
 import { getAllDocuments } from "@/lib/content";
+import type { DocumentCategory, DocumentRecord } from "@/lib/types";
 
 describe("Bulgarian search helpers", () => {
   it("tokenizes on any non-letter, non-digit and lowercases", () => {
@@ -56,55 +57,100 @@ describe("Bulgarian search helpers", () => {
   });
 });
 
-describe("Document search against the seeded library", () => {
-  const all = getAllDocuments({ includeArchived: true });
+/** A small fixed library, so the search rules do not depend on live content. */
+function doc(
+  slug: string,
+  title: string,
+  category: DocumentCategory,
+  extra: Partial<DocumentRecord> = {}
+): DocumentRecord {
+  return {
+    slug,
+    title,
+    category,
+    publishedDate: "2025-01-01",
+    archived: false,
+    file: `/documents/${slug}.pdf`,
+    ...extra,
+  } as DocumentRecord;
+}
+
+const FIXTURE_LIBRARY: DocumentRecord[] = [
+  doc("zayavlenie-otsastvie-yasla", "Заявление за отсъствие – Ясла и I група", "blanki"),
+  doc("zayavlenie-otsastvie-ii-iv", "Заявление за отсъствие – II–IV група", "blanki"),
+  doc("zayavlenie-priem", "Заявление за прием", "blanki"),
+  doc("otchet-q1-2025", "Отчет за касовото изпълнение на бюджета – I тримесечие 2025", "byudzhet-i-otcheti"),
+  doc("otchet-q2-2025", "Отчет за касовото изпълнение на бюджета – II тримесечие 2025", "byudzhet-i-otcheti"),
+  doc("otchet-q4-2024", "Отчет за касовото изпълнение на бюджета – IV тримесечие 2024", "byudzhet-i-otcheti", { archived: true }),
+  doc("byudzhet-2024", "Бюджет 2024", "byudzhet-i-otcheti", { schoolYear: "2023/2024" }),
+  doc("pravilnik", "Правилник за дейността", "administrativni"),
+  doc("pravila-za-priem", "Правила за прием", "administrativni"),
+  doc("savet-sastav", "Състав на Обществения съвет", "obshtestven-savet", {
+    file: undefined,
+    description: "Актуален състав.",
+  }),
+  doc("dod-angliyski", "Английски език", "dopalnitelni-obrazovatelni-deynosti"),
+];
+
+describe("Document search rules (fixture library)", () => {
   const search = (query: string) =>
-    all.filter((doc) => documentMatchesQuery(doc, parseSearchQuery(query)));
+    FIXTURE_LIBRARY.filter((d) =>
+      documentMatchesQuery(d, parseSearchQuery(query))
+    )
+      .map((d) => d.slug)
+      .sort();
 
-  it("„заявление отсъствие“ finds both absence forms", () => {
-    const hits = search("заявление отсъствие");
-    expect(hits.map((d) => d.slug).sort()).toEqual([
-      "zayavlenie-otsastvie-ii-iv-grupa",
-      "zayavlenie-otsastvie-yaslena-i-grupa",
-    ]);
+  it("„заявление отсъствие“ finds both absence forms, in any word order", () => {
+    const expected = ["zayavlenie-otsastvie-ii-iv", "zayavlenie-otsastvie-yasla"];
+    expect(search("заявление отсъствие")).toEqual(expected);
+    expect(search("отсъствие заявление")).toEqual(expected);
+    expect(search("заявления отсъствия")).toEqual(expected);
   });
 
-  it("„бюджет 2025“ finds the three 2025 budget reports", () => {
-    const hits = search("бюджет 2025");
-    expect(hits.map((d) => d.slug).sort()).toEqual([
-      "otchet-q1-2025",
-      "otchet-q2-2025",
-      "otchet-q3-2025",
-    ]);
+  it("„бюджет 2025“ finds the 2025 reports only", () => {
+    expect(search("бюджет 2025")).toEqual(["otchet-q1-2025", "otchet-q2-2025"]);
   });
 
-  it("matches word order freely and plural query forms", () => {
-    expect(search("отсъствие заявление")).toHaveLength(2);
-    // 4 quarterly reports + the 2023/2024 budget („Бюджет и отчети“)
-    expect(search("отчети 2024").length).toBe(5);
+  it("matches plural query forms and the school year", () => {
+    expect(search("отчети 2024")).toEqual(["byudzhet-2024", "otchet-q4-2024"]);
   });
 
   it("requires every word to match", () => {
-    expect(search("заявление бюджет")).toHaveLength(0);
+    expect(search("заявление бюджет")).toEqual([]);
   });
 
-  it("„ДОД“ (any case) finds every document in that category", () => {
-    const dod = all
-      .filter((doc) => doc.category === "dopalnitelni-obrazovatelni-deynosti")
-      .map((doc) => doc.slug)
-      .sort();
-    expect(dod.length).toBeGreaterThan(0);
+  it("finds a category by its short name „ДОД“ in any case", () => {
     for (const query of ["ДОД", "дод", "Дод"]) {
-      const hits = search(query).map((doc) => doc.slug);
-      expect(hits).toEqual(expect.arrayContaining(dod));
+      expect(search(query)).toEqual(["dod-angliyski"]);
+    }
+  });
+
+  it("matches the category label, descriptions and partial words", () => {
+    expect(search("обществен съвет")).toEqual(["savet-sastav"]);
+    expect(search("правил")).toEqual(["pravila-za-priem", "pravilnik"]);
+  });
+});
+
+describe("Document search against the published library (structure only)", () => {
+  const all = getAllDocuments({ includeArchived: true });
+
+  it("finds every published Document by its own title", () => {
+    for (const document of all) {
       expect(
-        hits.every((slug) => dod.includes(slug) || /dod/.test(slug))
+        documentMatchesQuery(document, parseSearchQuery(document.title)),
+        document.slug
       ).toBe(true);
     }
   });
 
-  it("matches the category label and partial words", () => {
-    expect(search("обществен съвет").length).toBeGreaterThanOrEqual(1);
-    expect(search("правил").length).toBeGreaterThanOrEqual(2);
+  it("„ДОД“ finds every Document in that category", () => {
+    const hits = all.filter((d) =>
+      documentMatchesQuery(d, parseSearchQuery("ДОД"))
+    );
+    for (const document of all) {
+      if (document.category === "dopalnitelni-obrazovatelni-deynosti") {
+        expect(hits).toContain(document);
+      }
+    }
   });
 });

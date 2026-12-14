@@ -3,6 +3,7 @@ import {
   formatEventPlaceAndTime,
   formatEventTime,
   getAdjacentEvents,
+  HOME_EVENTS_LIMIT,
   getEventPhotoSet,
   parseYearParam,
   selectEventsForLiveSplit,
@@ -13,11 +14,38 @@ import { buildGalleryEntries } from "@/components/editorial/gallery-entries";
 import {
   getAllAlbums,
   getAllEvents,
-  getEventBySlug,
+  getAllProjects,
   getEventsForProject,
+  toProjectSlugs,
 } from "@/lib/content";
 import { getLegacyRedirects } from "@/lib/redirects";
-import { eventFrontmatterSchema } from "@/lib/types";
+import {
+  eventFrontmatterSchema,
+  type EventPost,
+  type GalleryAlbum,
+  type Project,
+} from "@/lib/types";
+
+function eventFixture(
+  slug: string,
+  date: string,
+  extra: Partial<EventPost> = {}
+): EventPost {
+  return {
+    slug,
+    date,
+    title: `Събитие ${slug}`,
+    summary: "Кратко описание.",
+    coverAlt: "Снимка",
+    gallery: [],
+    projectSlugs: [],
+    isParentMeeting: false,
+    body: "",
+    ...extra,
+  };
+}
+
+const photo = (src: string) => ({ src, alt: "Снимка" });
 
 const ev = (slug: string, date: string) => ({ slug, date });
 
@@ -158,9 +186,8 @@ describe("event time and Сграда", () => {
   });
 
   it("shows the building label on the list row", () => {
-    const event = getEventBySlug("2026-06-01-den-na-deteto");
-    expect(event).not.toBeNull();
-    const summary = toEventSummary({ ...event!, building: "building-1" });
+    const event = eventFixture("2026-06-01-den-na-deteto", "2026-06-01");
+    const summary = toEventSummary({ ...event, building: "building-1" });
     expect(summary.buildingLabel).toBe("Сграда 1");
     expect(summary).not.toHaveProperty("body");
   });
@@ -168,53 +195,154 @@ describe("event time and Сграда", () => {
 
 describe("project ↔ events", () => {
   it("resolves Tina project references to slugs", () => {
-    const event = getEventBySlug("2025-04-03-s-grizha-za-po-malkite");
-    expect(event?.projectSlugs).toEqual(["bdp"]);
+    expect(
+      toProjectSlugs([
+        { project: "content/projects/bdp.mdx" },
+        { project: "content\\projects\\silen-start.mdx" },
+        { project: "content/projects/bdp.mdx" },
+        { project: "" },
+        null,
+        { project: "content/projects/../bad slug.mdx" },
+      ])
+    ).toEqual(["bdp", "silen-start"]);
+    expect(toProjectSlugs(undefined)).toEqual([]);
   });
 
-  it("lists the road-safety events on the БДП project", () => {
-    expect(getEventsForProject("bdp").map((e) => e.slug)).toEqual([
-      "2025-04-03-s-grizha-za-po-malkite",
-      "2025-04-02-gosti-ot-chetvarta-grupa",
-      "2025-04-02-uchihme-igrahme-i-se-zabavlyavahme",
-    ]);
-    expect(getEventsForProject("silen-start")).toEqual([]);
+  it("links published events only to existing Проекти (structure only)", () => {
+    const projectSlugs = new Set(getAllProjects().map((p) => p.slug));
+    for (const project of projectSlugs) {
+      for (const event of getEventsForProject(project)) {
+        expect(event.projectSlugs).toContain(project);
+      }
+    }
+    for (const event of getAllEvents()) {
+      for (const slug of event.projectSlugs) {
+        expect(projectSlugs.has(slug), `${event.slug} → ${slug}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe("home events band selection", () => {
+  it("hands the band the 3 newest past events plus everything ahead", () => {
+    expect(HOME_EVENTS_LIMIT).toBe(3);
+    const events = [
+      "2026-12-20",
+      "2026-12-10",
+      "2026-11-30",
+      "2026-11-20",
+      "2026-11-10",
+    ].map((date) => ({ slug: date, date }));
+    expect(
+      selectEventsForLiveSplit(events, "2026-12-14", HOME_EVENTS_LIMIT).map(
+        (e) => e.slug
+      )
+    ).toEqual(["2026-12-20", "2026-12-10", "2026-11-30", "2026-11-20"]);
   });
 });
 
 describe("Галерия (#38)", () => {
-  const entries = buildGalleryEntries(getAllEvents(), getAllAlbums());
+  const projectFixture = (slug: string, gallery: string[], extra: Partial<Project> = {}): Project => ({
+    slug,
+    title: `Проект ${slug}`,
+    status: "active",
+    summary: "Описание.",
+    coverAlt: "Снимка",
+    gallery: gallery.map(photo),
+    body: "",
+    ...extra,
+  });
+  const albumFixture = (slug: string, date: string): GalleryAlbum => ({
+    slug,
+    date,
+    title: `Албум ${slug}`,
+    coverAlt: "Снимка",
+    photos: [photo(`/a/${slug}.jpg`)],
+  });
 
-  it("lists every event that has its own photos, linking to the photos", () => {
-    const withPhotos = getAllEvents().filter(
+  it("lists events, albums and projects with photos, linking to the photos", () => {
+    const entries = buildGalleryEntries(
+      [
+        eventFixture("b-event", "2025-04-02", { gallery: [photo("/e/1.jpg")] }),
+        eventFixture("a-event", "2025-04-02", { gallery: [photo("/e/2.jpg")] }),
+        eventFixture("no-photos", "2026-01-01"),
+        // Only the cover: nothing left to show under it.
+        eventFixture("cover-only", "2026-02-01", {
+          coverImage: "/e/c.jpg",
+          gallery: [photo("/e/c.jpg")],
+        }),
+      ],
+      [albumFixture("album", "2025-05-01")],
+      [
+        projectFixture("z-project", ["/p/1.jpg", "/p/2.jpg"], {
+          coverImage: "/p/1.jpg",
+          period: "2024 – 2029",
+        }),
+        projectFixture("a-project", ["/p/3.jpg"]),
+        projectFixture("empty-project", []),
+      ]
+    );
+    expect(entries.map((e) => `${e.kind}:${e.slug}`)).toEqual([
+      "album:album",
+      // Same day: by slug.
+      "event:a-event",
+      "event:b-event",
+      // Undated Проекти follow, by slug.
+      "project:a-project",
+      "project:z-project",
+    ]);
+    expect(entries.find((e) => e.slug === "a-event")?.href).toBe(
+      "/sabitiya/a-event#snimki"
+    );
+    expect(entries.find((e) => e.slug === "album")?.href).toBe("/galeriya/album");
+    expect(entries.find((e) => e.slug === "z-project")).toMatchObject({
+      href: "/proekti/z-project#snimki",
+      period: "2024 – 2029",
+      photoCount: 1,
+      coverSrc: "/p/1.jpg",
+    });
+  });
+
+  it("covers every published photo set once (structure only)", () => {
+    const events = getAllEvents();
+    const projects = getAllProjects();
+    const entries = buildGalleryEntries(events, getAllAlbums(), projects);
+
+    const eventsWithPhotos = events.filter(
       (e) => getEventPhotoSet(e.gallery, e.coverImage).length > 0
     );
-    const eventEntries = entries.filter((e) => e.kind === "event");
-    expect(eventEntries.map((e) => e.slug).sort()).toEqual(
-      withPhotos.map((e) => e.slug).sort()
+    const projectsWithPhotos = projects.filter(
+      (p) => getEventPhotoSet(p.gallery, p.coverImage).length > 0
     );
-    for (const entry of eventEntries) {
-      expect(entry.href).toBe(`/sabitiya/${entry.slug}#snimki`);
+    const slugsOf = (kind: string) =>
+      entries.filter((e) => e.kind === kind).map((e) => e.slug).sort();
+    expect(slugsOf("event")).toEqual(eventsWithPhotos.map((e) => e.slug).sort());
+    expect(slugsOf("project")).toEqual(
+      projectsWithPhotos.map((p) => p.slug).sort()
+    );
+    for (const entry of entries) {
       expect(entry.photoCount).toBeGreaterThan(0);
     }
-  });
 
-  it("is newest first and shows no photo set twice", () => {
-    const dates = entries.map((e) => e.date);
+    const keys = entries.map((e) => `${e.kind}:${e.slug}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    const dates = entries.flatMap((e) => (e.date ? [e.date] : []));
     expect(dates).toEqual([...dates].sort((a, b) => b.localeCompare(a)));
-    const titles = entries.map((e) => `${e.date}|${e.title}`);
-    expect(new Set(titles).size).toBe(titles.length);
   });
 
-  it("301s the merged album straight to its event", () => {
+  it("301s the merged album straight to its event's photos", () => {
     const bySource = new Map(getLegacyRedirects().map((r) => [r.source, r]));
-    const target = "/sabitiya/2025-04-02-uchihme-igrahme-i-se-zabavlyavahme";
-    expect(bySource.get("/galeriya/decata-ot-chetvarta-grupa-zdravec")).toMatchObject({
-      destination: target,
-      statusCode: 301,
-    });
-    expect(
-      bySource.get("/gallery/decata-ot-chetvarta-grupa-zdravec.html")?.destination
-    ).toBe(target);
+    const target =
+      "/sabitiya/2025-04-02-uchihme-igrahme-i-se-zabavlyavahme#snimki";
+    for (const source of [
+      "/galeriya/decata-ot-chetvarta-grupa-zdravec",
+      "/galeriya/decata-ot-chetvarta-grupa-zdravec/",
+      "/gallery/decata-ot-chetvarta-grupa-zdravec.html",
+    ]) {
+      expect(bySource.get(source), source).toMatchObject({
+        destination: target,
+        statusCode: 301,
+      });
+    }
   });
 });
