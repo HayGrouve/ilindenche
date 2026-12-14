@@ -32,6 +32,11 @@ const PARENTS_LINKS = [
     href: "/za-roditelite/dokumenti-pri-postapvane",
   },
   { label: "Дневен режим", href: "/za-roditelite/dneven-rezhim" },
+  { label: "Отсъствия и болест", href: "/za-roditelite/otsastviya" },
+  {
+    label: "Допълнителни дейности (ДОД)",
+    href: "/za-roditelite/dopalnitelni-deynosti",
+  },
   { label: "Родителски срещи", href: "/za-roditelite/roditelski-sreshti" },
   { label: "Празничен календар", href: "/za-roditelite/praznichen-kalendar" },
   { label: "Контакти: Сграда 1 и Сграда 2", href: "/kontakti" },

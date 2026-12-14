@@ -14,6 +14,7 @@ import { GroupNameTags } from "@/components/home/GroupNameTags";
 import { HeroCourtyard } from "@/components/home/HeroCourtyard";
 import { Reveal } from "@/components/home/Reveal";
 import { BuildingMapFigure } from "@/components/pages/BuildingMapFigure";
+import { NextClosureLine } from "@/components/pages/NextClosureLine";
 import { TodayMenuHomeCard } from "@/components/pages/TodayMenuHomeCard";
 import {
   getSofiaTodayInfo,
@@ -66,15 +67,15 @@ const LINK_TILES = [
   {
     title: "Прием",
     description:
-      "Кандидатстване през ИСОДЗ (kg.sofia.bg), записване и документи при постъпване.",
-    href: "/za-roditelite/priem",
+      "Свободни места и кандидатстване през ИСОДЗ (kg.sofia.bg), записване и документи при постъпване.",
+    href: "/za-roditelite/priem#svobodni-mesta",
     fill: "bg-brand text-white hover:bg-brand-hover focus-visible:outline-white focus-visible:outline-offset-[-7px]",
   },
   {
     title: "Бланки за отсъствие",
     description:
-      "Заявления за отсъствие по уважителни причини за Ясла и I-IV група.",
-    href: "/dokumenti/blanki",
+      "Заявления за отсъствие по семейни причини за Ясла и I-IV група и какво да направите при болест.",
+    href: "/za-roditelite/otsastviya",
     fill: "bg-tint-apricot text-foreground hover:bg-tint-apricot-hover",
   },
   {
@@ -201,6 +202,11 @@ export default function HomePage() {
             </div>
           </div>
         </dl>
+        <NextClosureLine
+          closures={settings.closures}
+          initialTodayIso={getSofiaTodayInfo().isoDate}
+          className="mt-4 px-1 text-foreground sm:px-2"
+        />
       </div>
 
       {/* 3. Most-used: today's menu widget (large cell) + three solid link tiles */}

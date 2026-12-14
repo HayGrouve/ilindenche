@@ -12,6 +12,7 @@ import {
 import { Reveal } from "@/components/home/Reveal";
 import { BuildingMapCard } from "@/components/pages/BuildingMapCard";
 import { CopyEmailButton } from "@/components/pages/CopyEmailButton";
+import { PhoneLinkedText } from "@/components/pages/PhoneLinkedText";
 import { toTelHref } from "@/components/pages/format-bg";
 import {
   BAND_PADDING,
@@ -40,6 +41,11 @@ const ICON_DISC =
   "grid size-11 shrink-0 place-items-center rounded-full bg-tint-honey text-ink-honey";
 const DISC_LABEL = "type-meta font-semibold text-muted-foreground";
 
+/** Below `md` the phone leads each building card; from `md` it keeps its
+    place after the hours. One of the two copies is always display:none. */
+const PHONE_FIRST_MOBILE = "md:hidden";
+const PHONE_IN_PLACE_DESKTOP = "max-md:hidden";
+
 export default function KontaktiPage() {
   const settings = getSiteSettings();
   const buildings = [settings.building1, settings.building2];
@@ -61,6 +67,24 @@ export default function KontaktiPage() {
             </>
           }
         >
+          {/* Phones: the main action, first on small screens */}
+          <ul
+            aria-label="Телефони на сградите"
+            className="mt-6 flex flex-col gap-3 md:hidden"
+          >
+            {buildings.map((building) => (
+              <li key={building.id}>
+                <a
+                  href={toTelHref(building.phone)}
+                  className="btn-pill w-full"
+                >
+                  <PhoneIcon className="size-5 shrink-0" aria-hidden="true" />
+                  Обадете се – {building.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+
           <dl className="mt-8 flex flex-col gap-5 rounded-2xl border border-border bg-white p-5 shadow-soft sm:p-6 lg:w-fit lg:flex-row lg:items-center lg:gap-10">
             <div className="flex min-w-0 items-start gap-4">
               <span aria-hidden="true" className={ICON_DISC}>
@@ -76,7 +100,7 @@ export default function KontaktiPage() {
                 </dd>
               </div>
             </div>
-            <div className="flex items-start gap-4 border-t border-border pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
+            <div className="flex items-start gap-4 border-t border-border pt-5 max-md:hidden lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
               <span aria-hidden="true" className={ICON_DISC}>
                 <IdentificationCardIcon className="size-6" />
               </span>
@@ -118,6 +142,15 @@ export default function KontaktiPage() {
                   ) : null}
 
                   <dl className={`${FACT_LIST_HALF} mt-6`}>
+                    <dt className={`${FACT_TERM} ${PHONE_FIRST_MOBILE}`}>
+                      Телефон
+                    </dt>
+                    <dd className={PHONE_FIRST_MOBILE}>
+                      <a href={toTelHref(building.phone)} className={CONTACT_LINK}>
+                        <PhoneIcon className="size-5 shrink-0" aria-hidden="true" />
+                        {building.phone}
+                      </a>
+                    </dd>
                     <dt className={FACT_TERM}>Адрес</dt>
                     <dd>{building.address}</dd>
                     <dt className={FACT_TERM}>Работно време</dt>
@@ -126,12 +159,14 @@ export default function KontaktiPage() {
                       <>
                         <dt className={FACT_TERM}>Приемно време</dt>
                         <dd className="tabular-nums">
-                          {building.visitingHours}
+                          <PhoneLinkedText text={building.visitingHours} />
                         </dd>
                       </>
                     ) : null}
-                    <dt className={FACT_TERM}>Телефон</dt>
-                    <dd>
+                    <dt className={`${FACT_TERM} ${PHONE_IN_PLACE_DESKTOP}`}>
+                      Телефон
+                    </dt>
+                    <dd className={PHONE_IN_PLACE_DESKTOP}>
                       <a href={toTelHref(building.phone)} className={CONTACT_LINK}>
                         <PhoneIcon className="size-5 shrink-0" aria-hidden="true" />
                         {building.phone}
@@ -188,7 +223,7 @@ export default function KontaktiPage() {
               <dl className={`${FACT_LIST_HALF} mt-6 border-t border-border pt-6`}>
                 <dt className={FACT_TERM}>Приемно време</dt>
                 <dd className="tabular-nums">
-                  {settings.director.visitingHours}
+                  <PhoneLinkedText text={settings.director.visitingHours} />
                 </dd>
                 {settings.director.phone ? (
                   <>
@@ -280,6 +315,21 @@ export default function KontaktiPage() {
               </p>
             </section>
           </div>
+
+          {/* ЕИК: in the header from `md`, here at the end on small screens */}
+          <dl className="mt-6 rounded-2xl border border-border bg-white p-5 shadow-soft md:hidden">
+            <div className="flex items-start gap-4">
+              <span aria-hidden="true" className={ICON_DISC}>
+                <IdentificationCardIcon className="size-6" />
+              </span>
+              <div>
+                <dt className={DISC_LABEL}>ЕИК</dt>
+                <dd className="font-bold text-foreground tabular-nums">
+                  {settings.eik}
+                </dd>
+              </div>
+            </div>
+          </dl>
         </div>
       </section>
     </div>

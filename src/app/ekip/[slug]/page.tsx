@@ -251,6 +251,10 @@ export default async function GroupDetailPage({
                 },
                 { label: "Дневен режим", href: "/za-roditelite/dneven-rezhim" },
                 { label: "Бланки за отсъствие", href: "/dokumenti/blanki" },
+                {
+                  label: "Отсъствия и болест",
+                  href: "/za-roditelite/otsastviya",
+                },
               ]}
             />
           </SidePanel>

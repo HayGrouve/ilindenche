@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, CaretDownIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "./LogoMark";
 import { MobileNav } from "./MobileNav";
@@ -11,6 +11,7 @@ import {
   ABOUT_DROPDOWN,
   PARENTS_DROPDOWN,
   PRIMARY_DIRECT_LINKS,
+  withEDiaryLink,
   type NavDropdownItem,
 } from "./nav-data";
 
@@ -97,6 +98,36 @@ function NavDropdown({
         >
           <ul className="flex flex-col">
             {dropdown.items.map((item) => {
+              if (item.external) {
+                return (
+                  <li key={item.href}>
+                    <a
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={onClose}
+                      className="flex flex-col gap-0.5 rounded-md px-3.5 py-2.5 transition-colors hover:bg-secondary"
+                    >
+                      <span className="inline-flex items-center gap-1.5 type-body leading-snug font-semibold text-foreground">
+                        {item.label}
+                        <ArrowSquareOutIcon
+                          className="size-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="sr-only">
+                          {" "}
+                          (отваря се в нов прозорец)
+                        </span>
+                      </span>
+                      {item.description ? (
+                        <span className="type-meta leading-snug text-muted-foreground">
+                          {item.description}
+                        </span>
+                      ) : null}
+                    </a>
+                  </li>
+                );
+              }
               const active =
                 pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (
@@ -134,8 +165,20 @@ function NavDropdown({
   );
 }
 
-export function Header() {
+export interface HeaderProps {
+  /** Optional e-diary address from site settings (shown under „За родителите“). */
+  eDiaryUrl?: string;
+}
+
+export function Header({ eDiaryUrl }: HeaderProps = {}) {
   const pathname = usePathname() ?? "";
+  const parentsDropdown = React.useMemo<NavDropdownItem>(
+    () => ({
+      ...PARENTS_DROPDOWN,
+      items: withEDiaryLink(PARENTS_DROPDOWN.items, eDiaryUrl),
+    }),
+    [eDiaryUrl]
+  );
   const [openDropdown, setOpenDropdown] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -180,9 +223,9 @@ export function Header() {
               pathname={pathname}
             />
             <NavDropdown
-              dropdown={PARENTS_DROPDOWN}
-              isOpen={openDropdown === PARENTS_DROPDOWN.id}
-              onToggle={() => handleToggle(PARENTS_DROPDOWN.id)}
+              dropdown={parentsDropdown}
+              isOpen={openDropdown === parentsDropdown.id}
+              onToggle={() => handleToggle(parentsDropdown.id)}
               onClose={handleClose}
               pathname={pathname}
             />
@@ -220,7 +263,7 @@ export function Header() {
           </ul>
         </nav>
 
-        <MobileNav />
+        <MobileNav parentsDropdown={parentsDropdown} />
       </div>
     </header>
   );
