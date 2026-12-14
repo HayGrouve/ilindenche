@@ -44,7 +44,7 @@ export default function NotFound() {
       </InnerPageBand>
 
       <div
-        className={`${PAGE_CONTAINER} ${PAGE_BODY_GAP} grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8`}
+        className={`${PAGE_CONTAINER} ${PAGE_BODY_GAP} grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8`}
       >
         <nav aria-labelledby="not-found-links-heading" className="card-dvor p-6 sm:p-7">
           <h2
