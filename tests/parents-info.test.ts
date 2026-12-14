@@ -1,0 +1,245 @@
+import { describe, expect, it } from "vitest";
+import {
+  getAnnouncementDismissKey,
+  isAnnouncementCurrent,
+} from "@/components/layout/announcement-helpers";
+import {
+  PARENTS_DROPDOWN,
+  withEDiaryLink,
+} from "@/components/layout/nav-data";
+import {
+  formatClosureRange,
+  getNextClosure,
+  getUpcomingClosures,
+} from "@/components/pages/closures";
+import { splitPhoneNumbers } from "@/components/pages/phone-text";
+import {
+  getAnnouncementBanner,
+  getSiteSettings,
+  getStaticPageBySlug,
+} from "@/lib/content";
+import {
+  announcementConfigSchema,
+  closureSchema,
+  toSofiaCalendarDate,
+  type Closure,
+} from "@/lib/types";
+
+describe("toSofiaCalendarDate", () => {
+  it("keeps a plain ISO date as written", () => {
+    expect(toSofiaCalendarDate("2026-12-24")).toBe("2026-12-24");
+  });
+
+  it("reads a CMS date-picker instant as the Sofia calendar day", () => {
+    // Midnight 24 December in Sofia (UTC+2) is stored as 22:00Z the day before.
+    expect(toSofiaCalendarDate("2026-12-23T22:00:00.000Z")).toBe("2026-12-24");
+    // Summer time (UTC+3)
+    expect(toSofiaCalendarDate("2026-07-14T21:00:00.000Z")).toBe("2026-07-15");
+    expect(toSofiaCalendarDate("2026-12-24T10:00:00.000Z")).toBe("2026-12-24");
+  });
+
+  it("returns undefined for empty or invalid values", () => {
+    expect(toSofiaCalendarDate(undefined)).toBeUndefined();
+    expect(toSofiaCalendarDate(null)).toBeUndefined();
+    expect(toSofiaCalendarDate("  ")).toBeUndefined();
+    expect(toSofiaCalendarDate("not a date")).toBeUndefined();
+  });
+});
+
+describe("closureSchema", () => {
+  it("treats an empty end date as a single day and defaults to both buildings", () => {
+    const closure = closureSchema.parse({
+      from: "2026-12-23T22:00:00.000Z",
+      reason: "Бъдни вечер",
+    });
+    expect(closure).toMatchObject({
+      from: "2026-12-24",
+      to: "2026-12-24",
+      building: "both",
+    });
+  });
+
+  it("never lets the end date fall before the start date", () => {
+    const closure = closureSchema.parse({
+      from: "2027-01-05",
+      to: "2027-01-02",
+      reason: "Грешка при въвеждане",
+      building: "building-2",
+      dutyKindergarten: "  ",
+    });
+    expect(closure.to).toBe("2027-01-05");
+    expect(closure.building).toBe("building-2");
+    expect(closure.dutyKindergarten).toBeUndefined();
+  });
+
+  it("rejects a closure without a start date or reason", () => {
+    expect(closureSchema.safeParse({ from: "", reason: "Х" }).success).toBe(
+      false
+    );
+    expect(
+      closureSchema.safeParse({ from: "2026-12-24", reason: "" }).success
+    ).toBe(false);
+  });
+});
+
+describe("closure selection", () => {
+  const closures: Closure[] = [
+    { from: "2027-03-03", to: "2027-03-03", reason: "Национален празник", building: "both" },
+    { from: "2026-12-24", to: "2027-01-02", reason: "Коледни празници", building: "both" },
+    { from: "2026-11-01", to: "2026-11-01", reason: "Ден на будителите", building: "both" },
+  ];
+
+  it("drops periods that have ended and sorts the rest by start date", () => {
+    expect(
+      getUpcomingClosures(closures, "2026-12-14").map((c) => c.reason)
+    ).toEqual(["Коледни празници", "Национален празник"]);
+  });
+
+  it("counts a period under way today as the next closure", () => {
+    expect(getNextClosure(closures, "2026-12-30")?.reason).toBe(
+      "Коледни празници"
+    );
+    expect(getNextClosure(closures, "2027-01-02")?.reason).toBe(
+      "Коледни празници"
+    );
+    expect(getNextClosure(closures, "2027-01-03")?.reason).toBe(
+      "Национален празник"
+    );
+  });
+
+  it("returns null when nothing is ahead", () => {
+    expect(getNextClosure(closures, "2027-03-04")).toBeNull();
+    expect(getNextClosure([], "2026-12-14")).toBeNull();
+  });
+
+  it("formats ranges with and without the year", () => {
+    const christmas = closures[1];
+    expect(formatClosureRange(christmas)).toBe("24.12 – 02.01");
+    expect(formatClosureRange(christmas, { withYear: true })).toBe(
+      "24.12.2026 – 02.01.2027 г."
+    );
+    expect(formatClosureRange(closures[0])).toBe("03.03");
+    expect(formatClosureRange(closures[0], { withYear: true })).toBe(
+      "03.03.2027 г."
+    );
+  });
+});
+
+describe("announcement banner", () => {
+  it("defaults older notices without a kind to urgent", () => {
+    const parsed = announcementConfigSchema.parse({
+      active: true,
+      message: "Градината е затворена.",
+    });
+    expect(parsed.kind).toBe("urgent");
+    expect(parsed.showUntil).toBeUndefined();
+  });
+
+  it("normalises the end date to the Sofia calendar day", () => {
+    const parsed = announcementConfigSchema.parse({
+      active: true,
+      kind: "info",
+      message: "Ден на отворените врати",
+      showUntil: "2027-04-28T21:00:00.000Z",
+    });
+    expect(parsed.showUntil).toBe("2027-04-29");
+  });
+
+  it("shows the notice up to and including its last day", () => {
+    expect(isAnnouncementCurrent(undefined, "2030-01-01")).toBe(true);
+    expect(isAnnouncementCurrent("2027-04-29", "2027-04-29")).toBe(true);
+    expect(isAnnouncementCurrent("2027-04-29", "2027-04-30")).toBe(false);
+  });
+
+  it("keys a dismissal to the message and link, so a new notice shows again", () => {
+    const base = { message: "Ден на отворените врати", linkHref: "/za-roditelite/priem" };
+    const key = getAnnouncementDismissKey(base);
+    expect(key).toMatch(/^ilindenche:announcement-dismissed:[0-9a-f]{8}$/);
+    expect(getAnnouncementDismissKey({ ...base })).toBe(key);
+    expect(
+      getAnnouncementDismissKey({ ...base, message: "Грипна ваканция" })
+    ).not.toBe(key);
+    expect(getAnnouncementDismissKey({ ...base, linkHref: "/kontakti" })).not.toBe(
+      key
+    );
+  });
+
+  it("seeds the Open Day notice as information, switched off", () => {
+    const banner = getAnnouncementBanner();
+    expect(banner.kind).toBe("info");
+    expect(banner.active).toBe(false);
+  });
+});
+
+describe("site settings for parents", () => {
+  const settings = getSiteSettings();
+
+  it("loads the optional parent links and empty lists", () => {
+    expect(settings.eDiaryUrl).toBe("https://kids.onebook.bg/");
+    expect(settings.admissionsRegulationUrl).toBe(
+      "https://sofia.obshtini.bg/doc/5247734"
+    );
+    // Not verified yet: kg.sofia.bg blocks automated checks.
+    expect(settings.freePlacesUrl).toBeUndefined();
+    expect(settings.specialists).toEqual([]);
+    expect(settings.closures).toEqual([]);
+  });
+
+  it("adds the e-diary as an external link only when the address is set", () => {
+    const withDiary = withEDiaryLink(PARENTS_DROPDOWN.items, settings.eDiaryUrl);
+    expect(withDiary.at(-1)).toMatchObject({
+      label: "Електронен дневник",
+      href: "https://kids.onebook.bg/",
+      external: true,
+      description: "Външен сайт: kids.onebook.bg",
+    });
+    expect(withEDiaryLink(PARENTS_DROPDOWN.items, undefined)).toBe(
+      PARENTS_DROPDOWN.items
+    );
+    expect(withEDiaryLink(PARENTS_DROPDOWN.items, "not a url")).toBe(
+      PARENTS_DROPDOWN.items
+    );
+  });
+
+  it("publishes the absences and extra-activities pages", () => {
+    const absences = getStaticPageBySlug("otsastviya");
+    expect(absences?.title).toBe("Отсъствия и болест");
+    expect(absences?.body).toContain("zayavlenie-otsastvie-yaslena-i-grupa.pdf");
+    expect(absences?.body).toContain("zayavlenie-otsastvie-ii-iv-grupa.pdf");
+    expect(absences?.body).toContain("повече от 30 дни");
+
+    const admissionDocs = getStaticPageBySlug("dokumenti-pri-postapvane");
+    expect(admissionDocs?.body).not.toContain("повече от 30 дни");
+    expect(admissionDocs?.body).toContain("/za-roditelite/otsastviya");
+
+    const extra = getStaticPageBySlug("dopalnitelni-deynosti");
+    expect(extra?.body).toContain("/dokumenti/dopalnitelni-obrazovatelni-deynosti");
+  });
+});
+
+describe("splitPhoneNumbers", () => {
+  it("finds the appointment number inside visiting hours", () => {
+    const parts = splitPhoneNumbers(
+      "Сряда: 15:30 – 17:00 ч. (с предварителна уговорка на 0884 801 576)"
+    );
+    expect(parts.filter((p) => p.kind === "phone")).toEqual([
+      { kind: "phone", value: "0884 801 576" },
+    ]);
+    expect(parts.map((p) => p.value).join("")).toBe(
+      "Сряда: 15:30 – 17:00 ч. (с предварителна уговорка на 0884 801 576)"
+    );
+  });
+
+  it("matches international numbers and ignores times and years", () => {
+    expect(
+      splitPhoneNumbers("+359 2 426 37 77 или +359 884 801 576")
+        .filter((p) => p.kind === "phone")
+        .map((p) => p.value)
+    ).toEqual(["+359 2 426 37 77", "+359 884 801 576"]);
+    expect(
+      splitPhoneNumbers("07:00 – 19:00 ч., учебна 2026/2027 г.").every(
+        (p) => p.kind === "text"
+      )
+    ).toBe(true);
+  });
+});

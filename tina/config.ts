@@ -810,6 +810,17 @@ export default defineConfig({
           },
           {
             type: "string",
+            name: "kind",
+            label: "Вид на съобщението",
+            description:
+              "„Извънредно“ – затваряне, авария, грипна ваканция. „Информация“ – Ден на отворените врати, срокове за прием и други планирани новини. Видът се изписва пред текста.",
+            options: [
+              { value: "urgent", label: "Извънредно" },
+              { value: "info", label: "Информация" },
+            ],
+          },
+          {
+            type: "string",
             name: "message",
             label: "Текст на съобщението",
             description: "Пишете кратко и учтиво във формално „Вие“.",
@@ -825,6 +836,16 @@ export default defineConfig({
             type: "string",
             name: "linkLabel",
             label: "Текст на връзката (по избор)",
+          },
+          {
+            type: "datetime",
+            name: "showUntil",
+            label: "Показване до (по избор)",
+            description:
+              "Последният ден, в който съобщението се вижда. След тази дата то се скрива само, дори превключвателят да е включен. Оставете празно, ако ще го изключите ръчно.",
+            ui: {
+              dateFormat: "DD.MM.YYYY",
+            },
           },
         ],
       },
@@ -1296,6 +1317,130 @@ export default defineConfig({
                 type: "string",
                 name: "phone",
                 label: "Телефон (по избор)",
+              },
+            ],
+          },
+          {
+            type: "string",
+            name: "freePlacesUrl",
+            label: "Свободни места в kg.sofia.bg (по избор)",
+            description:
+              "Адресът на страницата на ДГ № 52 в kg.sofia.bg. Отворете kg.sofia.bg, намерете нашата градина и копирайте адреса от браузъра. Бутонът „Свободни места“ на страница „Прием“ води тук; ако полето е празно, води към началото на kg.sofia.bg.",
+          },
+          {
+            type: "string",
+            name: "admissionsRegulationUrl",
+            label: "Наредба за прием на Столична община (по избор)",
+            description:
+              "Адрес на актуалната наредба за прием. Показва се като бутон на страница „Прием“. Оставете празно, за да скриете бутона.",
+          },
+          {
+            type: "string",
+            name: "eDiaryUrl",
+            label: "Електронен дневник (по избор)",
+            description:
+              "Адрес на електронния дневник, напр. https://kids.onebook.bg/. Когато е попълнен, връзката „Електронен дневник“ се показва в менюто „За родителите“ и в долната част на сайта. Оставете празно, за да я скриете.",
+          },
+          {
+            type: "object",
+            name: "specialists",
+            label: "Специалисти и администрация",
+            description:
+              "Показват се на страница „Екип и групи“ между ръководството и групите. Добавете само хората, които са съгласни името им да бъде публикувано. Когато списъкът е празен, разделът не се показва.",
+            list: true,
+            ui: {
+              itemProps: (item) => ({
+                label: item?.name
+                  ? `${item.name}${item.role ? ` – ${item.role}` : ""}`
+                  : "Специалист",
+              }),
+            },
+            fields: [
+              {
+                type: "string",
+                name: "name",
+                label: "Име и фамилия",
+                required: true,
+              },
+              {
+                type: "string",
+                name: "role",
+                label: "Длъжност",
+                description:
+                  "Напр. „Логопед“, „Ресурсен учител“, „Музикален ръководител“, „Медицинска сестра“, „Счетоводител“.",
+                required: true,
+              },
+              {
+                type: "string",
+                name: "building",
+                label: "Сграда (по избор)",
+                options: [
+                  { value: "both", label: "Сграда 1 и Сграда 2" },
+                  ...buildingOptions,
+                ],
+              },
+              {
+                type: "string",
+                name: "consultationHours",
+                label: "Часове за консултации (по избор)",
+                description: "Напр. „Вторник, 15:30 – 16:30 ч.“",
+              },
+            ],
+          },
+          {
+            type: "object",
+            name: "closures",
+            label: "Неработни дни и ваканции",
+            description:
+              "Дните, в които детската градина не работи. Показват се в таблица на страница „Празничен календар“, а най-близкият – на началната страница. Отминалите дати се скриват сами.",
+            list: true,
+            ui: {
+              itemProps: (item) => ({
+                label: item?.reason ? String(item.reason) : "Неработен период",
+              }),
+            },
+            fields: [
+              {
+                type: "datetime",
+                name: "from",
+                label: "От дата",
+                required: true,
+                ui: {
+                  dateFormat: "DD.MM.YYYY",
+                },
+              },
+              {
+                type: "datetime",
+                name: "to",
+                label: "До дата (включително)",
+                description: "Оставете празно, ако е само един ден.",
+                ui: {
+                  dateFormat: "DD.MM.YYYY",
+                },
+              },
+              {
+                type: "string",
+                name: "reason",
+                label: "Повод",
+                description:
+                  "Напр. „Коледни празници“, „Национален празник“, „Лятна ваканция“.",
+                required: true,
+              },
+              {
+                type: "string",
+                name: "building",
+                label: "Коя сграда не работи",
+                options: [
+                  { value: "both", label: "Сграда 1 и Сграда 2" },
+                  ...buildingOptions,
+                ],
+              },
+              {
+                type: "string",
+                name: "dutyKindergarten",
+                label: "Дежурна детска градина (по избор)",
+                description:
+                  "Коя градина приема децата през този период: наименование и адрес.",
               },
             ],
           },

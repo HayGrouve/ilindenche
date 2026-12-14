@@ -3,7 +3,8 @@ import { Sofia_Sans } from "next/font/google";
 import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
-import { getAnnouncementBanner } from "@/lib/content";
+import { getSofiaTodayInfo } from "@/components/pages/format-bg";
+import { getAnnouncementBanner, getSiteSettings } from "@/lib/content";
 import "./globals.css";
 
 // Sofia Sans is the official typeface of the City of Sofia (variable weight).
@@ -43,6 +44,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const announcement = getAnnouncementBanner();
+  const { eDiaryUrl } = getSiteSettings();
 
   return (
     <html lang="bg" className={sofiaSans.variable}>
@@ -52,11 +54,14 @@ export default function RootLayout({
         </a>
         <AnnouncementBanner
           active={announcement.active}
+          kind={announcement.kind}
           message={announcement.message}
           linkHref={announcement.linkHref}
           linkLabel={announcement.linkLabel}
+          showUntil={announcement.showUntil}
+          initialTodayIso={getSofiaTodayInfo().isoDate}
         />
-        <Header />
+        <Header eDiaryUrl={eDiaryUrl} />
         {/* <main> owns the gap above the footer. A page whose last band must
             meet the footer sets data-flush-footer on its root element. */}
         <main

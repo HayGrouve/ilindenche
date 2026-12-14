@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ClosuresTable } from "@/components/pages/ClosuresTable";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
+import { getSofiaTodayInfo } from "@/components/pages/format-bg";
 import { SideLinks, SidePanel } from "@/components/pages/page-parts";
-import { getStaticPageBySlug } from "@/lib/content";
+import { getSiteSettings, getStaticPageBySlug } from "@/lib/content";
 
 export function generateMetadata(): Metadata {
   const page = getStaticPageBySlug("praznichen-kalendar");
@@ -20,6 +22,8 @@ export default function PraznichenKalendarPage() {
   if (!page) {
     notFound();
   }
+
+  const { closures } = getSiteSettings();
 
   const aside = (
     <SidePanel title="Празници и моменти в двора">
@@ -47,6 +51,14 @@ export default function PraznichenKalendarPage() {
       ]}
       updatedAt={page.updatedAt}
       markdownBody={page.body}
+      topCallout={
+        closures.length > 0 ? (
+          <ClosuresTable
+            closures={closures}
+            initialTodayIso={getSofiaTodayInfo().isoDate}
+          />
+        ) : undefined
+      }
       aside={aside}
     />
   );

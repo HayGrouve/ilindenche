@@ -155,14 +155,99 @@ export const buildingContactSchema = z.object({
 
 export type BuildingContact = z.infer<typeof buildingContactSchema>;
 
+/**
+ * Calendar date (`YYYY-MM-DD`) of a CMS date value, in Sofia time. The CMS
+ * date picker stores an instant (`2026-12-23T22:00:00.000Z` is 24 December in
+ * Sofia); a plain `YYYY-MM-DD` is kept as written. Empty values give undefined.
+ */
+export function toSofiaCalendarDate(
+  value: string | Date | null | undefined
+): string | undefined {
+  if (value === null || value === undefined) return undefined;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return undefined;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  }
+  const instant = value instanceof Date ? value : new Date(value.trim());
+  if (Number.isNaN(instant.getTime())) return undefined;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Sofia",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(instant);
+  const part = (type: string) => parts.find((p) => p.type === type)?.value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+export const ANNOUNCEMENT_KINDS = ["urgent", "info"] as const;
+export type AnnouncementKind = (typeof ANNOUNCEMENT_KINDS)[number];
+
 export const announcementConfigSchema = z.object({
   active: z.boolean().default(false),
+  /** Missing on older files: those notices were always shown as urgent. */
+  kind: z
+    .enum(ANNOUNCEMENT_KINDS)
+    .nullish()
+    .transform((value) => value ?? "urgent"),
   message: z.string().default(""),
   linkHref: optionalNonEmptyString,
   linkLabel: optionalNonEmptyString,
+  /** Last day (Sofia time, inclusive) on which the banner is shown. */
+  showUntil: z
+    .union([z.string(), z.date()])
+    .nullish()
+    .transform((value) => toSofiaCalendarDate(value)),
 });
 
 export type AnnouncementConfig = z.infer<typeof announcementConfigSchema>;
+
+export const CLOSURE_BUILDINGS = ["both", ...BUILDINGS] as const;
+export type ClosureBuilding = (typeof CLOSURE_BUILDINGS)[number];
+
+/** One non-working period: a single day when `to` is empty. */
+export const closureSchema = z
+  .object({
+    from: z.union([z.string(), z.date()]),
+    to: z.union([z.string(), z.date()]).nullish(),
+    reason: z.string().min(1),
+    building: z
+      .enum(CLOSURE_BUILDINGS)
+      .nullish()
+      .transform((value) => value ?? "both"),
+    dutyKindergarten: optionalNonEmptyString,
+  })
+  .transform((closure, ctx) => {
+    const from = toSofiaCalendarDate(closure.from);
+    if (!from) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Началната дата на неработния период е задължителна",
+      });
+      return z.NEVER;
+    }
+    const to = toSofiaCalendarDate(closure.to);
+    return {
+      ...closure,
+      from,
+      to: to && to >= from ? to : from,
+    };
+  });
+
+export type Closure = z.infer<typeof closureSchema>;
+
+export const specialistSchema = z.object({
+  name: z.string().min(1),
+  role: z.string().min(1),
+  building: z
+    .enum(CLOSURE_BUILDINGS)
+    .nullish()
+    .transform((value) => value ?? undefined),
+  consultationHours: optionalNonEmptyString,
+});
+
+export type Specialist = z.infer<typeof specialistSchema>;
 
 export const siteSettingsSchema = z.object({
   kindergartenName: z.string().min(1),
@@ -173,6 +258,9 @@ export const siteSettingsSchema = z.object({
   email: z.string().email(),
   admissionsPortalUrl: safeHttpUrlSchema,
   caisEopUrl: safeHttpUrlSchema,
+  freePlacesUrl: optionalSafeHttpUrlSchema,
+  admissionsRegulationUrl: optionalSafeHttpUrlSchema,
+  eDiaryUrl: optionalSafeHttpUrlSchema,
   building1: buildingContactSchema,
   building2: buildingContactSchema,
   director: z.object({
@@ -186,6 +274,8 @@ export const siteSettingsSchema = z.object({
     email: z.string().email(),
     phone: optionalNonEmptyString,
   }),
+  specialists: z.array(specialistSchema).nullish().transform((v) => v ?? []),
+  closures: z.array(closureSchema).nullish().transform((v) => v ?? []),
 });
 
 export type SiteSettings = z.infer<typeof siteSettingsSchema>;

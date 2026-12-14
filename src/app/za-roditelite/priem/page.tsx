@@ -34,7 +34,65 @@ export default function PriemPage() {
 
   const settings = getSiteSettings();
 
-  const topCallout = (
+  const freePlacesHref = settings.freePlacesUrl ?? settings.admissionsPortalUrl;
+
+  const freePlacesCallout = (
+    <section
+      id="svobodni-mesta"
+      aria-label="Свободни места"
+      className="scroll-mt-28"
+    >
+      <Callout
+        title="Свободни места"
+        action={
+          <div className="flex flex-col gap-3">
+            <a
+              href={freePlacesHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-pill"
+            >
+              <ArrowSquareOutIcon
+                className="size-5 shrink-0"
+                aria-hidden="true"
+              />
+              {settings.freePlacesUrl
+                ? "Свободни места в ДГ № 52"
+                : "Свободни места в kg.sofia.bg"}
+              <NewWindowNote />
+            </a>
+            {settings.admissionsRegulationUrl ? (
+              <a
+                href={settings.admissionsRegulationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-pill-outline"
+              >
+                <ArrowSquareOutIcon
+                  className="size-5 shrink-0"
+                  aria-hidden="true"
+                />
+                Наредба за прием
+                <NewWindowNote />
+              </a>
+            ) : null}
+          </div>
+        }
+      >
+        <p>
+          {settings.freePlacesUrl
+            ? "Вижте актуалните свободни места в нашата детска градина в системата на Столична община kg.sofia.bg."
+            : "Свободните места в общинските детски градини се обявяват в системата на Столична община kg.sofia.bg. Изберете ДГ № 52 „Илинденче“ от списъка с градини."}
+        </p>
+        <p className="type-meta">
+          Според Наредбата за прием броят на свободните места се обновява всяка
+          седмица.
+        </p>
+      </Callout>
+    </section>
+  );
+
+  const portalCallout = (
     <Callout
       title="Информационна система ИСОДЗ (kg.sofia.bg)"
       action={
@@ -56,6 +114,13 @@ export default function PriemPage() {
       </p>
       <p className="type-meta">Електронно кандидатстване · Столична община</p>
     </Callout>
+  );
+
+  const topCallout = (
+    <div className="space-y-6">
+      {freePlacesCallout}
+      {portalCallout}
+    </div>
   );
 
   const aside = (

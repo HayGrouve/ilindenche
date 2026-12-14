@@ -67,7 +67,9 @@ export function StaticPageTemplate({
                 : "reveal-item min-w-0 max-w-3xl"
             }
           >
-            {topCallout ? <div className="mb-10">{topCallout}</div> : null}
+            {topCallout ? (
+              <div className="mb-10 empty:hidden">{topCallout}</div>
+            ) : null}
 
             {markdownBody ? <MarkdownProse content={markdownBody} /> : null}
 
