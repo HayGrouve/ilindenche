@@ -1,4 +1,4 @@
-import { getSofiaTodayInfo } from "@/components/pages/format-bg";
+import { getSofiaDateIso } from "@/lib/sofia-date";
 import { getEventBySlug, getSiteSettings } from "@/lib/content";
 import {
   buildArticleJsonLd,
@@ -58,7 +58,7 @@ export function ArticleJsonLd({
   const image = pickShareImage(coverImage, coverAlt, photos);
   const slug = path.match(/^\/sabitiya\/([^/]+)$/)?.[1];
   const event = slug ? getEventBySlug(slug) : null;
-  if (event && isUpcomingEvent(event.date, getSofiaTodayInfo().isoDate)) {
+  if (event && isUpcomingEvent(event.date, getSofiaDateIso())) {
     const building = [settings.building1, settings.building2].find(
       (candidate) => candidate.id === event.building
     );
