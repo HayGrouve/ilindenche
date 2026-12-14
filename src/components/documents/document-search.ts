@@ -79,6 +79,14 @@ export function parseSearchQuery(query: string): string[] {
   return [...new Set(tokenizeBg(query).map(stemBg))];
 }
 
+/**
+ * Short names parents type for a category that its label does not contain,
+ * e.g. „ДОД“ for Допълнителни образователни дейности.
+ */
+const CATEGORY_SEARCH_ALIASES: Partial<Record<DocumentCategory, string>> = {
+  "dopalnitelni-obrazovatelni-deynosti": "ДОД",
+};
+
 function documentStems(doc: DocumentRecord): string[] {
   return tokenizeBg(
     [
@@ -86,13 +94,15 @@ function documentStems(doc: DocumentRecord): string[] {
       doc.description ?? "",
       doc.schoolYear ?? "",
       DOCUMENT_CATEGORY_LABELS[doc.category],
+      CATEGORY_SEARCH_ALIASES[doc.category] ?? "",
     ].join(" ")
   ).map(stemBg);
 }
 
 /**
  * True when every query term matches the start of some word in the
- * Document's title, description, school year or category label, so
+ * Document's title, description, school year or category label (or its
+ * short name, such as „ДОД“), so
  * „заявление отсъствие“ and „бюджет 2025“ match regardless of word order.
  */
 export function documentMatchesQuery(

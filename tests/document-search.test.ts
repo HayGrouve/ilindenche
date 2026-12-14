@@ -88,6 +88,21 @@ describe("Document search against the seeded library", () => {
     expect(search("заявление бюджет")).toHaveLength(0);
   });
 
+  it("„ДОД“ (any case) finds every document in that category", () => {
+    const dod = all
+      .filter((doc) => doc.category === "dopalnitelni-obrazovatelni-deynosti")
+      .map((doc) => doc.slug)
+      .sort();
+    expect(dod.length).toBeGreaterThan(0);
+    for (const query of ["ДОД", "дод", "Дод"]) {
+      const hits = search(query).map((doc) => doc.slug);
+      expect(hits).toEqual(expect.arrayContaining(dod));
+      expect(
+        hits.every((slug) => dod.includes(slug) || /dod/.test(slug))
+      ).toBe(true);
+    }
+  });
+
   it("matches the category label and partial words", () => {
     expect(search("обществен съвет").length).toBeGreaterThanOrEqual(1);
     expect(search("правил").length).toBeGreaterThanOrEqual(2);
