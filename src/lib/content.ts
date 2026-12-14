@@ -33,36 +33,12 @@ import {
   type StaticPage,
   type WeeklyMenu,
 } from "./types";
+import { resolveMediaCdnUrl, rewriteMediaUrlsInMarkdown } from "./media-url";
+
+export { resolveMediaCdnUrl, rewriteMediaUrlsInMarkdown };
 
 const CONTENT_ROOT = path.join(process.cwd(), "content");
 const SAFE_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
-const CANONICAL_MEDIA_ORIGIN = "https://media.ilindenche.net";
-
-/**
- * Rewrites canonical `https://media.ilindenche.net/...` URLs to
- * `NEXT_PUBLIC_S3_CDN_URL` (e.g. a Cloudflare R2 `https://pub-*.r2.dev`
- * staging URL) so the entire site works on staging before DNS cutover,
- * and flips to `media.ilindenche.net` with a single env-var change at launch.
- */
-export function resolveMediaCdnUrl(url: string | undefined): string | undefined {
-  if (!url) return url;
-  const override = process.env.NEXT_PUBLIC_S3_CDN_URL?.trim().replace(/\/+$/, "");
-  if (!override || override === CANONICAL_MEDIA_ORIGIN) {
-    return url;
-  }
-  if (url.startsWith(`${CANONICAL_MEDIA_ORIGIN}/`)) {
-    return `${override}${url.slice(CANONICAL_MEDIA_ORIGIN.length)}`;
-  }
-  return url;
-}
-
-export function rewriteMediaUrlsInMarkdown(markdown: string): string {
-  const override = process.env.NEXT_PUBLIC_S3_CDN_URL?.trim().replace(/\/+$/, "");
-  if (!override || override === CANONICAL_MEDIA_ORIGIN) {
-    return markdown;
-  }
-  return markdown.replaceAll(`${CANONICAL_MEDIA_ORIGIN}/`, `${override}/`);
-}
 
 /**
  * Validates that a content slug contains only lowercase ASCII alphanumerics
