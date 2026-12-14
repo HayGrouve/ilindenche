@@ -3,7 +3,9 @@ import { Sofia_Sans } from "next/font/google";
 import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
-import { getAnnouncementBanner } from "@/lib/content";
+import { getSofiaDateIso } from "@/lib/sofia-date";
+import { getAnnouncementBanner, getSiteSettings } from "@/lib/content";
+import { DEFAULT_OG_IMAGE, OG_LOCALE, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
 
 // Sofia Sans is the official typeface of the City of Sofia (variable weight).
@@ -22,14 +24,20 @@ export const metadata: Metadata = {
     template: "%s – ДГ № 52 „Илинденче“ – София",
   },
   description:
-    "Официален сайт на Общинска детска градина № 52 „Илинденче“ в ж.к. Света Троица, София. Седмично меню, прием, документи, събития и контакти на Сграда 1 и Сграда 2.",
+    "Официален сайт на Общинска детска градина № 52 „Илинденче“ в район „Илинден“, София. Седмично меню, прием, документи, събития и контакти на Сграда 1 и Сграда 2.",
   alternates: {
     canonical: "/",
   },
+  // Pages that set their own `openGraph` must repeat these fields (see
+  // `pageOpenGraph` in `src/lib/seo.ts`): Next replaces, not merges, it.
   openGraph: {
     type: "website",
-    locale: "bg_BG",
-    siteName: "ДГ № 52 „Илинденче“ – София",
+    locale: OG_LOCALE,
+    siteName: SITE_NAME,
+    images: [DEFAULT_OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
   },
 };
 
@@ -43,6 +51,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const announcement = getAnnouncementBanner();
+  const { eDiaryUrl } = getSiteSettings();
 
   return (
     <html lang="bg" className={sofiaSans.variable}>
@@ -52,11 +61,14 @@ export default function RootLayout({
         </a>
         <AnnouncementBanner
           active={announcement.active}
+          kind={announcement.kind}
           message={announcement.message}
           linkHref={announcement.linkHref}
           linkLabel={announcement.linkLabel}
+          showUntil={announcement.showUntil}
+          initialTodayIso={getSofiaDateIso()}
         />
-        <Header />
+        <Header eDiaryUrl={eDiaryUrl} />
         {/* <main> owns the gap above the footer. A page whose last band must
             meet the footer sets data-flush-footer on its root element. */}
         <main

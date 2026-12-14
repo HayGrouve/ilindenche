@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import {
   ClockIcon,
   EnvelopeSimpleIcon,
@@ -6,6 +7,7 @@ import {
   PhoneIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { GroupDirectory } from "@/components/pages/GroupDirectory";
+import { BUILDING_CHOICE_LABELS } from "@/components/shared/building-choices";
 import { toTelHref } from "@/components/pages/format-bg";
 import {
   BAND_PADDING,
@@ -24,6 +26,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/ekip",
   },
+  openGraph: pageOpenGraph({ path: "/ekip" }),
 };
 
 /** Warm icon disc in front of each leadership fact. */
@@ -34,6 +37,7 @@ const FACT_LABEL = "type-meta font-semibold text-muted-foreground";
 export default function EkipPage() {
   const settings = getSiteSettings();
   const groups = getAllGroups();
+  const specialists = settings.specialists;
 
   const nurseryCount = groups.filter((g) => g.ageUnit === "nursery").length;
   const kindergartenCount = groups.filter(
@@ -44,7 +48,7 @@ export default function EkipPage() {
     <div>
       <InnerPageBand>
         <PageHeader
-          breadcrumbs={[{ label: "Екип и групи" }]}
+          breadcrumbs={[{ label: "За нас" }, { label: "Екип и групи" }]}
           title="Екип и групи"
           lead={
             <>
@@ -67,7 +71,7 @@ export default function EkipPage() {
       <section aria-labelledby="leadership-heading" className="bg-white">
         <div className={`${PAGE_CONTAINER} ${BAND_PADDING}`}>
           <h2 id="leadership-heading" className="section-heading">
-            Ръководство и администрация
+            {specialists.length > 0 ? "Ръководство" : "Ръководство и администрация"}
           </h2>
 
           <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-8 rounded-2xl border border-border bg-brand-soft p-6 shadow-soft sm:p-8 md:grid-cols-2 lg:p-10">
@@ -151,6 +155,51 @@ export default function EkipPage() {
           </div>
         </div>
       </section>
+
+      {/* Specialists & administrative staff from site settings; the whole
+          section is left out while the list is empty */}
+      {specialists.length > 0 ? (
+        <section aria-labelledby="specialists-heading">
+          <div className={`${PAGE_CONTAINER} ${BAND_PADDING_TOP}`}>
+            <h2 id="specialists-heading" className="section-heading">
+              Специалисти и администрация
+            </h2>
+            <ul className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:mt-10 lg:grid-cols-3 lg:gap-6">
+              {specialists.map((person, index) => (
+                <li
+                  key={`${person.name}-${index}`}
+                  className="card-dvor p-5 sm:p-6"
+                >
+                  <p className="type-lead font-bold text-foreground">
+                    {person.name}
+                  </p>
+                  <p className="type-meta text-muted-foreground">
+                    {person.role}
+                  </p>
+                  {person.building || person.consultationHours ? (
+                    <dl className="mt-4 space-y-2 border-t border-border pt-4">
+                      {person.building ? (
+                        <div>
+                          <dt className={FACT_LABEL}>Сграда</dt>
+                          <dd>{BUILDING_CHOICE_LABELS[person.building]}</dd>
+                        </div>
+                      ) : null}
+                      {person.consultationHours ? (
+                        <div>
+                          <dt className={FACT_LABEL}>Консултации</dt>
+                          <dd className="tabular-nums">
+                            {person.consultationHours}
+                          </dd>
+                        </div>
+                      ) : null}
+                    </dl>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
 
       {/* All groups, one block per building, on the page daylight */}
       <div className={`${PAGE_CONTAINER} ${BAND_PADDING_TOP}`}>

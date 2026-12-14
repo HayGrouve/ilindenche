@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { notFound } from "next/navigation";
+import { ClosuresTable } from "@/components/pages/ClosuresTable";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
+import { getSofiaDateIso } from "@/lib/sofia-date";
 import { SideLinks, SidePanel } from "@/components/pages/page-parts";
-import { getStaticPageBySlug } from "@/lib/content";
+import { getSiteSettings, getStaticPageBySlug } from "@/lib/content";
 
 export function generateMetadata(): Metadata {
   const page = getStaticPageBySlug("praznichen-kalendar");
@@ -12,6 +15,7 @@ export function generateMetadata(): Metadata {
       page?.subtitle ??
       "Празничен календар, почивни дни и традиционни тържества в ДГ № 52 „Илинденче“ – София.",
     alternates: { canonical: "/za-roditelite/praznichen-kalendar" },
+    openGraph: pageOpenGraph({ path: "/za-roditelite/praznichen-kalendar" }),
   };
 }
 
@@ -20,6 +24,8 @@ export default function PraznichenKalendarPage() {
   if (!page) {
     notFound();
   }
+
+  const { closures } = getSiteSettings();
 
   const aside = (
     <SidePanel title="Празници и моменти в двора">
@@ -42,11 +48,19 @@ export default function PraznichenKalendarPage() {
       title={page.title}
       subtitle={page.subtitle}
       breadcrumbs={[
-        { label: "За родителите", href: "/za-roditelite/priem" },
+        { label: "За родителите" },
         { label: page.title },
       ]}
       updatedAt={page.updatedAt}
       markdownBody={page.body}
+      topCallout={
+        closures.length > 0 ? (
+          <ClosuresTable
+            closures={closures}
+            initialTodayIso={getSofiaDateIso()}
+          />
+        ) : undefined
+      }
       aside={aside}
     />
   );

@@ -2,6 +2,8 @@ export interface NavLinkItem {
   label: string;
   href: string;
   description?: string;
+  /** Another site: opens in a new tab with an external-link icon. */
+  external?: boolean;
 }
 
 export interface NavDropdownItem {
@@ -37,7 +39,7 @@ export const ABOUT_DROPDOWN: NavDropdownItem = {
     {
       label: "Екип и групи",
       href: "/ekip",
-      description: "Ръководство, специалисти и всички групи",
+      description: "Ръководство, екип и всички групи",
     },
     {
       label: "Проекти",
@@ -65,6 +67,16 @@ export const PARENTS_DROPDOWN: NavDropdownItem = {
       label: "Дневен режим",
       href: "/za-roditelite/dneven-rezhim",
       description: "Разписание на деня за Ясла и Детска градина",
+    },
+    {
+      label: "Отсъствия и болест",
+      href: "/za-roditelite/otsastviya",
+      description: "Бланки за отсъствие и връщане след боледуване",
+    },
+    {
+      label: "Допълнителни дейности",
+      href: "/za-roditelite/dopalnitelni-deynosti",
+      description: "Допълнителни образователни дейности (ДОД)",
     },
     {
       label: "Родителски срещи",
@@ -102,12 +114,17 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
     heading: "За родителите",
     links: [
       { label: "Седмично меню", href: "/sedmichno-menyu" },
-      { label: "Прием (kg.sofia.bg)", href: "/za-roditelite/priem" },
+      { label: "Прием", href: "/za-roditelite/priem" },
       {
         label: "Документи при постъпване",
         href: "/za-roditelite/dokumenti-pri-postapvane",
       },
       { label: "Дневен режим", href: "/za-roditelite/dneven-rezhim" },
+      { label: "Отсъствия и болест", href: "/za-roditelite/otsastviya" },
+      {
+        label: "Допълнителни дейности",
+        href: "/za-roditelite/dopalnitelni-deynosti",
+      },
     ],
   },
   {
@@ -138,3 +155,30 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
     ],
   },
 ];
+
+/**
+ * The optional „Електронен дневник“ link (site settings → `eDiaryUrl`),
+ * appended to a „За родителите“ list. Returns the list unchanged when the
+ * address is empty.
+ */
+export function withEDiaryLink(
+  items: readonly NavLinkItem[],
+  eDiaryUrl: string | undefined
+): readonly NavLinkItem[] {
+  if (!eDiaryUrl) return items;
+  let host = "";
+  try {
+    host = new URL(eDiaryUrl).host;
+  } catch {
+    return items;
+  }
+  return [
+    ...items,
+    {
+      label: "Електронен дневник",
+      href: eDiaryUrl,
+      description: `Външен сайт: ${host}`,
+      external: true,
+    },
+  ];
+}

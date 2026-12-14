@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { notFound } from "next/navigation";
+import { UpcomingParentMeetings } from "@/components/editorial/UpcomingParentMeetings";
+import { selectEventsForLiveSplit } from "@/components/editorial/event-schedule";
+import { toEventSummary } from "@/components/editorial/event-summary";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
+import { getSofiaDateIso } from "@/lib/sofia-date";
 import { SideLinks, SidePanel } from "@/components/pages/page-parts";
-import { getStaticPageBySlug } from "@/lib/content";
+import { getAllEvents, getStaticPageBySlug } from "@/lib/content";
 
 export function generateMetadata(): Metadata {
   const page = getStaticPageBySlug("roditelski-sreshti");
@@ -12,6 +17,7 @@ export function generateMetadata(): Metadata {
       page?.subtitle ??
       "График и информация за родителските срещи по групи в ДГ № 52 „Илинденче“ – София.",
     alternates: { canonical: "/za-roditelite/roditelski-sreshti" },
+    openGraph: pageOpenGraph({ path: "/za-roditelite/roditelski-sreshti" }),
   };
 }
 
@@ -20,6 +26,15 @@ export default function RoditelskiSreshtiPage() {
   if (!page) {
     notFound();
   }
+
+  // Parent meetings on or after the build day; the browser drops the ones that
+  // have passed since. None at build time means none can appear later.
+  const buildTodayIso = getSofiaDateIso();
+  const meetings = selectEventsForLiveSplit(
+    getAllEvents().filter((event) => event.isParentMeeting),
+    buildTodayIso,
+    0
+  ).map(toEventSummary);
 
   const aside = (
     <SidePanel title="Свържете се с екипа">
@@ -42,10 +57,18 @@ export default function RoditelskiSreshtiPage() {
       title={page.title}
       subtitle={page.subtitle}
       breadcrumbs={[
-        { label: "За родителите", href: "/za-roditelite/priem" },
+        { label: "За родителите" },
         { label: page.title },
       ]}
       updatedAt={page.updatedAt}
+      topCallout={
+        meetings.length > 0 ? (
+          <UpcomingParentMeetings
+            events={meetings}
+            buildTodayIso={buildTodayIso}
+          />
+        ) : undefined
+      }
       markdownBody={page.body}
       aside={aside}
     />

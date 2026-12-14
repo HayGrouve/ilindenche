@@ -2,6 +2,7 @@ import * as React from "react";
 import { wrapFieldsWithMeta } from "tinacms";
 import {
   buildNurseryOverridesFromDays,
+  carryOverClosedNotes,
   parseWordMenuTable,
 } from "../../src/lib/menu-parser";
 import type { WeeklyMenuDay } from "../../src/lib/types";
@@ -58,7 +59,14 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
     const normalizedDays = normalizeWeeklyMenuDays(parsed.days);
 
     if (mode === "kindergarten") {
-      form.change("days", normalizedDays);
+      const previous = form.getState().values as { days?: WeeklyMenuDay[] };
+      form.change(
+        "days",
+        carryOverClosedNotes(
+          Array.isArray(previous?.days) ? previous.days : [],
+          normalizedDays
+        )
+      );
 
       const range = inferWeekRangeFromDays(normalizedDays);
       if (range) {

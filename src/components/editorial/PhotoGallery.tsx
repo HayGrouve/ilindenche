@@ -10,13 +10,17 @@ import {
 import type { MediaPhoto } from "@/lib/types";
 import { formatPhotoCountBg } from "./format-bg-date";
 
+/**
+ * Alt text: the editor's caption when there is one, otherwise a numbered
+ * description (the automatic text is never shown as a visible caption).
+ */
 function clientFallbackAlt(
   photo: MediaPhoto,
   fallbackTitle: string,
   index: number
 ): string {
-  const alt = photo.alt?.trim() || photo.caption?.trim();
-  if (alt) return alt;
+  const caption = photo.caption?.trim();
+  if (caption) return caption;
   const title = fallbackTitle.trim();
   return title
     ? `Снимка ${index + 1} към „${title}“ – ДГ № 52 „Илинденче“`
@@ -249,10 +253,9 @@ export function PhotoGallery({
 
           {/* Caption & keyboard hint */}
           <div className="mt-3 flex w-full max-w-4xl flex-col items-center gap-1 text-center text-white">
-            <p>
-              {activePhoto.caption ??
-                clientFallbackAlt(activePhoto, fallbackTitle, activeIndex)}
-            </p>
+            {activePhoto.caption?.trim() ? (
+              <p>{activePhoto.caption}</p>
+            ) : null}
             <p className="type-meta text-brand-deep-muted">
               Използвайте стрелките наляво/надясно за смяна на снимка и клавиша
               Escape за затваряне.

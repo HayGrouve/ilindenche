@@ -114,24 +114,32 @@ export function PrintNoticeboardSheet({
                   <div>{day.dayLabel}</div>
                   <div className="font-normal tabular-nums">{day.date}</div>
                 </th>
-                <td>
-                  <PrintMealContent
-                    slot={day.breakfast}
-                    snack10={day.breakfast.snack10}
-                  />
-                </td>
-                <td>
-                  <PrintMealContent slot={day.lunchFirst} />
-                </td>
-                <td>
-                  <PrintMealContent slot={day.lunchSecond} />
-                </td>
-                <td>
-                  <PrintMealContent slot={day.lunchThird} />
-                </td>
-                <td>
-                  <PrintMealContent slot={day.afternoonSnack} />
-                </td>
+                {day.closedNote ? (
+                  <td colSpan={5} className="font-semibold">
+                    {day.closedNote}
+                  </td>
+                ) : (
+                  <>
+                    <td>
+                      <PrintMealContent
+                        slot={day.breakfast}
+                        snack10={day.breakfast.snack10}
+                      />
+                    </td>
+                    <td>
+                      <PrintMealContent slot={day.lunchFirst} />
+                    </td>
+                    <td>
+                      <PrintMealContent slot={day.lunchSecond} />
+                    </td>
+                    <td>
+                      <PrintMealContent slot={day.lunchThird} />
+                    </td>
+                    <td>
+                      <PrintMealContent slot={day.afternoonSnack} />
+                    </td>
+                  </>
+                )}
               </tr>
             ))}
           </tbody>

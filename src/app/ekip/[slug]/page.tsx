@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PhoneIcon } from "@phosphor-icons/react/dist/ssr";
+import { menuHref } from "@/components/menu/menu-helpers";
 import { toTelHref } from "@/components/pages/format-bg";
 import {
   CONTACT_LINK,
@@ -59,6 +61,7 @@ export async function generateMetadata({
     alternates: {
       canonical: `/ekip/${group.slug}`,
     },
+    openGraph: pageOpenGraph({ path: `/ekip/${group.slug}` }),
   };
 }
 
@@ -85,6 +88,7 @@ export default async function GroupDetailPage({
       <InnerPageBand>
         <PageHeader
           breadcrumbs={[
+            { label: "За нас" },
             { label: "Екип и групи", href: "/ekip" },
             { label: group.name },
           ]}
@@ -246,10 +250,14 @@ export default async function GroupDetailPage({
               items={[
                 {
                   label: `Седмично меню (${AGE_UNIT_LABELS[group.ageUnit]})`,
-                  href: "/sedmichno-menyu",
+                  href: menuHref(group.ageUnit),
                 },
                 { label: "Дневен режим", href: "/za-roditelite/dneven-rezhim" },
                 { label: "Бланки за отсъствие", href: "/dokumenti/blanki" },
+                {
+                  label: "Отсъствия и болест",
+                  href: "/za-roditelite/otsastviya",
+                },
               ]}
             />
           </SidePanel>

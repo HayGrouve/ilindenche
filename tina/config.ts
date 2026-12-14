@@ -4,6 +4,7 @@ import {
   resolveMediaCdnUrl,
   toCanonicalMediaUrls,
 } from "../src/lib/media-url";
+import { toSofiaCalendarDate } from "../src/lib/sofia-date";
 import { slugifyBg, slugifyDatedBg } from "../src/lib/slugify-bg";
 import {
   AGE_UNITS,
@@ -15,6 +16,7 @@ import {
   DAY_KEYS,
   DOCUMENT_CATEGORIES,
   DOCUMENT_CATEGORY_LABELS,
+  isHttpUrl,
 } from "../src/lib/types";
 import { HiddenField } from "./fields/HiddenField";
 import {
@@ -101,6 +103,17 @@ const dayKeyOptions = [
   { value: DAY_KEYS[4], label: "Петък" },
 ];
 
+/**
+ * Tina `ui.validate` for an optional web address: empty is fine, anything
+ * else must be a full https:// (or http://) address.
+ */
+function validateOptionalHttpUrl(value: unknown): string | undefined {
+  if (typeof value !== "string" || value.trim() === "") return undefined;
+  return isHttpUrl(value.trim())
+    ? undefined
+    : "Адресът трябва да започва с https://";
+}
+
 function localNoonIso(now: Date = new Date()): string {
   return new Date(
     now.getFullYear(),
@@ -144,6 +157,24 @@ function formatWeekLabelBg(weekStartIso: string, weekEndIso: string): string {
   const [, sm, sd] = weekStartIso.split("-");
   const [ey, em, ed] = weekEndIso.split("-");
   return `${sd}.${sm} – ${ed}.${em}.${ey}`;
+}
+
+/** CMS list label for a closure: „24.12.2026 – 02.01.2027 · Коледни празници“. */
+function closureItemLabel(item: Record<string, unknown> | undefined): string {
+  const formatDate = (value: unknown): string => {
+    const iso =
+      typeof value === "string" || value instanceof Date
+        ? toSofiaCalendarDate(value)
+        : undefined;
+    if (!iso) return "";
+    const [year, month, day] = iso.split("-");
+    return `${day}.${month}.${year}`;
+  };
+  const from = formatDate(item?.from);
+  const to = formatDate(item?.to);
+  const dates = from && to && to !== from ? `${from} – ${to}` : from;
+  const reason = typeof item?.reason === "string" ? item.reason.trim() : "";
+  return [dates, reason].filter(Boolean).join(" · ") || "Неработен период";
 }
 
 function createMealFields(
@@ -534,6 +565,13 @@ export default defineConfig({
                 required: true,
               },
               {
+                type: "string",
+                name: "closedNote",
+                label: "Неучебен ден / затворено (по избор)",
+                description:
+                  "Попълнете само ако в този ден градината не работи, напр. „Неучебен ден – Коледа“. Тогава на сайта вместо ястията се показва този текст. Ястията за деня може да останат празни.",
+              },
+              {
                 type: "object",
                 name: "breakfast",
                 label: "Закуска и 10:00 ч.",
@@ -657,10 +695,34 @@ export default defineConfig({
             type: "datetime",
             name: "date",
             label: "Дата на събитието",
+            description:
+              "Може да е и бъдеща дата: до този ден събитието се показва в „Предстоящи събития“, а след това – в „Последни събития“.",
             required: true,
             ui: {
               dateFormat: "DD.MM.YYYY",
             },
+          },
+          {
+            type: "string",
+            name: "time",
+            label: "Начален час (по избор)",
+            description:
+              "Напр. „17:00“. Попълнете за предстоящо събитие; оставете празно, ако часът не е важен.",
+          },
+          {
+            type: "string",
+            name: "building",
+            label: "Сграда (по избор)",
+            description:
+              "Изберете, ако събитието е само в едната сграда. Оставете празно, ако е в двете или не е важно.",
+            options: buildingOptions,
+          },
+          {
+            type: "boolean",
+            name: "isParentMeeting",
+            label: "Това е родителска среща",
+            description:
+              "Отметнете, за да се покаже събитието и на страница „Родителски срещи“, докато датата му не мине.",
           },
           {
             type: "string",
@@ -674,11 +736,37 @@ export default defineConfig({
           {
             type: "image",
             name: "coverImage",
-            label: "Водеща снимка",
-            description: GDPR_PHOTO_CONSENT_NOTE,
+            label: "Водеща снимка (по избор)",
+            description: `${GDPR_PHOTO_CONSENT_NOTE} За предстоящо събитие може да остане празна.`,
             uploadDir: () => "events",
           },
           createGalleryField("events", "Снимки към събитието"),
+          {
+            type: "object",
+            name: "projects",
+            label: "Свързани проекти (по избор)",
+            description:
+              "Ако събитието е част от проект, изберете го тук. Събитието ще се покаже на страницата на проекта в „Свързани събития“.",
+            list: true,
+            ui: {
+              itemProps: (item) => ({
+                label:
+                  typeof item?.project === "string" && item.project
+                    ? item.project
+                        .replace(/^.*\//, "")
+                        .replace(/\.mdx?$/, "")
+                    : "Проект",
+              }),
+            },
+            fields: [
+              {
+                type: "reference",
+                name: "project",
+                label: "Проект",
+                collections: ["project"],
+              },
+            ],
+          },
           {
             type: "rich-text",
             name: "body",
@@ -745,15 +833,33 @@ export default defineConfig({
           {
             type: "string",
             name: "description",
-            label: "Кратко пояснение (по избор)",
-            ui: { component: "textarea" },
+            label: "Кратко пояснение",
+            description:
+              "По избор, ако качите PDF документ или въведете външен адрес. Без тях това е информационен запис (напр. актуален състав на Обществения съвет) и текстът тук е задължителен.",
+            ui: {
+              component: "textarea",
+              validate: (value, allValues) => {
+                const hasText =
+                  typeof value === "string" && value.trim().length > 0;
+                const hasUrl =
+                  typeof allValues?.externalUrl === "string" &&
+                  allValues.externalUrl.trim().length > 0;
+                const hasFile =
+                  typeof allValues?.file === "string" &&
+                  allValues.file.trim().length > 0;
+                if (!hasText && !hasUrl && !hasFile) {
+                  return "Моля, качете PDF документ, въведете външен адрес или напишете кратко пояснение.";
+                }
+                return undefined;
+              },
+            },
           },
           {
             type: "image",
             name: "file",
-            label: "PDF документ",
+            label: "PDF документ (по избор)",
             description:
-              "Качете официалния PDF документ. Качва се директно без преоразмеряване.",
+              "Качете официалния PDF документ. Качва се директно без преоразмеряване. Оставете празно за информационен запис без файл.",
             accept: "pdf",
             uploadDir: () => "documents",
           },
@@ -762,20 +868,8 @@ export default defineConfig({
             name: "externalUrl",
             label: "Външен адрес (по избор)",
             description:
-              "Напр. директен адрес към ЦАИС ЕОП (https://app.eop.bg/...) или портал на Столична община.",
-            ui: {
-              validate: (value, allValues) => {
-                const hasUrl =
-                  typeof value === "string" && value.trim().length > 0;
-                const hasFile =
-                  typeof allValues?.file === "string" &&
-                  allValues.file.trim().length > 0;
-                if (!hasUrl && !hasFile) {
-                  return "Моля, качете PDF документ или въведете външен адрес.";
-                }
-                return undefined;
-              },
-            },
+              "Напр. директен адрес към ЦАИС ЕОП (https://app.eop.bg/...) или портал на Столична община. Не въвеждайте адрес на страница от този сайт.",
+            ui: { validate: validateOptionalHttpUrl },
           },
           {
             type: "boolean",
@@ -810,6 +904,17 @@ export default defineConfig({
           },
           {
             type: "string",
+            name: "kind",
+            label: "Вид на съобщението",
+            description:
+              "„Извънредно“ – затваряне, авария, грипна ваканция. „Информация“ – Ден на отворените врати, срокове за прием и други планирани новини. Видът се изписва пред текста. Ако оставите полето празно, съобщението се показва като „Извънредно“.",
+            options: [
+              { value: "urgent", label: "Извънредно" },
+              { value: "info", label: "Информация" },
+            ],
+          },
+          {
+            type: "string",
             name: "message",
             label: "Текст на съобщението",
             description: "Пишете кратко и учтиво във формално „Вие“.",
@@ -825,6 +930,16 @@ export default defineConfig({
             type: "string",
             name: "linkLabel",
             label: "Текст на връзката (по избор)",
+          },
+          {
+            type: "datetime",
+            name: "showUntil",
+            label: "Показване до (по избор)",
+            description:
+              "Последният ден, в който съобщението се вижда. След тази дата то се скрива само, дори превключвателят да е включен. Оставете празно, ако ще го изключите ръчно.",
+            ui: {
+              dateFormat: "DD.MM.YYYY",
+            },
           },
         ],
       },
@@ -1296,6 +1411,135 @@ export default defineConfig({
                 type: "string",
                 name: "phone",
                 label: "Телефон (по избор)",
+              },
+            ],
+          },
+          {
+            type: "string",
+            name: "freePlacesUrl",
+            label: "Свободни места в kg.sofia.bg (по избор)",
+            description:
+              "Адресът на страницата на ДГ № 52 в kg.sofia.bg. Отворете kg.sofia.bg, намерете нашата градина и копирайте адреса от браузъра. Бутонът „Свободни места“ на страница „Прием“ води тук; ако полето е празно, води към началото на kg.sofia.bg.",
+            ui: { validate: validateOptionalHttpUrl },
+          },
+          {
+            type: "string",
+            name: "admissionsRegulationUrl",
+            label: "Наредба за прием на Столична община (по избор)",
+            description:
+              "Адрес на актуалната наредба за прием. Показва се като бутон на страница „Прием“. Оставете празно, за да скриете бутона.",
+            ui: { validate: validateOptionalHttpUrl },
+          },
+          {
+            type: "string",
+            name: "eDiaryUrl",
+            label: "Електронен дневник (по избор)",
+            description:
+              "Адрес на електронния дневник, напр. https://kids.onebook.bg/. Когато е попълнен, връзката „Електронен дневник“ се показва в менюто „За родителите“ и в долната част на сайта. Оставете празно, за да я скриете.",
+            ui: { validate: validateOptionalHttpUrl },
+          },
+          {
+            type: "object",
+            name: "specialists",
+            label: "Специалисти и администрация",
+            description:
+              "Показват се на страница „Екип и групи“ между ръководството и групите. Добавете само хората, които са съгласни името им да бъде публикувано. Когато списъкът е празен, разделът не се показва.",
+            list: true,
+            ui: {
+              itemProps: (item) => ({
+                label: item?.name
+                  ? `${item.name}${item.role ? ` – ${item.role}` : ""}`
+                  : "Специалист",
+              }),
+            },
+            fields: [
+              {
+                type: "string",
+                name: "name",
+                label: "Име и фамилия",
+                required: true,
+              },
+              {
+                type: "string",
+                name: "role",
+                label: "Длъжност",
+                description:
+                  "Напр. „Логопед“, „Ресурсен учител“, „Музикален ръководител“, „Медицинска сестра“, „Счетоводител“. Когато длъжността съдържа „медицинска сестра“ (или „мед. сестра“), контактът се показва и на страница „Отсъствия и болест“.",
+                required: true,
+              },
+              {
+                type: "string",
+                name: "building",
+                label: "Сграда (по избор)",
+                options: [
+                  { value: "both", label: "Сграда 1 и Сграда 2" },
+                  ...buildingOptions,
+                ],
+              },
+              {
+                type: "string",
+                name: "consultationHours",
+                label: "Часове за консултации (по избор)",
+                description: "Напр. „Вторник, 15:30 – 16:30 ч.“",
+              },
+            ],
+          },
+          {
+            type: "object",
+            name: "closures",
+            label: "Неработни дни и ваканции",
+            description:
+              "Дните, в които детската градина не работи. Показват се в таблица на страница „Празничен календар“, а най-близкият – на началната страница. Отминалите дати се скриват сами.",
+            list: true,
+            ui: {
+              itemProps: (item) => ({
+                label: closureItemLabel(item),
+              }),
+            },
+            fields: [
+              {
+                type: "datetime",
+                name: "from",
+                label: "От дата",
+                required: true,
+                ui: {
+                  dateFormat: "DD.MM.YYYY",
+                },
+              },
+              {
+                type: "datetime",
+                name: "to",
+                label: "До дата (включително)",
+                description: "Оставете празно, ако е само един ден.",
+                ui: {
+                  dateFormat: "DD.MM.YYYY",
+                },
+              },
+              {
+                type: "string",
+                name: "reason",
+                label: "Повод",
+                description:
+                  "Напр. „Коледни празници“, „Национален празник“, „Лятна ваканция“.",
+                required: true,
+              },
+              {
+                type: "string",
+                name: "building",
+                label: "Коя сграда не работи (по избор)",
+                description:
+                  "Оставете празно, когато не работят и двете сгради.",
+                options: [
+                  { value: "both", label: "Сграда 1 и Сграда 2" },
+                  ...buildingOptions,
+                ],
+              },
+              {
+                type: "string",
+                name: "dutyKindergarten",
+                label: "Дежурна детска градина (по избор)",
+                description:
+                  "Коя градина приема децата през този период: наименование и адрес.",
               },
             ],
           },

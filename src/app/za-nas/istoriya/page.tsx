@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
 import { SideLinks, SidePanel } from "@/components/pages/page-parts";
@@ -12,6 +13,7 @@ export function generateMetadata(): Metadata {
       page?.subtitle ??
       "История и традиции на Общинска детска градина № 52 „Илинденче“ – София.",
     alternates: { canonical: "/za-nas/istoriya" },
+    openGraph: pageOpenGraph({ path: "/za-nas/istoriya" }),
   };
 }
 
@@ -40,7 +42,7 @@ export default function IstoriyaPage() {
       title={page.title}
       subtitle={page.subtitle}
       breadcrumbs={[
-        { label: "За нас", href: "/za-nas/koi-sme-nie" },
+        { label: "За нас" },
         { label: page.title },
       ]}
       updatedAt={page.updatedAt}

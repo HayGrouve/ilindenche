@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ListIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, ListIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -19,6 +19,7 @@ import {
   ABOUT_DROPDOWN,
   PARENTS_DROPDOWN,
   PRIMARY_DIRECT_LINKS,
+  type NavDropdownItem,
 } from "./nav-data";
 
 /** Sheet row. The current page is a soft leaf block with bold green text,
@@ -27,7 +28,14 @@ const ROW_CLASS =
   "flex min-h-12 items-center rounded-md px-4 py-2.5 leading-snug text-foreground transition-colors hover:bg-secondary hover:text-brand focus-visible:outline-offset-[-3px]";
 const ROW_ACTIVE_CLASS = "bg-mint-strong font-bold text-brand hover:bg-mint-strong";
 
-export function MobileNav() {
+export interface MobileNavProps {
+  /** „За родителите“ with any optional links from site settings. */
+  parentsDropdown?: NavDropdownItem;
+}
+
+export function MobileNav({
+  parentsDropdown = PARENTS_DROPDOWN,
+}: MobileNavProps = {}) {
   const [open, setOpen] = React.useState(false);
   const pathname = usePathname() ?? "";
 
@@ -108,7 +116,7 @@ export function MobileNav() {
             ))}
           </ul>
 
-          {[PARENTS_DROPDOWN, ABOUT_DROPDOWN].map((group) => (
+          {[parentsDropdown, ABOUT_DROPDOWN].map((group) => (
             <div key={group.id} className="flex flex-col">
               <p className="mx-5 mt-5 border-t border-border pt-5 pb-1.5 type-meta font-semibold text-muted-foreground">
                 {group.label}
@@ -116,18 +124,35 @@ export function MobileNav() {
               <ul className="flex flex-col gap-0.5 px-3">
                 {group.items.map((item) => (
                   <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      onClick={handleClose}
-                      aria-current={isActive(item.href) ? "page" : undefined}
-                      className={cn(
-                        ROW_CLASS,
-                        "type-body font-medium",
-                        isActive(item.href) && ROW_ACTIVE_CLASS
-                      )}
-                    >
-                      {item.label}
-                    </Link>
+                    {item.external ? (
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={handleClose}
+                        className={cn(ROW_CLASS, "gap-2 type-body font-medium")}
+                      >
+                        {item.label}
+                        <ArrowSquareOutIcon
+                          className="size-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="sr-only"> (отваря се в нов прозорец)</span>
+                      </a>
+                    ) : (
+                      <Link
+                        href={item.href}
+                        onClick={handleClose}
+                        aria-current={isActive(item.href) ? "page" : undefined}
+                        className={cn(
+                          ROW_CLASS,
+                          "type-body font-medium",
+                          isActive(item.href) && ROW_ACTIVE_CLASS
+                        )}
+                      >
+                        {item.label}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>

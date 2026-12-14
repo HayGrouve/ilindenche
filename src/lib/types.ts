@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { toSofiaCalendarDate } from "./sofia-date";
 
 // ---------------------------------------------------------------------------
 // Shared Domain Enums & Labels (aligned with GLOSSARY.md)
@@ -109,6 +110,32 @@ const optionalSafeHttpUrlSchema = optionalNonEmptyString.refine(
   }
 );
 
+/** True for an absolute `http(s)://` address that the URL parser accepts. */
+export function isHttpUrl(value: string): boolean {
+  if (!/^https?:\/\//i.test(value)) return false;
+  try {
+    new URL(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * An optional web address in site settings. One without `http(s)://` is
+ * dropped with a build warning instead of failing the whole build, so the
+ * page just hides that link. The CMS asks for `https://` before saving.
+ */
+function lenientOptionalHttpUrlSchema(field: string) {
+  return optionalNonEmptyString.transform((value) => {
+    if (value === undefined || isHttpUrl(value)) return value;
+    console.warn(
+      `[site settings] Ignoring ${field} "${value}": it must start with https:// (the link is hidden).`
+    );
+    return undefined;
+  });
+}
+
 const dateStringSchema = z
   .union([z.string(), z.date()])
   .transform((value) => {
@@ -155,14 +182,86 @@ export const buildingContactSchema = z.object({
 
 export type BuildingContact = z.infer<typeof buildingContactSchema>;
 
+/** An optional select left blank in TinaCMS may arrive as "" or null. */
+function blankSelectToUndefined(value: unknown): unknown {
+  return value === "" || value === null ? undefined : value;
+}
+
+export const ANNOUNCEMENT_KINDS = ["urgent", "info"] as const;
+export type AnnouncementKind = (typeof ANNOUNCEMENT_KINDS)[number];
+
 export const announcementConfigSchema = z.object({
   active: z.boolean().default(false),
+  /** Missing, null or blank ("" from Tina's empty option) means urgent. */
+  kind: z.preprocess(
+    blankSelectToUndefined,
+    z
+      .enum(ANNOUNCEMENT_KINDS)
+      .optional()
+      .transform((value) => value ?? "urgent")
+  ),
   message: z.string().default(""),
   linkHref: optionalNonEmptyString,
   linkLabel: optionalNonEmptyString,
+  /** Last day (Sofia time, inclusive) on which the banner is shown. */
+  showUntil: z
+    .union([z.string(), z.date()])
+    .nullish()
+    .transform((value) => toSofiaCalendarDate(value)),
 });
 
 export type AnnouncementConfig = z.infer<typeof announcementConfigSchema>;
+
+/** A Сграда choice that can also mean both buildings (closures, specialists). */
+export const BUILDING_CHOICES = ["both", ...BUILDINGS] as const;
+export type BuildingChoice = (typeof BUILDING_CHOICES)[number];
+
+/** One non-working period: a single day when `to` is empty. */
+export const closureSchema = z
+  .object({
+    from: z.union([z.string(), z.date()]),
+    to: z.union([z.string(), z.date()]).nullish(),
+    reason: z.string().min(1),
+    /** Blank (""/null/missing) means both buildings. */
+    building: z.preprocess(
+      blankSelectToUndefined,
+      z
+        .enum(BUILDING_CHOICES)
+        .optional()
+        .transform((value) => value ?? "both")
+    ),
+    dutyKindergarten: optionalNonEmptyString,
+  })
+  .transform((closure, ctx) => {
+    const from = toSofiaCalendarDate(closure.from);
+    if (!from) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Началната дата на неработния период е задължителна",
+      });
+      return z.NEVER;
+    }
+    const to = toSofiaCalendarDate(closure.to);
+    return {
+      ...closure,
+      from,
+      to: to && to >= from ? to : from,
+    };
+  });
+
+export type Closure = z.infer<typeof closureSchema>;
+
+export const specialistSchema = z.object({
+  name: z.string().min(1),
+  role: z.string().min(1),
+  building: z.preprocess(
+    blankSelectToUndefined,
+    z.enum(BUILDING_CHOICES).optional()
+  ),
+  consultationHours: optionalNonEmptyString,
+});
+
+export type Specialist = z.infer<typeof specialistSchema>;
 
 export const siteSettingsSchema = z.object({
   kindergartenName: z.string().min(1),
@@ -173,6 +272,11 @@ export const siteSettingsSchema = z.object({
   email: z.string().email(),
   admissionsPortalUrl: safeHttpUrlSchema,
   caisEopUrl: safeHttpUrlSchema,
+  freePlacesUrl: lenientOptionalHttpUrlSchema("freePlacesUrl"),
+  admissionsRegulationUrl: lenientOptionalHttpUrlSchema(
+    "admissionsRegulationUrl"
+  ),
+  eDiaryUrl: lenientOptionalHttpUrlSchema("eDiaryUrl"),
   building1: buildingContactSchema,
   building2: buildingContactSchema,
   director: z.object({
@@ -186,6 +290,8 @@ export const siteSettingsSchema = z.object({
     email: z.string().email(),
     phone: optionalNonEmptyString,
   }),
+  specialists: z.array(specialistSchema).nullish().transform((v) => v ?? []),
+  closures: z.array(closureSchema).nullish().transform((v) => v ?? []),
 });
 
 export type SiteSettings = z.infer<typeof siteSettingsSchema>;
@@ -237,12 +343,15 @@ export const weeklyMenuDaySchema = z.object({
   dayLabel: z.string().min(1),
   shortLabel: z.string().min(1),
   date: z.string().min(1),
-  breakfast: breakfastEntrySchema,
-  lunchFirst: mealEntrySchema,
-  lunchSecond: mealEntrySchema,
-  lunchThird: mealEntrySchema,
-  afternoonSnack: mealEntrySchema,
+  // Meals may be left empty on a closed day (`closedNote`).
+  breakfast: breakfastEntrySchema.default({}),
+  lunchFirst: mealEntrySchema.default({}),
+  lunchSecond: mealEntrySchema.default({}),
+  lunchThird: mealEntrySchema.default({}),
+  afternoonSnack: mealEntrySchema.default({}),
   nurseryOverride: nurseryOverrideSchema.optional(),
+  /** Optional „Неучебен ден – Коледа“: the kindergarten is closed that day. */
+  closedNote: optionalNonEmptyString,
 });
 
 export type WeeklyMenuDay = z.infer<typeof weeklyMenuDaySchema>;
@@ -269,20 +378,45 @@ export type WeeklyMenu = z.infer<typeof weeklyMenuSchema>;
 // 3. EventPost (content/events/YYYY-MM-DD-latin-slug.mdx)
 // ---------------------------------------------------------------------------
 
+const optionalBuildingSchema = z.preprocess(
+  blankSelectToUndefined,
+  z.enum(BUILDINGS).optional()
+);
+
+/**
+ * Tina stores a list of references as objects (`- project: content/projects/bdp.mdx`),
+ * because reference fields cannot be lists themselves.
+ */
+const eventProjectRefSchema = z.object({
+  project: z
+    .string()
+    .nullish()
+    .transform((value) => value?.trim() || undefined),
+});
+
 export const eventFrontmatterSchema = z.object({
   title: z.string().min(1),
   date: dateStringSchema,
   summary: z.string().min(1),
   coverImage: optionalNonEmptyString,
   gallery: z.array(mediaPhotoSchema).default([]),
+  /** Free-text start time for upcoming events, e.g. "17:00". */
+  time: optionalNonEmptyString,
+  building: optionalBuildingSchema,
+  isParentMeeting: z.boolean().nullish().transform((value) => value === true),
+  projects: z.array(eventProjectRefSchema.nullable()).nullish(),
 });
 
-export const eventPostSchema = eventFrontmatterSchema.extend({
-  coverAlt: z.string().min(1),
-  gallery: z.array(resolvedMediaPhotoSchema).default([]),
-  slug: z.string().min(1),
-  body: z.string(),
-});
+export const eventPostSchema = eventFrontmatterSchema
+  .omit({ projects: true })
+  .extend({
+    coverAlt: z.string().min(1),
+    gallery: z.array(resolvedMediaPhotoSchema).default([]),
+    /** Slugs of the related Проекти (from the `projects` references). */
+    projectSlugs: z.array(z.string().min(1)).default([]),
+    slug: z.string().min(1),
+    body: z.string(),
+  });
 
 export type EventPost = z.infer<typeof eventPostSchema>;
 
@@ -290,6 +424,11 @@ export type EventPost = z.infer<typeof eventPostSchema>;
 // 4. Document (content/documents/*.json)
 // ---------------------------------------------------------------------------
 
+/**
+ * A Document has a file, an external address, both, or neither. With
+ * neither it is an information-only entry (e.g. the current Обществен съвет
+ * members) and must say something in `description`.
+ */
 export const documentFileSchema = z
   .object({
     title: z.string().min(1),
@@ -301,9 +440,9 @@ export const documentFileSchema = z
     externalUrl: optionalSafeHttpUrlSchema,
     archived: z.boolean().default(false),
   })
-  .refine((doc) => Boolean(doc.file || doc.externalUrl), {
+  .refine((doc) => Boolean(doc.file || doc.externalUrl || doc.description), {
     message:
-      "Документът трябва да има качен документ (file) или външен адрес (externalUrl)",
+      "Документ без качен файл (file) и без външен адрес (externalUrl) трябва да има кратко пояснение (description)",
   });
 
 export const documentRecordSchema = documentFileSchema.and(

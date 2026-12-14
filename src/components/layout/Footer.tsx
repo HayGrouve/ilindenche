@@ -1,9 +1,20 @@
 import Link from "next/link";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr";
+import { getSiteSettings } from "@/lib/content";
 import { LogoMark } from "./LogoMark";
-import { FOOTER_COLUMNS } from "./nav-data";
+import { FOOTER_COLUMNS, withEDiaryLink } from "./nav-data";
+
+const FOOTER_LINK_CLASS =
+  "inline-block rounded-md py-2 type-body leading-snug sm:py-0 text-white/95 underline-offset-4 transition-colors hover:text-brand-accent hover:underline focus-visible:outline-brand-accent";
 
 export function Footer() {
   const year = new Date().getFullYear();
+  const { eDiaryUrl } = getSiteSettings();
+  const columns = FOOTER_COLUMNS.map((column) =>
+    column.heading === "За родителите"
+      ? { ...column, links: withEDiaryLink(column.links, eDiaryUrl) }
+      : column
+  );
 
   return (
     <footer className="border-t-4 border-brand-accent bg-brand-deep text-white">
@@ -29,7 +40,7 @@ export function Footer() {
         </div>
 
         <div className="grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-          {FOOTER_COLUMNS.map((column) => (
+          {columns.map((column) => (
             <div key={column.heading} className="flex flex-col gap-3">
               <h2 className="type-body font-bold text-brand-accent">
                 {column.heading}
@@ -37,12 +48,25 @@ export function Footer() {
               <ul className="flex flex-col sm:gap-2.5">
                 {column.links.map((link) => (
                   <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="inline-block rounded-md py-2 type-body leading-snug sm:py-0 text-white/95 underline-offset-4 transition-colors hover:text-brand-accent hover:underline focus-visible:outline-brand-accent"
-                    >
-                      {link.label}
-                    </Link>
+                    {link.external ? (
+                      <a
+                        href={link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={FOOTER_LINK_CLASS}
+                      >
+                        {link.label}
+                        <ArrowSquareOutIcon
+                          className="ml-1.5 inline size-4 align-[-0.125em]"
+                          aria-hidden="true"
+                        />
+                        <span className="sr-only"> (отваря се в нов прозорец)</span>
+                      </a>
+                    ) : (
+                      <Link href={link.href} className={FOOTER_LINK_CLASS}>
+                        {link.label}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>

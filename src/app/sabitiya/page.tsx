@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import Link from "next/link";
 import { EventsCatalog } from "@/components/editorial/EventsCatalog";
+import { toEventSummary } from "@/components/editorial/event-summary";
 import {
   InnerPageBand,
   PAGE_BODY_GAP,
   PAGE_CONTAINER,
   PageHeader,
 } from "@/components/pages/page-parts";
+import { getSofiaDateIso } from "@/lib/sofia-date";
 import { getAllEvents } from "@/lib/content";
 
 export const metadata: Metadata = {
@@ -16,10 +19,12 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/sabitiya",
   },
+  openGraph: pageOpenGraph({ path: "/sabitiya" }),
 };
 
 export default function EventsPage() {
-  const events = getAllEvents();
+  const events = getAllEvents().map(toEventSummary);
+  const buildTodayIso = getSofiaDateIso();
 
   return (
     <div>
@@ -38,7 +43,7 @@ export default function EventsPage() {
       </InnerPageBand>
 
       <div className={`${PAGE_CONTAINER} ${PAGE_BODY_GAP}`}>
-        <EventsCatalog events={events} />
+        <EventsCatalog events={events} buildTodayIso={buildTodayIso} />
       </div>
     </div>
   );

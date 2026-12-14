@@ -105,7 +105,7 @@ export const TIER_1_PAGE_REDIRECT_MAP: ReadonlyArray<
   ],
   [
     "/za-roditelite/dopalnitelni-deynosti.html",
-    "/dokumenti/dopalnitelni-obrazovatelni-deynosti",
+    "/za-roditelite/dopalnitelni-deynosti",
   ],
   [
     "/za-roditelite/roditelski-sreshti.html",
@@ -190,10 +190,57 @@ export const TIER_1_PAGE_REDIRECT_MAP: ReadonlyArray<
   ["/gallery", "/galeriya"],
   [
     "/gallery/decata-ot-chetvarta-grupa-zdravec.html",
-    "/galeriya/decata-ot-chetvarta-grupa-zdravec",
+    "/sabitiya/2025-04-02-uchihme-igrahme-i-se-zabavlyavahme#snimki",
   ],
   ["/gallery/proekt-sofiya-sportuva.html", "/proekti/sofiya-sportuva"],
+  // The album duplicated this event's photos and was merged into it (#38).
+  [
+    "/galeriya/decata-ot-chetvarta-grupa-zdravec",
+    "/sabitiya/2025-04-02-uchihme-igrahme-i-se-zabavlyavahme#snimki",
+  ],
 ];
+
+/**
+ * Tier 1B — Old-site pages added after the #2 crawl audit (#33): the
+ * admissions section (`/priem/`), the ДОД section (`/dod/`) and the two
+ * hidden `/za-nas/*` duplicates removed in #40. Exact matches come before
+ * the section catch-alls, and every bare and trailing-slash form lands in a
+ * single hop (the generic `/:path+/` fallback would otherwise add a second).
+ */
+export const POST_AUDIT_PAGE_REDIRECT_MAP: ReadonlyArray<
+  readonly [source: string, destination: string]
+> = [
+  // Прием (admissions) — `/priem/svobodni-mesta.html` lands on its section
+  ["/priem/svobodni-mesta.html", "/za-roditelite/priem#svobodni-mesta"],
+  ["/priem", "/za-roditelite/priem"],
+  ["/priem/", "/za-roditelite/priem"],
+  ["/priem/:path+", "/za-roditelite/priem"],
+  ["/priem/:path+/", "/za-roditelite/priem"],
+
+  // ДОД (additional educational activities)
+  ["/dod", "/za-roditelite/dopalnitelni-deynosti"],
+  ["/dod/", "/za-roditelite/dopalnitelni-deynosti"],
+  ["/dod/:path+", "/za-roditelite/dopalnitelni-deynosti"],
+  ["/dod/:path+/", "/za-roditelite/dopalnitelni-deynosti"],
+
+  // Hidden duplicates of real pages (routes deleted in #40)
+  ["/za-nas/profil-na-kupuvacha", "/dokumenti/profil-na-kupuvacha"],
+  ["/za-nas/karta-na-sayta", "/karta-na-sayta"],
+
+  // Broken relative link on the old „Профил на купувача“ page, which points
+  // at `/uploads/dentity.eop.bg/Account/Login?...` instead of ЦАИС ЕОП.
+  ["/uploads/dentity.eop.bg/:path*", "/dokumenti/profil-na-kupuvacha"],
+];
+
+/**
+ * Tier 2C — Current Weekly Menu PDFs on the old site. A menu PDF is stale a
+ * week later, so these land on the live Седмично меню instead of an R2 copy.
+ * Map any newer menu download found by the cutover re-crawl here
+ * (see `docs/LAUNCH-RUNBOOK.md`).
+ */
+export const CURRENT_MENU_DOWNLOAD_IDS: readonly number[] = [182, 183, 184];
+
+export const CURRENT_MENU_DESTINATION = "/sedmichno-menyu";
 
 /**
  * Tier 2A — Exact legacy `/download-{id}` endpoints (34 working + broken 151)
@@ -341,13 +388,45 @@ export function resolveLegacyQueryStripRedirect(
   return null;
 }
 
+/** True for a source without parameters or wildcards (`/a/b`, `/a.html`). */
+function isExactSource(source: string): boolean {
+  return !/[:*()?+]/.test(source);
+}
+
+/**
+ * Each exact source in `pairs` followed by its trailing-slash form (unless
+ * that form is listed already), so `/x/` lands in one hop instead of
+ * bouncing through the generic `/:path+/` fallback first.
+ */
+export function withTrailingSlashForms(
+  pairs: ReadonlyArray<readonly [source: string, destination: string]>,
+  /** Sources listed elsewhere (e.g. `TRAILING_SLASH_LEGACY_REDIRECT_MAP`). */
+  otherSources: Iterable<string> = []
+): Array<readonly [source: string, destination: string]> {
+  const listed = new Set([...pairs.map(([source]) => source), ...otherSources]);
+  return pairs.flatMap(([source, destination]) => {
+    const slashed = `${source}/`;
+    if (
+      source === "/" ||
+      source.endsWith("/") ||
+      !isExactSource(source) ||
+      listed.has(slashed)
+    ) {
+      return [[source, destination] as const];
+    }
+    return [[source, destination] as const, [slashed, destination] as const];
+  });
+}
+
 /**
  * Pure 4-tier HTTP 301 redirect generator for `next.config.ts`.
  *
  * Order:
  * 1. Tier 4 — Host canonicalization (`www.ilindenche.net` -> `https://ilindenche.net/:path*`)
- * 2. Tier 1 — Exact legacy page URLs + explicit trailing-slash legacy redirects
- * 3. Tier 2 — Exact `/download-{id}` & `/download-{id}/` (35 IDs) & `/uploads/*.pdf` -> R2 CDN
+ * 2. Tier 1 — Exact legacy page URLs, post-audit pages (`/priem/`, `/dod/`)
+ *    + explicit trailing-slash legacy redirects
+ * 3. Tier 2 — Exact `/download-{id}` & `/download-{id}/` (35 IDs) & `/uploads/*.pdf` -> R2 CDN,
+ *    plus current Weekly Menu downloads -> `/sedmichno-menyu`
  * 4. Tier 3 — Wildcard catch-alls for unknown legacy `.html` / `/download-*` URLs
  * 5. Fallback trailing-slash normalization (`/:path+/` -> `/:path+`, 301) for any other path
  */
@@ -378,7 +457,26 @@ export function getLegacyRedirects(options: RedirectOptions = {}): Redirect[] {
     },
   ];
 
-  const tier1PageRedirects: Redirect[] = TIER_1_PAGE_REDIRECT_MAP.map(
+  const explicitTrailingSlashSources = [
+    ...TRAILING_SLASH_LEGACY_REDIRECT_MAP.map(([source]) => source),
+    "/kontakti/",
+  ];
+
+  const tier1PageRedirects: Redirect[] = withTrailingSlashForms(
+    TIER_1_PAGE_REDIRECT_MAP,
+    explicitTrailingSlashSources
+  ).map(
+    ([source, destination]) => ({
+      source,
+      destination,
+      statusCode: 301,
+    })
+  );
+
+  const postAuditPageRedirects: Redirect[] = withTrailingSlashForms(
+    POST_AUDIT_PAGE_REDIRECT_MAP,
+    explicitTrailingSlashSources
+  ).map(
     ([source, destination]) => ({
       source,
       destination,
@@ -418,6 +516,20 @@ export function getLegacyRedirects(options: RedirectOptions = {}): Redirect[] {
     ]
   );
 
+  const currentMenuDownloadRedirects: Redirect[] =
+    CURRENT_MENU_DOWNLOAD_IDS.flatMap((downloadId) => [
+      {
+        source: `/download-${downloadId}`,
+        destination: CURRENT_MENU_DESTINATION,
+        statusCode: 301,
+      },
+      {
+        source: `/download-${downloadId}/`,
+        destination: CURRENT_MENU_DESTINATION,
+        statusCode: 301,
+      },
+    ]);
+
   const tier2UploadRedirects: Redirect[] = TIER_2_UPLOAD_MAP.map(
     ([source, r2Path]) => ({
       source,
@@ -446,8 +558,10 @@ export function getLegacyRedirects(options: RedirectOptions = {}): Redirect[] {
   return [
     ...tier4HostRedirects,
     ...tier1PageRedirects,
+    ...postAuditPageRedirects,
     ...trailingSlashLegacyRedirects,
     ...tier2DownloadRedirects,
+    ...currentMenuDownloadRedirects,
     ...tier2UploadRedirects,
     ...tier3WildcardRedirects,
     ...trailingSlashFallbackRedirect,

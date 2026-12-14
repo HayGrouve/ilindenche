@@ -5,6 +5,7 @@ import {
   BowlFoodIcon,
   BowlSteamIcon,
   BreadIcon,
+  CalendarXIcon,
   CookieIcon,
   OrangeSliceIcon,
   type Icon,
@@ -147,6 +148,32 @@ function MealRow({
   );
 }
 
+/** A day the kindergarten is closed: the editor's note replaces the meals. */
+export function ClosedDayNote({
+  note,
+  className,
+}: {
+  note: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-3.5 border-t border-border py-5",
+        className
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className="grid size-9 shrink-0 place-items-center rounded-full bg-tint-honey text-ink-honey"
+      >
+        <CalendarXIcon className="size-5" />
+      </span>
+      <p className="type-lead font-semibold text-foreground">{note}</p>
+    </div>
+  );
+}
+
 export function TodayCards({
   resolvedMenu,
   selectedDayIndex,
@@ -240,6 +267,9 @@ export function TodayCards({
                 >
                   {isToday ? "днес" : day.date}
                 </span>
+                {day.closedNote ? (
+                  <span className="sr-only">, неучебен ден</span>
+                ) : null}
 
                 {/* Marigold bar: this day has a dish with a picked allergen */}
                 {dayAllergenHits > 0 ? (
@@ -275,62 +305,66 @@ export function TodayCards({
         {resolvedMenu.unit === "nursery" && currentDay.hasNurseryDiff ? (
           <p className={cn(NURSERY_DIFF_CLASS, "mt-5")}>Има разлика в Ясла</p>
         ) : null}
-        {/* Re-keyed per unit + day so the meals re-plate (`.meal-row`). */}
-        <dl
-          key={`${resolvedMenu.unit}-${currentDay.dayKey}`}
-          className={cn(
-            "divide-y divide-border border-t border-border",
-            resolvedMenu.unit === "nursery" && currentDay.hasNurseryDiff
-              ? "mt-2"
-              : "mt-6"
-          )}
-        >
-          <MealRow
-            index={0}
-            icon={BreadIcon}
-            discClassName={DISC_BREAKFAST}
-            title="Закуска"
-            subtitle="и подкрепителна в 10 ч."
-            slot={currentDay.breakfast}
-            snack10={currentDay.breakfast.snack10}
-            selectedAllergens={selectedAllergens}
-          />
-          <MealRow
-            index={1}
-            icon={BowlSteamIcon}
-            discClassName={DISC_LUNCH}
-            title="Обяд I"
-            subtitle="супа / предястие"
-            slot={currentDay.lunchFirst}
-            selectedAllergens={selectedAllergens}
-          />
-          <MealRow
-            index={2}
-            icon={BowlFoodIcon}
-            discClassName={DISC_LUNCH}
-            title="Обяд II"
-            subtitle="основно ястие"
-            slot={currentDay.lunchSecond}
-            selectedAllergens={selectedAllergens}
-          />
-          <MealRow
-            index={3}
-            icon={CookieIcon}
-            discClassName={DISC_LUNCH}
-            title="Обяд III"
-            subtitle="десерт / плод"
-            slot={currentDay.lunchThird}
-            selectedAllergens={selectedAllergens}
-          />
-          <MealRow
-            index={4}
-            icon={OrangeSliceIcon}
-            discClassName={DISC_AFTERNOON}
-            title="Следобедна закуска"
-            slot={currentDay.afternoonSnack}
-            selectedAllergens={selectedAllergens}
-          />
-        </dl>
+        {currentDay.closedNote ? (
+          <ClosedDayNote note={currentDay.closedNote} className="mt-6" />
+        ) : (
+          // Re-keyed per unit + day so the meals re-plate (`.meal-row`).
+          <dl
+            key={`${resolvedMenu.unit}-${currentDay.dayKey}`}
+            className={cn(
+              "divide-y divide-border border-t border-border",
+              resolvedMenu.unit === "nursery" && currentDay.hasNurseryDiff
+                ? "mt-2"
+                : "mt-6"
+            )}
+          >
+            <MealRow
+              index={0}
+              icon={BreadIcon}
+              discClassName={DISC_BREAKFAST}
+              title="Закуска"
+              subtitle="и подкрепителна в 10 ч."
+              slot={currentDay.breakfast}
+              snack10={currentDay.breakfast.snack10}
+              selectedAllergens={selectedAllergens}
+            />
+            <MealRow
+              index={1}
+              icon={BowlSteamIcon}
+              discClassName={DISC_LUNCH}
+              title="Обяд I"
+              subtitle="супа / предястие"
+              slot={currentDay.lunchFirst}
+              selectedAllergens={selectedAllergens}
+            />
+            <MealRow
+              index={2}
+              icon={BowlFoodIcon}
+              discClassName={DISC_LUNCH}
+              title="Обяд II"
+              subtitle="основно ястие"
+              slot={currentDay.lunchSecond}
+              selectedAllergens={selectedAllergens}
+            />
+            <MealRow
+              index={3}
+              icon={CookieIcon}
+              discClassName={DISC_LUNCH}
+              title="Обяд III"
+              subtitle="десерт / плод"
+              slot={currentDay.lunchThird}
+              selectedAllergens={selectedAllergens}
+            />
+            <MealRow
+              index={4}
+              icon={OrangeSliceIcon}
+              discClassName={DISC_AFTERNOON}
+              title="Следобедна закуска"
+              slot={currentDay.afternoonSnack}
+              selectedAllergens={selectedAllergens}
+            />
+          </dl>
+        )}
 
         {resolvedMenu.breadNote ? (
           <p className="border-t border-border pt-4 text-foreground">

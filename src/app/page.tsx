@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PreschoolJsonLd } from "@/components/seo/JsonLd";
+import { pageOpenGraph } from "@/lib/seo";
 import Link from "next/link";
 import {
   ArrowUpRightIcon,
@@ -7,17 +9,14 @@ import {
   PhoneIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/dist/ssr";
-import { EventCard } from "@/components/editorial/EventCard";
+import { HomeEvents } from "@/components/editorial/HomeEvents";
 import { GroupNameTags } from "@/components/home/GroupNameTags";
 import { HeroCourtyard } from "@/components/home/HeroCourtyard";
 import { Reveal } from "@/components/home/Reveal";
 import { BuildingMapFigure } from "@/components/pages/BuildingMapFigure";
+import { NextClosureLine } from "@/components/pages/NextClosureLine";
 import { TodayMenuHomeCard } from "@/components/pages/TodayMenuHomeCard";
-import {
-  getSofiaTodayInfo,
-  keepNumeroTogether,
-  toTelHref,
-} from "@/components/pages/format-bg";
+import { keepNumeroTogether, toTelHref } from "@/components/pages/format-bg";
 import {
   BAND_PADDING,
   CONTACT_LINK,
@@ -27,11 +26,10 @@ import {
 } from "@/components/pages/page-parts";
 import {
   getAllGroups,
-  getLatestEvents,
-  getLatestWeeklyMenu,
+  getRecentWeeklyMenus,
   getSiteSettings,
 } from "@/lib/content";
-import { resolveMenuForUnit } from "@/lib/menu-parser";
+import { getSofiaDateIso } from "@/lib/sofia-date";
 import type { BuildingId } from "@/lib/types";
 
 const BUILDING_PHOTOS: Readonly<
@@ -56,6 +54,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  openGraph: pageOpenGraph({ path: "/" }),
 };
 
 /** Link tiles next to the „Днес в чинията“ widget (which covers the menu).
@@ -65,15 +64,15 @@ const LINK_TILES = [
   {
     title: "Прием",
     description:
-      "Кандидатстване през ИСОДЗ (kg.sofia.bg), записване и документи при постъпване.",
-    href: "/za-roditelite/priem",
+      "Свободни места и кандидатстване през ИСОДЗ (kg.sofia.bg), записване и документи при постъпване.",
+    href: "/za-roditelite/priem#svobodni-mesta",
     fill: "bg-brand text-white hover:bg-brand-hover focus-visible:outline-white focus-visible:outline-offset-[-7px]",
   },
   {
-    title: "Бланки за отсъствие",
+    title: "Отсъствия и болест",
     description:
-      "Заявления за отсъствие по уважителни причини за Ясла и I-IV група.",
-    href: "/dokumenti/blanki",
+      "Заявления за отсъствие по семейни причини за Ясла и I–IV група и какво да направите при болест.",
+    href: "/za-roditelite/otsastviya",
     fill: "bg-tint-apricot text-foreground hover:bg-tint-apricot-hover",
   },
   {
@@ -97,17 +96,11 @@ const BAND_HEADER =
 
 export default function HomePage() {
   const settings = getSiteSettings();
-  const latestEvents = getLatestEvents(3);
-  const latestMenu = getLatestWeeklyMenu();
   const groups = getAllGroups();
 
-  const resolvedKindergarten = latestMenu
-    ? resolveMenuForUnit(latestMenu, "kindergarten")
-    : null;
-  const resolvedNursery = latestMenu
-    ? resolveMenuForUnit(latestMenu, "nursery")
-    : null;
-  const initialTodayIso = getSofiaTodayInfo().isoDate;
+  // The week itself is picked in the browser (Sofia time), not at build time.
+  const initialTodayIso = getSofiaDateIso();
+  const recentMenus = getRecentWeeklyMenus(initialTodayIso);
 
   const buildings = [settings.building1, settings.building2];
   const buildingLabels = Object.fromEntries(
@@ -122,6 +115,7 @@ export default function HomePage() {
     // Full-bleed solid bands; each keeps its content in the shared container.
     // data-flush-footer: the last band meets the forest footer directly.
     <div data-flush-footer>
+      <PreschoolJsonLd />
       {/* 1. Hero on the sun band: welcome + the two building photos in a
           sunlit courtyard. The bottom padding leaves room for the facts
           panel, which overlaps the band edge. */}
@@ -205,6 +199,11 @@ export default function HomePage() {
             </div>
           </div>
         </dl>
+        <NextClosureLine
+          closures={settings.closures}
+          initialTodayIso={initialTodayIso}
+          className="mt-4 px-1 text-foreground sm:px-2"
+        />
       </div>
 
       {/* 3. Most-used: today's menu widget (large cell) + three solid link tiles */}
@@ -222,8 +221,7 @@ export default function HomePage() {
           <Reveal className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
             <div className="reveal-item lg:col-span-7">
               <TodayMenuHomeCard
-                kindergartenMenu={resolvedKindergarten}
-                nurseryMenu={resolvedNursery}
+                menus={recentMenus}
                 initialTodayIso={initialTodayIso}
               />
             </div>
@@ -254,43 +252,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. Latest Събития on a white band: date tile + title + summary */}
-      <section aria-labelledby="latest-events-heading" className="bg-white">
-        <div className={`${PAGE_CONTAINER} ${BAND_PADDING}`}>
-          <div className={BAND_HEADER}>
-            <h2 id="latest-events-heading" className="section-heading">
-              Последни събития
-            </h2>
-            <div className="flex items-baseline gap-6">
-              <Link href="/galeriya" className="link-text">
-                Галерия
-              </Link>
-              <Link href="/sabitiya" className="link-text">
-                Всички събития
-              </Link>
-            </div>
-          </div>
-
-          {latestEvents.length === 0 ? (
-            <p className="mt-8 max-w-[60ch]">
-              Все още няма публикувани събития. Следете този раздел за предстоящи
-              празници и инициативи в детската градина.
-            </p>
-          ) : (
-            <Reveal as="ul" className="mt-4 divide-y divide-border">
-              {latestEvents.map((event, index) => (
-                <li
-                  key={event.slug}
-                  className="reveal-item"
-                  style={{ "--reveal-i": index } as React.CSSProperties}
-                >
-                  <EventCard event={event} />
-                </li>
-              ))}
-            </Reveal>
-          )}
-        </div>
-      </section>
+      {/* 4. Upcoming and latest Събития on a white band (split in the browser) */}
+      <HomeEvents />
 
       {/* 5. The Групи as name tags on the soft honey band */}
       <section aria-labelledby="groups-heading" className="bg-band-warm">

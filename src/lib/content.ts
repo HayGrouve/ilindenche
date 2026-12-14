@@ -68,9 +68,13 @@ export function resolveImageAlt(
     return trimmed;
   }
   const title = fallbackTitle.trim();
-  return title
-    ? `Снимка към „${title}“ – ДГ № 52 „Илинденче“`
-    : "Снимка от ДГ № 52 „Илинденче“ – София";
+  if (!title) {
+    return "Снимка от ДГ № 52 „Илинденче“ – София";
+  }
+  // A title that already names the kindergarten needs no suffix.
+  return title.includes("Илинденче")
+    ? `Снимка към „${title}“`
+    : `Снимка към „${title}“ – ДГ № 52 „Илинденче“`;
 }
 
 function readJsonFile(filePath: string): unknown {
@@ -141,9 +145,28 @@ export function getAllWeeklyMenus(): WeeklyMenu[] {
   return menus.sort((a, b) => compareDesc(a.weekStart, b.weekStart));
 }
 
-export function getLatestWeeklyMenu(): WeeklyMenu | null {
-  const menus = getAllWeeklyMenus();
-  return menus[0] ?? null;
+/**
+ * Menus the browser may need to pick „this week“ from (newest first): every
+ * week that had not ended by `todayIso` (build time), plus the `pastCount`
+ * newest finished weeks as a fallback. The final pick happens client-side in
+ * Europe/Sofia time (`selectMenuWeek`), so a static build never freezes it.
+ */
+export function getRecentWeeklyMenus(
+  todayIso: string,
+  pastCount = 3
+): WeeklyMenu[] {
+  return selectRecentWeeklyMenus(getAllWeeklyMenus(), todayIso, pastCount);
+}
+
+/** The pure part of `getRecentWeeklyMenus`, for menus sorted newest first. */
+export function selectRecentWeeklyMenus<
+  T extends Pick<WeeklyMenu, "weekEnd">,
+>(menus: readonly T[], todayIso: string, pastCount = 3): T[] {
+  const upcoming = menus.filter((menu) => menu.weekEnd >= todayIso);
+  const past = menus
+    .filter((menu) => menu.weekEnd < todayIso)
+    .slice(0, Math.max(0, pastCount));
+  return [...upcoming, ...past];
 }
 
 export function getWeeklyMenuBySlug(slug: string): WeeklyMenu | null {
@@ -167,13 +190,35 @@ export function getWeeklyMenuBySlug(slug: string): WeeklyMenu | null {
 // 3. EventPost (Събития)
 // ---------------------------------------------------------------------------
 
+/**
+ * Turns Tina reference values (`content/projects/bdp.mdx`) into project slugs,
+ * dropping blanks, unsafe values and duplicates.
+ */
+export function toProjectSlugs(
+  refs: readonly ({ project?: string } | null)[] | null | undefined
+): string[] {
+  const slugs = new Set<string>();
+  for (const ref of refs ?? []) {
+    const raw = ref?.project;
+    if (!raw) continue;
+    const slug = stripExtension(path.posix.basename(raw.replace(/\\/g, "/")));
+    if (isSafeSlug(slug)) {
+      slugs.add(slug);
+    }
+  }
+  return Array.from(slugs);
+}
+
 function parseEventFile(filePath: string, slug: string): EventPost {
   const raw = fs.readFileSync(filePath, "utf8");
   const { data, content } = matter(raw);
   const frontmatter = eventFrontmatterSchema.parse(data);
 
+  const { projects, ...rest } = frontmatter;
+
   return eventPostSchema.parse({
-    ...frontmatter,
+    ...rest,
+    projectSlugs: toProjectSlugs(projects),
     coverImage: resolveMediaCdnUrl(frontmatter.coverImage),
     coverAlt: resolveImageAlt(undefined, frontmatter.title),
     gallery: frontmatter.gallery.map((item) => ({
@@ -197,8 +242,11 @@ export function getAllEvents(): EventPost[] {
     .sort((a, b) => compareDesc(a.date, b.date) || a.slug.localeCompare(b.slug));
 }
 
-export function getLatestEvents(limit = 4): EventPost[] {
-  return getAllEvents().slice(0, Math.max(0, limit));
+/** Events that reference the given project, newest first. */
+export function getEventsForProject(projectSlug: string): EventPost[] {
+  return getAllEvents().filter((event) =>
+    event.projectSlugs.includes(projectSlug)
+  );
 }
 
 export function getEventBySlug(slug: string): EventPost | null {

@@ -1,8 +1,19 @@
 import type { Metadata } from "next";
+import { EventPageJsonLd } from "@/components/seo/JsonLd";
+import {
+  TWITTER_LARGE_CARD,
+  contentTitle,
+  pageOpenGraph,
+  pickShareImage,
+} from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FilePdfIcon } from "@phosphor-icons/react/dist/ssr";
+import {
+  CaretLeftIcon,
+  CaretRightIcon,
+  FilePdfIcon,
+} from "@phosphor-icons/react/dist/ssr";
 import {
   InnerPageBand,
   PAGE_BODY_GAP,
@@ -14,8 +25,25 @@ import {
   extractAttachedPdfs,
 } from "@/components/editorial/EditorialProse";
 import { PhotoGallery } from "@/components/editorial/PhotoGallery";
+import {
+  formatEventPlaceAndTime,
+  getAdjacentEvents,
+  getEventPhotoSet,
+} from "@/components/editorial/event-schedule";
+import { toEventSummary } from "@/components/editorial/event-summary";
 import { formatBgDateLong } from "@/components/editorial/format-bg-date";
-import { getAllEvents, getEventBySlug, resolveImageAlt } from "@/lib/content";
+import {
+  getAllEvents,
+  getEventBySlug,
+  getProjectBySlug,
+  resolveImageAlt,
+} from "@/lib/content";
+import type { Project } from "@/lib/types";
+
+const PROJECT_PILL =
+  "inline-flex min-h-11 items-center rounded-pill bg-mint-strong px-4 py-1.5 type-meta font-semibold text-brand underline-offset-4 transition-colors hover:underline";
+const NEIGHBOUR_CARD =
+  "card-dvor tile-press group flex min-h-11 flex-col gap-1.5 p-5 sm:p-6";
 
 export const dynamicParams = false;
 
@@ -37,12 +65,20 @@ export async function generateMetadata({
     };
   }
 
+  const path = `/sabitiya/${event.slug}`;
   return {
-    title: event.title,
+    title: contentTitle(event.title),
     description: event.summary,
     alternates: {
-      canonical: `/sabitiya/${event.slug}`,
+      canonical: path,
     },
+    openGraph: pageOpenGraph({
+      path,
+      type: "article",
+      publishedTime: event.date,
+      image: pickShareImage(event.coverImage, event.coverAlt, event.gallery),
+    }),
+    twitter: TWITTER_LARGE_CARD,
   };
 }
 
@@ -60,9 +96,16 @@ export default async function EventDetailPage({
 
   const attachedPdfs = extractAttachedPdfs(event.body);
   const coverAlt = resolveImageAlt(event.coverAlt, event.title);
+  const photoSet = getEventPhotoSet(event.gallery, event.coverImage);
+  const placeAndTime = formatEventPlaceAndTime(toEventSummary(event));
+  const projects = event.projectSlugs
+    .map((projectSlug) => getProjectBySlug(projectSlug))
+    .filter((project): project is Project => project !== null);
+  const { newer, older } = getAdjacentEvents(getAllEvents(), event.slug);
 
   return (
     <article>
+      <EventPageJsonLd event={event} />
       <InnerPageBand>
         <PageHeader
           className="max-w-4xl"
@@ -72,10 +115,30 @@ export default async function EventDetailPage({
           ]}
           title={event.title}
           dateline={
-            <time dateTime={event.date}>{formatBgDateLong(event.date)}</time>
+            <>
+              <time dateTime={event.date}>{formatBgDateLong(event.date)}</time>
+              {placeAndTime ? `, ${placeAndTime}` : null}
+            </>
           }
           lead={event.summary}
-        />
+        >
+          {projects.length > 0 ? (
+            <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="type-meta text-muted-foreground">
+                {projects.length === 1 ? "Проект:" : "Проекти:"}
+              </span>
+              {projects.map((project) => (
+                <Link
+                  key={project.slug}
+                  href={`/proekti/${project.slug}`}
+                  className={PROJECT_PILL}
+                >
+                  {project.title}
+                </Link>
+              ))}
+            </p>
+          ) : null}
+        </PageHeader>
       </InnerPageBand>
 
       <div className={`${PAGE_CONTAINER} ${PAGE_BODY_GAP}`}>
@@ -91,9 +154,6 @@ export default async function EventDetailPage({
                 priority
               />
             </div>
-            <figcaption className="mt-2.5 type-meta text-muted-foreground">
-              {coverAlt}
-            </figcaption>
           </figure>
         ) : null}
 
@@ -143,19 +203,60 @@ export default async function EventDetailPage({
           </section>
         ) : null}
 
-        {event.gallery.length > 0 ? (
-          <div className="mt-14 lg:mt-20">
+        {photoSet.length > 0 ? (
+          <div id="snimki" className="mt-14 scroll-mt-28 lg:mt-20">
             <PhotoGallery
-              photos={event.gallery}
+              photos={photoSet}
               fallbackTitle={event.title}
               heading="Снимки от събитието"
             />
           </div>
         ) : null}
 
+        {newer || older ? (
+          <nav
+            aria-label="Други събития"
+            className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:mt-20"
+          >
+            {older ? (
+              <Link href={`/sabitiya/${older.slug}`} className={NEIGHBOUR_CARD}>
+                <span className="inline-flex items-center gap-1.5 type-meta font-semibold text-brand">
+                  <CaretLeftIcon className="size-4 shrink-0" aria-hidden="true" />
+                  По-старо събитие
+                </span>
+                <span className="font-bold text-foreground group-hover:underline">
+                  {older.title}
+                </span>
+                <span className="type-meta text-muted-foreground tabular-nums">
+                  {formatBgDateLong(older.date)}
+                </span>
+              </Link>
+            ) : (
+              <span aria-hidden="true" className="hidden sm:block" />
+            )}
+            {newer ? (
+              <Link
+                href={`/sabitiya/${newer.slug}`}
+                className={`${NEIGHBOUR_CARD} sm:items-end sm:text-right`}
+              >
+                <span className="inline-flex items-center gap-1.5 type-meta font-semibold text-brand">
+                  По-ново събитие
+                  <CaretRightIcon className="size-4 shrink-0" aria-hidden="true" />
+                </span>
+                <span className="font-bold text-foreground group-hover:underline">
+                  {newer.title}
+                </span>
+                <span className="type-meta text-muted-foreground tabular-nums">
+                  {formatBgDateLong(newer.date)}
+                </span>
+              </Link>
+            ) : null}
+          </nav>
+        ) : null}
+
         <nav
           aria-label="Допълнителна навигация"
-          className="mt-14 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-border pt-6 lg:mt-20"
+          className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-border pt-6 lg:mt-14"
         >
           <Link href="/sabitiya" className="link-text">
             Всички събития

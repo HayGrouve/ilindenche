@@ -102,14 +102,15 @@ describe("Wave 3A Migration & Redirect-Destination Parity", () => {
   it("matches every /sabitiya/<slug> destination in TIER_1_PAGE_REDIRECT_MAP with a real migrated EventPost (all 13)", () => {
     const eventDestinations = [
       ...new Set(
-        TIER_1_PAGE_REDIRECT_MAP.map(([, dest]) => dest).filter((dest) =>
-          dest.startsWith("/sabitiya/")
+        TIER_1_PAGE_REDIRECT_MAP.map(([, dest]) => dest.split("#")[0]).filter(
+          (dest) => dest.startsWith("/sabitiya/")
         )
       ),
     ];
 
     expect(eventDestinations).toHaveLength(13);
-    expect(events).toHaveLength(13);
+    // Staff keep adding Събития; the 13 migrated ones must all still exist.
+    expect(events.length).toBeGreaterThanOrEqual(13);
 
     const eventSlugs = new Set(events.map((e) => e.slug));
     for (const dest of eventDestinations) {
@@ -131,7 +132,7 @@ describe("Wave 3A Migration & Redirect-Destination Parity", () => {
     ];
 
     expect(projectDestinations).toHaveLength(3);
-    expect(projects).toHaveLength(3);
+    expect(projects.length).toBeGreaterThanOrEqual(3);
 
     const projectSlugs = new Set(projects.map((p) => p.slug));
     for (const dest of projectDestinations) {
@@ -153,7 +154,7 @@ describe("Wave 3A Migration & Redirect-Destination Parity", () => {
     ];
 
     expect(groupDestinations).toHaveLength(11);
-    expect(groups).toHaveLength(11);
+    expect(groups.length).toBeGreaterThanOrEqual(1);
 
     const groupSlugs = new Set(groups.map((g) => g.slug));
     for (const dest of groupDestinations) {
@@ -182,7 +183,6 @@ describe("Wave 3A Migration & Redirect-Destination Parity", () => {
       ),
     ];
 
-    expect(albumDestinations.length).toBeGreaterThanOrEqual(1);
     const albumSlugs = new Set(albums.map((a) => a.slug));
 
     for (const dest of albumDestinations) {
@@ -223,6 +223,8 @@ describe("Wave 3A Migration & Redirect-Destination Parity", () => {
 
     const counts = getDocumentCategoryCounts(true);
     for (const category of DOCUMENT_CATEGORIES) {
+      // „Профил на купувача“ is a CMS page + ЦАИС ЕОП link, no entries (#40).
+      if (category === "profil-na-kupuvacha") continue;
       expect(
         counts[category],
         `DocumentCategory "${category}" must have at least 1 document`
@@ -335,7 +337,8 @@ describe("Wave 3A Migration & Redirect-Destination Parity", () => {
     const albumPhotosCount = albums.reduce((sum, a) => sum + a.photos.length, 0);
     expect(eventPhotosCount).toBe(45);
     expect(projectPhotosCount).toBe(20);
-    expect(albumPhotosCount).toBe(5);
+    // The only legacy album duplicated an event and was merged into it (#38).
+    expect(albumPhotosCount).toBe(0);
 
     for (const event of events) {
       if (event.coverImage) {

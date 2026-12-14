@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { DocumentLibrary } from "@/components/documents/DocumentLibrary";
 import {
   InnerPageBand,
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/dokumenti",
   },
+  openGraph: pageOpenGraph({ path: "/dokumenti" }),
 };
 
 export default function DocumentsPage() {
@@ -45,9 +47,7 @@ export default function DocumentsPage() {
           totalCounts={totalCounts}
           activeCategory={null}
           siteInfo={{
-            eik: settings.eik,
             email: settings.email,
-            caisEopUrl: settings.caisEopUrl,
             building1Address: settings.building1.address,
           }}
         />

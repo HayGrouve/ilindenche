@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
@@ -13,6 +14,7 @@ export function generateMetadata(): Metadata {
       page?.subtitle ??
       "Дневен режим и часово разписание за звено Ясла и звено Детска градина в ДГ № 52 „Илинденче“.",
     alternates: { canonical: "/za-roditelite/dneven-rezhim" },
+    openGraph: pageOpenGraph({ path: "/za-roditelite/dneven-rezhim" }),
   };
 }
 
@@ -63,7 +65,7 @@ export default function DnevenRezhimPage() {
       title={page.title}
       subtitle={page.subtitle}
       breadcrumbs={[
-        { label: "За родителите", href: "/za-roditelite/priem" },
+        { label: "За родителите" },
         { label: page.title },
       ]}
       updatedAt={page.updatedAt}

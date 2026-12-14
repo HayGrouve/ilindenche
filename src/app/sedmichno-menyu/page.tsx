@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { getAllWeeklyMenus, getSiteSettings } from "@/lib/content";
+import { pageOpenGraph } from "@/lib/seo";
+import { getRecentWeeklyMenus, getSiteSettings } from "@/lib/content";
 import { WeeklyMenuView } from "@/components/menu/WeeklyMenuView";
-import { getSofiaDateIso } from "@/components/menu/menu-helpers";
+import { getSofiaDateIso } from "@/lib/sofia-date";
 
 export const metadata: Metadata = {
   title: "Седмично меню",
@@ -10,19 +11,24 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/sedmichno-menyu",
   },
+  openGraph: pageOpenGraph({ path: "/sedmichno-menyu" }),
 };
 
+/** Finished weeks sent to the browser for the archive (older ones stay in Git). */
+const ARCHIVE_WEEKS = 8;
+
 export default function WeeklyMenuPage() {
-  const menus = getAllWeeklyMenus();
   const siteSettings = getSiteSettings();
-  const activeMenu = menus[0] ?? null;
-  const archivedMenus = menus.slice(1);
+  // Build-time date is only the server fallback; the browser picks the week
+  // (and the „днес“ day) from the live Sofia date.
   const initialTodayIso = getSofiaDateIso();
+  // Every week not over by the build day, plus a bounded archive: each menu
+  // is serialised into the page for the client view.
+  const menus = getRecentWeeklyMenus(initialTodayIso, ARCHIVE_WEEKS);
 
   return (
     <WeeklyMenuView
-      activeMenu={activeMenu}
-      archivedMenus={archivedMenus}
+      menus={menus}
       siteSettings={siteSettings}
       initialTodayIso={initialTodayIso}
     />

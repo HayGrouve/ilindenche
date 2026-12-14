@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
@@ -13,6 +14,7 @@ export function generateMetadata(): Metadata {
       page?.subtitle ??
       "Мисия, визия и образователни ценности на ДГ № 52 „Илинденче“ – София.",
     alternates: { canonical: "/za-nas/misiya-i-viziya" },
+    openGraph: pageOpenGraph({ path: "/za-nas/misiya-i-viziya" }),
   };
 }
 
@@ -54,7 +56,7 @@ export default function MisiyaIViziyaPage() {
       title={page.title}
       subtitle={page.subtitle}
       breadcrumbs={[
-        { label: "За нас", href: "/za-nas/koi-sme-nie" },
+        { label: "За нас" },
         { label: page.title },
       ]}
       updatedAt={page.updatedAt}
