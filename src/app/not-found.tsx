@@ -11,9 +11,9 @@ import {
 } from "@/components/pages/page-parts";
 import { getSiteSettings } from "@/lib/content";
 
+// Next already adds `<meta name="robots" content="noindex">` to every 404.
 export const metadata: Metadata = {
   title: "Страницата не е намерена",
-  robots: { index: false },
 };
 
 const WAYS_FORWARD = [
