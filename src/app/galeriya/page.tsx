@@ -13,7 +13,11 @@ import {
   formatBgDateLong,
   formatPhotoCountBg,
 } from "@/components/editorial/format-bg-date";
-import { getAllAlbums, resolveImageAlt } from "@/lib/content";
+import { buildGalleryEntries } from "@/components/editorial/gallery-entries";
+import { getAllAlbums, getAllEvents } from "@/lib/content";
+
+const KIND_PILL =
+  "inline-flex items-center rounded-pill bg-mint-strong px-2.5 py-0.5 type-meta font-semibold text-brand";
 
 export const metadata: Metadata = {
   title: "Галерия",
@@ -25,10 +29,10 @@ export const metadata: Metadata = {
 };
 
 export default function GalleryPage() {
-  const albums = getAllAlbums();
-  // One or two albums read as wide rows (cover left, text right); from three
+  const entries = buildGalleryEntries(getAllEvents(), getAllAlbums());
+  // One or two entries read as wide rows (cover left, text right); from three
   // on they form a grid. Either way the page never looks half empty.
-  const asRows = albums.length < 3;
+  const asRows = entries.length < 3;
 
   return (
     <div>
@@ -36,7 +40,7 @@ export default function GalleryPage() {
         <PageHeader
           breadcrumbs={[{ label: "Галерия" }]}
           title="Галерия"
-          lead="Разгледайте нашите албуми със споделени моменти от заниманията, празниците и творчеството на децата в ДГ № 52 „Илинденче“."
+          lead="Снимки от събитията и албумите със споделени моменти от заниманията, празниците и творчеството на децата в ДГ № 52 „Илинденче“."
         >
           <p className="mt-4">
             <Link href="/sabitiya" className="link-text">
@@ -47,13 +51,13 @@ export default function GalleryPage() {
       </InnerPageBand>
 
       <div className={`${PAGE_CONTAINER} ${PAGE_BODY_GAP}`}>
-        {albums.length === 0 ? (
+        {entries.length === 0 ? (
           <section className="card-dvor p-6 sm:p-8">
             <h2 className="type-h3 font-bold text-foreground">
-              Все още няма публикувани албуми
+              Все още няма публикувани снимки
             </h2>
             <p className="mt-3 max-w-[65ch] text-foreground">
-              Новите албуми със снимки от живота в детската градина ще бъдат
+              Снимките от събитията и живота в детската градина ще бъдат
               публикувани тук скоро.
             </p>
           </section>
@@ -66,13 +70,12 @@ export default function GalleryPage() {
                 : "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8"
             }
           >
-            {albums.map((album, index) => {
-              const coverSrc = album.coverImage ?? album.photos[0]?.src;
-              const coverAlt = resolveImageAlt(album.coverAlt, album.title);
+            {entries.map((entry, index) => {
+              const { coverSrc, coverAlt } = entry;
 
               return (
                 <li
-                  key={album.slug}
+                  key={`${entry.kind}-${entry.slug}`}
                   className="reveal-item flex"
                   style={
                     { "--reveal-i": Math.min(index, 6) } as React.CSSProperties
@@ -116,28 +119,31 @@ export default function GalleryPage() {
                     >
                       <h2 className="type-h3 font-bold text-foreground">
                         <Link
-                          href={`/galeriya/${album.slug}`}
+                          href={entry.href}
                           className="link-cover"
                         >
-                          {album.title}
+                          {entry.title}
                         </Link>
                       </h2>
 
                       <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                        <span className={KIND_PILL}>
+                          {entry.kind === "event" ? "Събитие" : "Албум"}
+                        </span>
                         <time
-                          dateTime={album.date}
+                          dateTime={entry.date}
                           className="type-meta text-muted-foreground tabular-nums"
                         >
-                          {formatBgDateLong(album.date)}
+                          {formatBgDateLong(entry.date)}
                         </time>
-                        {album.photos.length > 0 ? (
+                        {entry.photoCount > 0 ? (
                           <span className="inline-flex items-center rounded-pill bg-tint-honey px-2.5 py-0.5 type-meta font-semibold text-foreground tabular-nums">
-                            {formatPhotoCountBg(album.photos.length)}
+                            {formatPhotoCountBg(entry.photoCount)}
                           </span>
                         ) : null}
                       </div>
 
-                      {album.description ? (
+                      {entry.description ? (
                         <p
                           className={
                             asRows
@@ -145,7 +151,7 @@ export default function GalleryPage() {
                               : "mt-3 line-clamp-3 text-foreground"
                           }
                         >
-                          {album.description}
+                          {entry.description}
                         </p>
                       ) : null}
                     </div>

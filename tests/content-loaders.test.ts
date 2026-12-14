@@ -125,12 +125,15 @@ describe("Typed filesystem content loaders & Zod seed validation", () => {
     expect(getAllGroups({ building: "building-2" }).length).toBeGreaterThan(0);
   });
 
-  it("loads the seeded GalleryAlbum", () => {
-    const albums = getAllAlbums();
-    expect(albums.length).toBeGreaterThanOrEqual(1);
+  it("merged the duplicate album into its event (#38)", () => {
+    // Its five photos were byte-identical to photos of this event.
+    expect(getAlbumBySlug("decata-ot-chetvarta-grupa-zdravec")).toBeNull();
     expect(
-      getAlbumBySlug("decata-ot-chetvarta-grupa-zdravec")
-    ).not.toBeNull();
+      getAllAlbums().some((album) => album.slug === "decata-ot-chetvarta-grupa-zdravec")
+    ).toBe(false);
+    expect(
+      getEventBySlug("2025-04-02-uchihme-igrahme-i-se-zabavlyavahme")?.gallery
+    ).toHaveLength(6);
   });
 
   it("loads every canonical StaticPage slug and verifies МИДТ accessibility declaration", () => {
@@ -160,8 +163,6 @@ describe("Typed filesystem content loaders & Zod seed validation", () => {
     expect(event?.coverAlt).toContain("1 юни");
     const project = getProjectBySlug("silen-start");
     expect(project?.coverAlt).toContain("Силен старт");
-    const album = getAlbumBySlug("decata-ot-chetvarta-grupa-zdravec");
-    expect(album?.coverAlt).toContain("Здравец");
   });
 
   it("rejects path traversal and unsafe slugs across all get*BySlug loaders", () => {

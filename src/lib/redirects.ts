@@ -190,9 +190,14 @@ export const TIER_1_PAGE_REDIRECT_MAP: ReadonlyArray<
   ["/gallery", "/galeriya"],
   [
     "/gallery/decata-ot-chetvarta-grupa-zdravec.html",
-    "/galeriya/decata-ot-chetvarta-grupa-zdravec",
+    "/sabitiya/2025-04-02-uchihme-igrahme-i-se-zabavlyavahme",
   ],
   ["/gallery/proekt-sofiya-sportuva.html", "/proekti/sofiya-sportuva"],
+  // The album duplicated this event's photos and was merged into it (#38).
+  [
+    "/galeriya/decata-ot-chetvarta-grupa-zdravec",
+    "/sabitiya/2025-04-02-uchihme-igrahme-i-se-zabavlyavahme",
+  ],
 ];
 
 /**
