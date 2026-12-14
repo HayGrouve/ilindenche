@@ -290,6 +290,11 @@ export type EventPost = z.infer<typeof eventPostSchema>;
 // 4. Document (content/documents/*.json)
 // ---------------------------------------------------------------------------
 
+/**
+ * A Document has a file, an external address, both, or neither. With
+ * neither it is an information-only entry (e.g. the current Обществен съвет
+ * members) and must say something in `description`.
+ */
 export const documentFileSchema = z
   .object({
     title: z.string().min(1),
@@ -301,9 +306,9 @@ export const documentFileSchema = z
     externalUrl: optionalSafeHttpUrlSchema,
     archived: z.boolean().default(false),
   })
-  .refine((doc) => Boolean(doc.file || doc.externalUrl), {
+  .refine((doc) => Boolean(doc.file || doc.externalUrl || doc.description), {
     message:
-      "Документът трябва да има качен документ (file) или външен адрес (externalUrl)",
+      "Документ без качен файл (file) и без външен адрес (externalUrl) трябва да има кратко пояснение (description)",
   });
 
 export const documentRecordSchema = documentFileSchema.and(

@@ -45,9 +45,7 @@ export default function DocumentsPage() {
           totalCounts={totalCounts}
           activeCategory={null}
           siteInfo={{
-            eik: settings.eik,
             email: settings.email,
-            caisEopUrl: settings.caisEopUrl,
             building1Address: settings.building1.address,
           }}
         />

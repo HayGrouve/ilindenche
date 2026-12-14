@@ -92,6 +92,21 @@ Send this email **only when you are ready to prepare for launch**. Staff email d
 - [ ] Upgrade Vercel account to **Vercel Pro** (per ADR-0001; disable any AI training opt-in in Team Settings).
 - [ ] In Cloudflare, add `ilindenche.net` on the **Cloudflare Free** plan and import/copy all existing DNS records from SuperHosting first (keep old `A` record intact until nameservers propagate!).
 - [ ] Wait for SuperHosting to apply the two Cloudflare nameservers and verify Cloudflare shows zone status **Active** (the old website keeps serving uninterrupted during propagation!).
+- [ ] **Re-crawl the old site and map anything new (do this on cutover day, before switching DNS).** Staff keep adding pages and PDFs to the old site until the switch, and anything not in `src/lib/redirects.ts` will 404 or fall through to `/dokumenti` after launch.
+  ```bash
+  # 1. Every internal link in the old navigation and on each menu page
+  curl -s https://ilindenche.net/ | grep -oE 'href="(https://ilindenche.net)?/[^"]*"' | sort -u
+  #    Then fetch each menu page (/priem/, /dod/, /za-roditelite/sedmichno-menyu.html, /dokumenti/*.html, ...)
+  #    and list its links the same way. Compare against src/lib/redirects.ts.
+  # 2. The highest live /download-{id}/ (new PDFs get the next ids)
+  for id in $(seq 180 220); do
+    printf '%s %s\n' "$id" "$(curl -s -o /dev/null -I -w '%{http_code}' https://ilindenche.net/download-$id/)"
+  done | grep ' 200$'
+  ```
+  - New section or page → add it to `POST_AUDIT_PAGE_REDIRECT_MAP` (bare, trailing-slash and `/:path+` forms, so each lands in one hop).
+  - New Weekly Menu PDF (linked from `/za-roditelite/sedmichno-menyu.html`) → add its id to `CURRENT_MENU_DOWNLOAD_IDS` (lands on `/sedmichno-menyu`).
+  - Any other new PDF → upload it to R2, add a `Документ` in TinaCMS and add the id to `TIER_2_DOWNLOAD_MAP`.
+  - Extend `tests/redirects.test.ts`, run `pnpm test`, deploy, then switch DNS.
 
 ### 3.2 Attach R2 Custom Domain & Flip Traffic
 - [ ] In Cloudflare R2 → `ilindenche-media` → **Settings → Custom Domains** → attach `media.ilindenche.net` (Cloudflare creates the DNS record automatically). Verify `curl -sI https://media.ilindenche.net/menus/2026-12-07-detska-gradina.pdf` returns `200`.
@@ -114,6 +129,10 @@ curl -sI https://ilindenche.net/za-roditelite/sedmicno%20menu.html | grep -iE 'H
 curl -sI https://ilindenche.net/download-180/ | grep -iE 'HTTP/|location:'
 curl -sI https://ilindenche.net/download-151/ | grep -iE 'HTTP/|location:'
 curl -sI https://ilindenche.net/download-999/ | grep -iE 'HTTP/|location:'
+curl -sI https://ilindenche.net/priem/ | grep -iE 'HTTP/|location:'
+curl -sI https://ilindenche.net/priem/svobodni-mesta.html | grep -iE 'HTTP/|location:'
+curl -sI https://ilindenche.net/dod/ | grep -iE 'HTTP/|location:'
+curl -sI https://ilindenche.net/download-184/ | grep -iE 'HTTP/|location:'
 curl -sI https://ilindenche.net/kontakti/?cf=1 | grep -iE 'HTTP/|location:'
 curl -sI https://ilindenche.net/robots.txt | head -n 5
 curl -sI https://ilindenche.net/sitemap.xml | head -n 5

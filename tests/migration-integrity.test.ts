@@ -223,6 +223,8 @@ describe("Wave 3A Migration & Redirect-Destination Parity", () => {
 
     const counts = getDocumentCategoryCounts(true);
     for (const category of DOCUMENT_CATEGORIES) {
+      // „Профил на купувача“ is a CMS page + ЦАИС ЕОП link, no entries (#40).
+      if (category === "profil-na-kupuvacha") continue;
       expect(
         counts[category],
         `DocumentCategory "${category}" must have at least 1 document`
