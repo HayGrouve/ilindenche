@@ -34,93 +34,111 @@ export default function PriemPage() {
 
   const settings = getSiteSettings();
 
-  const freePlacesHref = settings.freePlacesUrl ?? settings.admissionsPortalUrl;
-
-  const freePlacesCallout = (
-    <section
-      id="svobodni-mesta"
-      aria-label="Свободни места"
-      className="scroll-mt-28"
+  const regulationLink = settings.admissionsRegulationUrl ? (
+    <a
+      href={settings.admissionsRegulationUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="btn-pill-outline"
     >
-      <Callout
-        title="Свободни места"
-        action={
-          <div className="flex flex-col gap-3">
-            <a
-              href={freePlacesHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-pill"
-            >
-              <ArrowSquareOutIcon
-                className="size-5 shrink-0"
-                aria-hidden="true"
-              />
-              {settings.freePlacesUrl
-                ? "Свободни места в ДГ № 52"
-                : "Свободни места в kg.sofia.bg"}
-              <NewWindowNote />
-            </a>
-            {settings.admissionsRegulationUrl ? (
+      <ArrowSquareOutIcon className="size-5 shrink-0" aria-hidden="true" />
+      Наредба за прием
+      <NewWindowNote />
+    </a>
+  ) : null;
+
+  const portalLink = (
+    <a
+      href={settings.admissionsPortalUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="btn-pill"
+    >
+      <ArrowSquareOutIcon className="size-5 shrink-0" aria-hidden="true" />
+      Към kg.sofia.bg
+      <NewWindowNote />
+    </a>
+  );
+
+  const portalText = (
+    <p>
+      Подайте кандидатура за звено Ясла или звено Детска градина и следете
+      графика на класиранията.
+    </p>
+  );
+  const portalMeta = (
+    <p className="type-meta">Електронно кандидатстване · Столична община</p>
+  );
+
+  // With a direct link to our free places (`freePlacesUrl`), it gets its own
+  // button; without it, one callout points to the kg.sofia.bg home page
+  // instead of two buttons to the same address.
+  const topCallout = settings.freePlacesUrl ? (
+    <div className="space-y-6">
+      <section
+        id="svobodni-mesta"
+        aria-label="Свободни места"
+        className="scroll-mt-28"
+      >
+        <Callout
+          title="Свободни места"
+          action={
+            <div className="flex flex-col gap-3">
               <a
-                href={settings.admissionsRegulationUrl}
+                href={settings.freePlacesUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-pill-outline"
+                className="btn-pill"
               >
                 <ArrowSquareOutIcon
                   className="size-5 shrink-0"
                   aria-hidden="true"
                 />
-                Наредба за прием
+                Свободни места в ДГ № 52
                 <NewWindowNote />
               </a>
-            ) : null}
+              {regulationLink}
+            </div>
+          }
+        >
+          <p>
+            Вижте актуалните свободни места в нашата детска градина в системата
+            на Столична община kg.sofia.bg.
+          </p>
+        </Callout>
+      </section>
+      <Callout
+        title="Информационна система ИСОДЗ (kg.sofia.bg)"
+        action={portalLink}
+      >
+        {portalText}
+        {portalMeta}
+      </Callout>
+    </div>
+  ) : (
+    <section
+      id="svobodni-mesta"
+      aria-label="Свободни места и кандидатстване"
+      className="scroll-mt-28"
+    >
+      <Callout
+        title="Свободни места и кандидатстване в ИСОДЗ (kg.sofia.bg)"
+        action={
+          <div className="flex flex-col gap-3">
+            {portalLink}
+            {regulationLink}
           </div>
         }
       >
         <p>
-          {settings.freePlacesUrl
-            ? "Вижте актуалните свободни места в нашата детска градина в системата на Столична община kg.sofia.bg."
-            : "Свободните места в общинските детски градини се обявяват в системата на Столична община kg.sofia.bg. Изберете ДГ № 52 „Илинденче“ от списъка с градини."}
+          Свободните места в общинските детски градини се обявяват в системата
+          на Столична община kg.sofia.bg. Изберете ДГ № 52 „Илинденче“ от
+          списъка с градини.
         </p>
-        <p className="type-meta">
-          Според Наредбата за прием броят на свободните места се обновява всяка
-          седмица.
-        </p>
+        {portalText}
+        {portalMeta}
       </Callout>
     </section>
-  );
-
-  const portalCallout = (
-    <Callout
-      title="Информационна система ИСОДЗ (kg.sofia.bg)"
-      action={
-        <a
-          href={settings.admissionsPortalUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn-pill"
-        >
-          <ArrowSquareOutIcon className="size-5 shrink-0" aria-hidden="true" />
-          Към kg.sofia.bg
-          <NewWindowNote />
-        </a>
-      }
-    >
-      <p>
-        Подайте кандидатура за звено Ясла или звено Детска градина и следете
-        графика на класиранията.
-      </p>
-      <p className="type-meta">Електронно кандидатстване · Столична община</p>
-    </Callout>
-  );
-
-  const topCallout = (
-    <div className="space-y-6">
-      {freePlacesCallout}
-      {portalCallout}
-    </div>
   );
 
   const aside = (

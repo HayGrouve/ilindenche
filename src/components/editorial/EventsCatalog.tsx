@@ -10,7 +10,7 @@ import {
   type EventSummary,
 } from "./event-schedule";
 import { formatEventCountBg, getDateYear } from "./format-bg-date";
-import { useSofiaToday } from "./use-sofia-today";
+import { useSofiaToday } from "@/components/shared/use-sofia-today";
 
 const YEAR_BUTTON =
   "inline-flex min-h-11 items-center rounded-pill border-[1.5px] px-4 py-2 font-semibold tabular-nums transition-[background-color,border-color,color,transform] motion-safe:active:scale-[0.98]";
@@ -63,7 +63,7 @@ export function EventsCatalog({
   events: readonly EventSummary[];
   buildTodayIso: string;
 }) {
-  const todayIso = useSofiaToday(buildTodayIso);
+  const { todayIso } = useSofiaToday(buildTodayIso);
 
   const years = React.useMemo(() => {
     const yearSet = new Set<string>();

@@ -140,18 +140,18 @@ export function MobileNav({
                         <span className="sr-only"> (отваря се в нов прозорец)</span>
                       </a>
                     ) : (
-                    <Link
-                      href={item.href}
-                      onClick={handleClose}
-                      aria-current={isActive(item.href) ? "page" : undefined}
-                      className={cn(
-                        ROW_CLASS,
-                        "type-body font-medium",
-                        isActive(item.href) && ROW_ACTIVE_CLASS
-                      )}
-                    >
-                      {item.label}
-                    </Link>
+                      <Link
+                        href={item.href}
+                        onClick={handleClose}
+                        aria-current={isActive(item.href) ? "page" : undefined}
+                        className={cn(
+                          ROW_CLASS,
+                          "type-body font-medium",
+                          isActive(item.href) && ROW_ACTIVE_CLASS
+                        )}
+                      >
+                        {item.label}
+                      </Link>
                     )}
                   </li>
                 ))}

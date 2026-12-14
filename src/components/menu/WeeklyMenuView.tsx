@@ -40,8 +40,10 @@ import {
   isPdfOnlyMenu,
   parseLocalIsoDate,
   selectMenuWeek,
+  wantsLaterWeek,
 } from "./menu-helpers";
-import { useMenuUnit, useSofiaToday } from "./use-menu-state";
+import { useSofiaToday } from "@/components/shared/use-sofia-today";
+import { useMenuUnit } from "./use-menu-state";
 
 export interface WeeklyMenuViewProps {
   /** All published menus; the week to show is picked in the browser. */
@@ -89,14 +91,24 @@ export function WeeklyMenuView({
   const activeMenu = selection.menu;
   const laterMenu = selection.laterMenu;
 
+  // Only weeks that have ended belong in the archive.
   const archivedMenus = React.useMemo(
     () =>
       menus.filter(
         (item) =>
-          item.slug !== activeMenu?.slug && item.slug !== laterMenu?.slug
+          item.weekEnd < todayIso &&
+          item.slug !== activeMenu?.slug &&
+          item.slug !== laterMenu?.slug
       ),
-    [menus, activeMenu, laterMenu]
+    [menus, activeMenu, laterMenu, todayIso]
   );
+
+  // `?sedmitsa=sledvashta` (the home page card's link) opens the later week.
+  React.useEffect(() => {
+    if (wantsLaterWeek(window.location.search)) {
+      setWeekChoice("later");
+    }
+  }, []);
 
   const displayedMenu = React.useMemo(() => {
     if (selectedArchiveSlug) {
@@ -292,13 +304,14 @@ export function WeeklyMenuView({
         <div className={PAGE_CONTAINER}>
           {/* This week's menu is not out yet: say so, never fake „днес“ */}
           {showNotPublishedNotice ? (
+            // Compact on phones, so the first meal stays near the fold.
             <div
               role="status"
-              className="mt-8 flex min-w-0 items-center gap-3.5 rounded-2xl border border-border/80 bg-band-warm px-5 py-4 text-foreground shadow-soft sm:px-7 sm:py-5"
+              className="mt-4 flex min-w-0 items-center gap-3.5 rounded-xl border border-border/80 bg-band-warm px-4 py-2.5 text-foreground shadow-soft max-sm:type-meta sm:mt-8 sm:rounded-2xl sm:px-7 sm:py-5"
             >
               <span
                 aria-hidden="true"
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-tint-honey text-ink-honey"
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-tint-honey text-ink-honey max-sm:hidden"
               >
                 <CalendarBlankIcon className="size-5" />
               </span>
@@ -468,10 +481,11 @@ export function WeeklyMenuView({
                 siteSettings={siteSettings}
               />
             ) : (
-              // Phones: today's card first, then allergens, the note and the
-              // print/PDF actions; md+ keeps the original order.
+              // Phones: today's card, then allergens, the note and the
+              // print/PDF actions; md+ shows the allergens first. The filter
+              // is rendered in both places so DOM order matches what is seen.
               <div className="flex flex-col">
-                <div className="max-md:order-2 max-md:mt-8">
+                <div className="max-md:hidden">
                   <AllergenFilter
                     selectedAllergens={selectedAllergens}
                     onToggle={handleToggleAllergen}
@@ -483,7 +497,7 @@ export function WeeklyMenuView({
                 {/* Mobile-first day view (also shown on desktop when „По дни“ is selected) */}
                 <div
                   className={cn(
-                    "mt-8 max-md:order-1 max-md:mt-0 lg:mt-10",
+                    "mt-8 max-md:mt-0 lg:mt-10",
                     desktopViewMode === "auto" ? "lg:hidden" : "block"
                   )}
                 >
@@ -494,6 +508,15 @@ export function WeeklyMenuView({
                     todayIndex={todayIndex}
                     selectedAllergens={selectedAllergens}
                     breadDiffersInNursery={breadDiffersInNursery}
+                  />
+                </div>
+
+                <div className="mt-8 md:hidden">
+                  <AllergenFilter
+                    selectedAllergens={selectedAllergens}
+                    onToggle={handleToggleAllergen}
+                    onClear={handleClearAllergens}
+                    matchCount={allergenMatchCount}
                   />
                 </div>
 
@@ -510,7 +533,7 @@ export function WeeklyMenuView({
                 ) : null}
 
                 {/* Allergen & nutrition disclaimer note */}
-                <Callout className="mt-8 max-md:order-3">
+                <Callout className="mt-8">
                   <p className="max-w-[75ch] text-foreground">
                     Възможни са промени в седмичното меню при доставка на
                     сезонни продукти. При хранителни алергии или специален режим
@@ -520,7 +543,7 @@ export function WeeklyMenuView({
                 </Callout>
 
                 {printActions ? (
-                  <div className="order-4 mt-8 flex flex-wrap items-center gap-x-7 gap-y-3 md:hidden">
+                  <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3 md:hidden">
                     {printActions}
                   </div>
                 ) : null}

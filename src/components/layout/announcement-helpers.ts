@@ -49,3 +49,21 @@ export function isAnnouncementCurrent(
 ): boolean {
   return !showUntil || todayIso <= showUntil;
 }
+
+/**
+ * Inline script that runs while the page is still loading, right after the
+ * banner's HTML (`previousElementSibling`): hides a banner this tab already
+ * closed, or one whose last day has passed since the build, so it does not
+ * flash before React takes over. Any failure (storage blocked, old browser)
+ * leaves the banner visible.
+ */
+export function getPreHydrationHideScript(
+  dismissKey: string,
+  showUntil?: string
+): string {
+  return `try{var b=document.currentScript.previousElementSibling,u=${JSON.stringify(
+    showUntil ?? ""
+  )},p=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Sofia",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()),g=function(t){for(var i=0;i<p.length;i++)if(p[i].type===t)return p[i].value},d=g("year")+"-"+g("month")+"-"+g("day");if(window.sessionStorage.getItem(${JSON.stringify(
+    dismissKey
+  )})==="1"||(u&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(d)&&d>u))b.hidden=true}catch(e){}`;
+}

@@ -5,14 +5,15 @@ import Link from "next/link";
 import { Reveal } from "@/components/home/Reveal";
 import { BAND_PADDING, PAGE_CONTAINER } from "@/components/pages/page-parts";
 import { EventCard } from "./EventCard";
-import { splitEventsByDate, type EventSummary } from "./event-schedule";
-import { useSofiaToday } from "./use-sofia-today";
+import { useSofiaToday } from "@/components/shared/use-sofia-today";
+import {
+  HOME_EVENTS_LIMIT,
+  splitEventsByDate,
+  type EventSummary,
+} from "./event-schedule";
 
 const BAND_HEADER =
   "flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2";
-
-/** How many rows each list on the home page shows. */
-export const HOME_EVENTS_LIMIT = 3;
 
 function EventRows({ events }: { events: readonly EventSummary[] }) {
   return (
@@ -43,7 +44,7 @@ export function HomeEventsBand({
   events: readonly EventSummary[];
   buildTodayIso: string;
 }) {
-  const todayIso = useSofiaToday(buildTodayIso);
+  const { todayIso } = useSofiaToday(buildTodayIso);
   const { upcoming, past } = splitEventsByDate(events, todayIso);
   const nextEvents = upcoming.slice(0, HOME_EVENTS_LIMIT);
   const recentEvents = past.slice(0, HOME_EVENTS_LIMIT);

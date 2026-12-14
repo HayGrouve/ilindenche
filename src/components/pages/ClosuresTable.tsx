@@ -1,13 +1,12 @@
 "use client";
 
-import * as React from "react";
 import type { Closure } from "@/lib/types";
 import {
   CLOSURE_BUILDING_LABELS,
   formatClosureRange,
   getUpcomingClosures,
 } from "./closures";
-import { getSofiaTodayInfo } from "./format-bg";
+import { useSofiaToday } from "@/components/shared/use-sofia-today";
 
 export const CLOSURES_ANCHOR = "nerabotni-dni";
 
@@ -23,11 +22,7 @@ export interface ClosuresTableProps {
  * Renders nothing when no closure is left.
  */
 export function ClosuresTable({ closures, initialTodayIso }: ClosuresTableProps) {
-  const [todayIso, setTodayIso] = React.useState(initialTodayIso);
-
-  React.useEffect(() => {
-    setTodayIso(getSofiaTodayInfo().isoDate);
-  }, []);
+  const { todayIso } = useSofiaToday(initialTodayIso);
 
   const upcoming = getUpcomingClosures(closures, todayIso);
   if (upcoming.length === 0) {

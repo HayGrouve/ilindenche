@@ -3,7 +3,7 @@ import { Sofia_Sans } from "next/font/google";
 import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
-import { getSofiaTodayInfo } from "@/components/pages/format-bg";
+import { getSofiaDateIso } from "@/lib/sofia-date";
 import { getAnnouncementBanner, getSiteSettings } from "@/lib/content";
 import "./globals.css";
 
@@ -65,7 +65,7 @@ export default function RootLayout({
           linkHref={announcement.linkHref}
           linkLabel={announcement.linkLabel}
           showUntil={announcement.showUntil}
-          initialTodayIso={getSofiaTodayInfo().isoDate}
+          initialTodayIso={getSofiaDateIso()}
         />
         <Header eDiaryUrl={eDiaryUrl} />
         {/* <main> owns the gap above the footer. A page whose last band must

@@ -18,6 +18,7 @@ import {
 import { EditorialProse } from "@/components/editorial/EditorialProse";
 import { EventCard } from "@/components/editorial/EventCard";
 import { PhotoGallery } from "@/components/editorial/PhotoGallery";
+import { getEventPhotoSet } from "@/components/editorial/event-schedule";
 import { toEventSummary } from "@/components/editorial/event-summary";
 import { formatEventCountBg } from "@/components/editorial/format-bg-date";
 import {
@@ -81,6 +82,8 @@ export default async function ProjectDetailPage({
   const isActive = project.status === "active";
   const coverAlt = resolveImageAlt(project.coverAlt, project.title);
   const relatedEvents = getEventsForProject(project.slug).map(toEventSummary);
+  // The cover is already shown above: do not repeat it in the photo set.
+  const projectPhotos = getEventPhotoSet(project.gallery, project.coverImage);
 
   return (
     <article>
@@ -152,10 +155,10 @@ export default async function ProjectDetailPage({
           <EditorialProse content={project.body} />
         </div>
 
-        {project.gallery.length > 0 ? (
+        {projectPhotos.length > 0 ? (
           <div className="mt-14 lg:mt-20">
             <PhotoGallery
-              photos={project.gallery}
+              photos={projectPhotos}
               fallbackTitle={project.title}
               heading="Снимки по проекта"
             />

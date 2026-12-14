@@ -55,8 +55,8 @@ export function buildGalleryEntries(
     });
   }
 
+  // Same order as /sabitiya: newest first, same-day entries by slug.
   return entries.sort(
-    (a, b) =>
-      b.date.localeCompare(a.date) || a.title.localeCompare(b.title, "bg")
+    (a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug)
   );
 }

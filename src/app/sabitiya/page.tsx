@@ -8,7 +8,7 @@ import {
   PAGE_CONTAINER,
   PageHeader,
 } from "@/components/pages/page-parts";
-import { getSofiaTodayInfo } from "@/components/pages/format-bg";
+import { getSofiaDateIso } from "@/lib/sofia-date";
 import { getAllEvents } from "@/lib/content";
 
 export const metadata: Metadata = {
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function EventsPage() {
   const events = getAllEvents().map(toEventSummary);
-  const buildTodayIso = getSofiaTodayInfo().isoDate;
+  const buildTodayIso = getSofiaDateIso();
 
   return (
     <div>

@@ -13,7 +13,6 @@ import {
   getDocumentCategoryCounts,
   getEventBySlug,
   getGroupBySlug,
-  getLatestWeeklyMenu,
   getProjectBySlug,
   getSiteSettings,
   getStaticPageBySlug,
@@ -67,7 +66,7 @@ describe("Typed filesystem content loaders & Zod seed validation", () => {
       "2026-06-08",
     ]);
 
-    const latest = getLatestWeeklyMenu();
+    const latest = menus[0] ?? null;
     expect(latest).not.toBeNull();
     expect(latest?.slug).toBe("2026-12-07");
     expect(latest?.days).toHaveLength(5);

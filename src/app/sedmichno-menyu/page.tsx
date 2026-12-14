@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getAllWeeklyMenus, getSiteSettings } from "@/lib/content";
 import { WeeklyMenuView } from "@/components/menu/WeeklyMenuView";
-import { getSofiaDateIso } from "@/components/menu/menu-helpers";
+import { getSofiaDateIso } from "@/lib/sofia-date";
 
 export const metadata: Metadata = {
   title: "Седмично меню",

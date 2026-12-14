@@ -1,14 +1,14 @@
 "use client";
 
-import * as React from "react";
 import Link from "next/link";
+import { useSofiaToday } from "@/components/shared/use-sofia-today";
 import type { Closure } from "@/lib/types";
 import {
   CLOSURE_BUILDING_LABELS,
   formatClosureRange,
   getNextClosure,
+  isClosureOngoing,
 } from "./closures";
-import { getSofiaTodayInfo } from "./format-bg";
 
 export interface NextClosureLineProps {
   closures: readonly Closure[];
@@ -18,34 +18,37 @@ export interface NextClosureLineProps {
 }
 
 /**
- * „Следващ неработен ден: 24.12 – 02.01 (Коледни празници)“, worked out in the
- * browser so a page built earlier does not show a closure that has passed.
- * Renders nothing when no closure is ahead.
+ * „Следващ неработен ден: 24.12 – 02.01 (Коледни празници)“, or, while the
+ * period is under way, „Днес детската градина не работи: …“. Worked out in
+ * the browser so a page built earlier does not show a closure that has
+ * passed. Renders nothing when no closure is ahead.
  */
 export function NextClosureLine({
   closures,
   initialTodayIso,
   className,
 }: NextClosureLineProps) {
-  const [todayIso, setTodayIso] = React.useState(initialTodayIso);
-
-  React.useEffect(() => {
-    setTodayIso(getSofiaTodayInfo().isoDate);
-  }, []);
+  const { todayIso, isLive } = useSofiaToday(initialTodayIso);
 
   const next = getNextClosure(closures, todayIso);
   if (!next) {
     return null;
   }
 
-  const buildingNote =
-    next.building === "both"
-      ? ""
-      : `, ${CLOSURE_BUILDING_LABELS[next.building]}`;
+  const singleBuilding =
+    next.building === "both" ? null : CLOSURE_BUILDING_LABELS[next.building];
+  // „Днес“ only from the live date, never from the build date.
+  const ongoing = isLive && isClosureOngoing(next, todayIso);
 
   return (
     <p className={className}>
-      <span className="font-semibold">Следващ неработен ден:</span>{" "}
+      <span className="font-semibold">
+        {ongoing
+          ? singleBuilding
+            ? `Днес детската градина не работи в ${singleBuilding}:`
+            : "Днес детската градина не работи:"
+          : "Следващ неработен ден:"}
+      </span>{" "}
       <Link
         href="/za-roditelite/praznichen-kalendar#nerabotni-dni"
         className="link-inline font-bold tabular-nums"
@@ -53,7 +56,7 @@ export function NextClosureLine({
         {formatClosureRange(next)}
       </Link>{" "}
       ({next.reason}
-      {buildingNote})
+      {singleBuilding && !ongoing ? `, ${singleBuilding}` : ""})
     </p>
   );
 }

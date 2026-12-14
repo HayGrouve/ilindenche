@@ -46,7 +46,7 @@ export default function EkipPage() {
     <div>
       <InnerPageBand>
         <PageHeader
-          breadcrumbs={[{ label: "Екип и групи" }]}
+          breadcrumbs={[{ label: "За нас" }, { label: "Екип и групи" }]}
           title="Екип и групи"
           lead={
             <>

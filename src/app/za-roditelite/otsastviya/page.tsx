@@ -9,12 +9,10 @@ import {
   SidePanel,
 } from "@/components/pages/page-parts";
 import { CLOSURE_BUILDING_LABELS } from "@/components/pages/closures";
+import { isMedicalStaffRole } from "@/components/pages/medical-staff";
 import { getSiteSettings, getStaticPageBySlug } from "@/lib/content";
 
 const SLUG = "otsastviya";
-
-/** Specialists whose role marks them as the medical staff contact. */
-const MEDICAL_ROLE = /медицинск/iu;
 
 export function generateMetadata(): Metadata {
   const page = getStaticPageBySlug(SLUG);
@@ -36,7 +34,7 @@ export default function OtsastviyaPage() {
   const settings = getSiteSettings();
   const buildings = [settings.building1, settings.building2];
   const medicalStaff = settings.specialists.filter((person) =>
-    MEDICAL_ROLE.test(person.role)
+    isMedicalStaffRole(person.role)
   );
 
   const aside = (
@@ -103,7 +101,7 @@ export default function OtsastviyaPage() {
       title={page.title}
       subtitle={page.subtitle}
       breadcrumbs={[
-        { label: "За родителите", href: "/za-roditelite/priem" },
+        { label: "За родителите" },
         { label: page.title },
       ]}
       updatedAt={page.updatedAt}

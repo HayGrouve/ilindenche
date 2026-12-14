@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ClosuresTable } from "@/components/pages/ClosuresTable";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
-import { getSofiaTodayInfo } from "@/components/pages/format-bg";
+import { getSofiaDateIso } from "@/lib/sofia-date";
 import { SideLinks, SidePanel } from "@/components/pages/page-parts";
 import { getSiteSettings, getStaticPageBySlug } from "@/lib/content";
 
@@ -55,7 +55,7 @@ export default function PraznichenKalendarPage() {
         closures.length > 0 ? (
           <ClosuresTable
             closures={closures}
-            initialTodayIso={getSofiaTodayInfo().isoDate}
+            initialTodayIso={getSofiaDateIso()}
           />
         ) : undefined
       }

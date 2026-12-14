@@ -32,6 +32,14 @@ export function getNextClosure(
   return getUpcomingClosures(closures, todayIso)[0] ?? null;
 }
 
+/** True when `todayIso` falls inside the closure (first and last day included). */
+export function isClosureOngoing(
+  closure: Pick<Closure, "from" | "to">,
+  todayIso: string
+): boolean {
+  return closure.from <= todayIso && todayIso <= closure.to;
+}
+
 function splitIso(isoDate: string): { day: string; month: string; year: string } {
   const [year = "", month = "", day = ""] = isoDate.split("-");
   return { day, month, year };
