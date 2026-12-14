@@ -14,7 +14,7 @@ export default function ZaNasKartaNaSaytaPage() {
   return (
     <SiteMapView
       breadcrumbs={[
-        { label: "За нас", href: "/za-nas/koi-sme-nie" },
+        { label: "За нас" },
         { label: "Карта на сайта" },
       ]}
     />

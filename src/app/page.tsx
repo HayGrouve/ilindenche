@@ -7,7 +7,7 @@ import {
   PhoneIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/dist/ssr";
-import { EventCard } from "@/components/editorial/EventCard";
+import { HomeEvents } from "@/components/editorial/HomeEvents";
 import { GroupNameTags } from "@/components/home/GroupNameTags";
 import { HeroCourtyard } from "@/components/home/HeroCourtyard";
 import { Reveal } from "@/components/home/Reveal";
@@ -27,7 +27,6 @@ import {
 } from "@/components/pages/page-parts";
 import {
   getAllGroups,
-  getLatestEvents,
   getLatestWeeklyMenu,
   getSiteSettings,
 } from "@/lib/content";
@@ -97,7 +96,6 @@ const BAND_HEADER =
 
 export default function HomePage() {
   const settings = getSiteSettings();
-  const latestEvents = getLatestEvents(3);
   const latestMenu = getLatestWeeklyMenu();
   const groups = getAllGroups();
 
@@ -254,43 +252,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. Latest Събития on a white band: date tile + title + summary */}
-      <section aria-labelledby="latest-events-heading" className="bg-white">
-        <div className={`${PAGE_CONTAINER} ${BAND_PADDING}`}>
-          <div className={BAND_HEADER}>
-            <h2 id="latest-events-heading" className="section-heading">
-              Последни събития
-            </h2>
-            <div className="flex items-baseline gap-6">
-              <Link href="/galeriya" className="link-text">
-                Галерия
-              </Link>
-              <Link href="/sabitiya" className="link-text">
-                Всички събития
-              </Link>
-            </div>
-          </div>
-
-          {latestEvents.length === 0 ? (
-            <p className="mt-8 max-w-[60ch]">
-              Все още няма публикувани събития. Следете този раздел за предстоящи
-              празници и инициативи в детската градина.
-            </p>
-          ) : (
-            <Reveal as="ul" className="mt-4 divide-y divide-border">
-              {latestEvents.map((event, index) => (
-                <li
-                  key={event.slug}
-                  className="reveal-item"
-                  style={{ "--reveal-i": index } as React.CSSProperties}
-                >
-                  <EventCard event={event} />
-                </li>
-              ))}
-            </Reveal>
-          )}
-        </div>
-      </section>
+      {/* 4. Upcoming and latest Събития on a white band (split in the browser) */}
+      <HomeEvents />
 
       {/* 5. The Групи as name tags on the soft honey band */}
       <section aria-labelledby="groups-heading" className="bg-band-warm">

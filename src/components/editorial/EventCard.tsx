@@ -3,20 +3,20 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getBgDateParts } from "@/components/pages/format-bg";
-import type { EventPost } from "@/lib/types";
+import { formatEventPlaceAndTime, type EventSummary } from "./event-schedule";
 import { formatBgDateLong } from "./format-bg-date";
 
 /**
  * One event as a list row (same pattern as the homepage „Последни събития“):
  * honey date tile (day number + month/year), title link, two-line summary,
- * optional cover.
+ * optional time and Сграда, optional cover.
  * The whole row is the link target through the title's ::after overlay.
  */
 export function EventCard({
   event,
   priority = false,
 }: {
-  event: EventPost;
+  event: EventSummary;
   priority?: boolean;
 }) {
   const href = `/sabitiya/${event.slug}`;
@@ -24,6 +24,7 @@ export function EventCard({
     event.coverAlt?.trim() ||
     `Снимка към „${event.title}“, ДГ № 52 „Илинденче“`;
   const dateParts = getBgDateParts(event.date);
+  const placeAndTime = formatEventPlaceAndTime(event);
 
   return (
     <article className="group relative grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-x-5 py-8 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] sm:gap-x-8 lg:py-10">
@@ -54,6 +55,11 @@ export function EventCard({
             {event.title}
           </Link>
         </h3>
+        {placeAndTime ? (
+          <p className="mt-1.5 type-meta font-semibold text-foreground">
+            {placeAndTime}
+          </p>
+        ) : null}
         <p className="mt-2 line-clamp-2 max-w-[68ch] text-foreground">
           {event.summary}
         </p>

@@ -80,7 +80,7 @@ export default function ProfilNaKupuvachaPage() {
       title={page.title}
       subtitle={page.subtitle}
       breadcrumbs={[
-        { label: "За нас", href: "/za-nas/koi-sme-nie" },
+        { label: "За нас" },
         { label: page.title },
       ]}
       updatedAt={page.updatedAt}
