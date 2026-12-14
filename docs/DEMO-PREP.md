@@ -14,10 +14,10 @@ Goal of the meeting: show the new site and the TinaCMS dashboard, answer her que
 | # | Gap | Impact | Next step |
 |---|---|---|---|
 | 1 | **TinaCloud not set up** — `NEXT_PUBLIC_TINA_CLIENT_ID` / `TINA_TOKEN` are empty locally and absent in Vercel | CMS only works on your machine in local mode | Register in the meeting (see below) |
-| 2 | `/admin` returns **404** on Vercel — build command is `next build` | No hosted editor even after TinaCloud | Set Vercel build command to `pnpm tina:build && pnpm build` and add Tina env vars |
+| 2 | `/admin` returns **404** on Vercel until TinaCloud credentials exist | No hosted editor yet | **Build command fixed in #30**: `vercel.json` runs `tina:build` once `NEXT_PUBLIC_TINA_CLIENT_ID` and `TINA_TOKEN` are set. After the meeting, add both to Vercel (Production + Preview) and redeploy |
 | 3 | S3/R2 env vars are set for **Production only**, not Preview | Uploads won't work on preview deploys | Add to Preview if you test CMS on previews |
 | 4 | Vercel plan: ADR-0001 requires **Pro** before launch | Hobby ToS forbids non-personal use | Confirm who pays (~$20/mo) — see questions |
-| 5 | Live menu shows **07.12 – 11.12.2026** (last week) | Looks stale in the demo | Good live demo: paste this week's menu from Word |
+| 5 | Our menu is **one week behind**: we show 07.12 – 11.12.2026; ilindenche.net already has **14.12 – 18.12.2026** (checked 2026-12-14) | Looks stale in the demo | Good live demo: enter this week's menu in the meeting. The paste field needs the **Word file** (a PDF loses the table), so ask her to bring it. PDFs on the old site: Детска градина `/download-184/`, Ясла `/download-183/`. Its link „Меню 07 - 11.12.26 ЯСЛА“ (`/download-182/`) actually opens the 14–18.12 kindergarten menu, so mention it |
 | 6 | DPO (ДЛЗД) in Settings is a placeholder | Legal page incomplete | Question 2 below |
 | 7 | Issue #12 (staff content confirmations) still open | Blocks launch, not the demo | Walk through it in the meeting |
 | 8 | Local media uploads returned **401** (missing `TINA_LOCAL_DEV`) | Image/PDF uploads failed in the demo | **Fixed** (#28/#29: `tina:dev` sets `TINA_LOCAL_DEV=true` and loads `.env.local`). Tested 2026-12-14: upload, resize to 1600px WebP, EXIF/GPS strip, Insert, and Delete all work against R2 |
@@ -66,7 +66,7 @@ Goal of the meeting: show the new site and the TinaCMS dashboard, answer her que
 
 **Пускане и поддръжка**
 16. Кой има достъп до профила в SuperHosting, където е регистриран домейнът `ilindenche.net`? Кой ще изпрати писмото за смяна на DNS сървърите?
-17. Хостингът (Vercel Pro, около 20 USD/месец) — кой ще го плаща и нужна ли е фактура на името на градината?
+17. Хостингът на сайта — кой ще го плаща и нужна ли е фактура на името на градината?
 18. Желана дата за пускане на новия сайт? Има ли събитие (прием, Коледа), преди което трябва да е готов?
 19. Каква поддръжка очаквате след пускането — при проблем, за нови функции, с какъв срок за отговор?
 20. Кой одобрява съдържанието преди публикуване — само Вие, или колегата публикува самостоятелно?
