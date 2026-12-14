@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArticleJsonLd } from "@/components/seo/JsonLd";
+import { EventPageJsonLd } from "@/components/seo/JsonLd";
 import {
   TWITTER_LARGE_CARD,
   contentTitle,
@@ -105,15 +105,7 @@ export default async function EventDetailPage({
 
   return (
     <article>
-      <ArticleJsonLd
-        path={`/sabitiya/${event.slug}`}
-        title={event.title}
-        description={event.summary}
-        datePublished={event.date}
-        coverImage={event.coverImage}
-        coverAlt={event.coverAlt}
-        photos={event.gallery}
-      />
+      <EventPageJsonLd event={event} />
       <InnerPageBand>
         <PageHeader
           className="max-w-4xl"

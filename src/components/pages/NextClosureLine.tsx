@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useSofiaToday } from "@/components/shared/use-sofia-today";
 import type { Closure } from "@/lib/types";
+import { BUILDING_CHOICE_LABELS } from "@/components/shared/building-choices";
 import {
-  CLOSURE_BUILDING_LABELS,
+  CLOSURES_ANCHOR,
   formatClosureRange,
   getNextClosure,
   isClosureOngoing,
@@ -36,7 +37,7 @@ export function NextClosureLine({
   }
 
   const singleBuilding =
-    next.building === "both" ? null : CLOSURE_BUILDING_LABELS[next.building];
+    next.building === "both" ? null : BUILDING_CHOICE_LABELS[next.building];
   // „Днес“ only from the live date, never from the build date.
   const ongoing = isLive && isClosureOngoing(next, todayIso);
 
@@ -50,7 +51,7 @@ export function NextClosureLine({
           : "Следващ неработен ден:"}
       </span>{" "}
       <Link
-        href="/za-roditelite/praznichen-kalendar#nerabotni-dni"
+        href={`/za-roditelite/praznichen-kalendar#${CLOSURES_ANCHOR}`}
         className="link-inline font-bold tabular-nums"
       >
         {formatClosureRange(next)}

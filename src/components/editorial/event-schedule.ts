@@ -33,6 +33,11 @@ function compareDateDesc(a: Dated, b: Dated): number {
   return b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug);
 }
 
+/** True when a Събитие dated `dateIso` is today or later (both Sofia dates). */
+export function isUpcomingOn(dateIso: string, todayIso: string): boolean {
+  return dateIso >= todayIso;
+}
+
 /**
  * Splits events around `todayIso` (YYYY-MM-DD, Europe/Sofia): an event dated
  * today or later is upcoming (soonest first), anything earlier is past
@@ -45,7 +50,7 @@ export function splitEventsByDate<T extends Dated>(
   const upcoming: T[] = [];
   const past: T[] = [];
   for (const event of events) {
-    if (event.date >= todayIso) {
+    if (isUpcomingOn(event.date, todayIso)) {
       upcoming.push(event);
     } else {
       past.push(event);

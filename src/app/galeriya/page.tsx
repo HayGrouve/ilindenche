@@ -14,8 +14,11 @@ import {
   formatBgDateLong,
   formatPhotoCountBg,
 } from "@/components/editorial/format-bg-date";
-import { buildGalleryEntries } from "@/components/editorial/gallery-entries";
-import { getAllAlbums, getAllEvents } from "@/lib/content";
+import {
+  buildGalleryEntries,
+  GALLERY_KIND_LABELS,
+} from "@/components/editorial/gallery-entries";
+import { getAllAlbums, getAllEvents, getAllProjects } from "@/lib/content";
 
 const KIND_PILL =
   "inline-flex items-center rounded-pill bg-mint-strong px-2.5 py-0.5 type-meta font-semibold text-brand";
@@ -31,7 +34,11 @@ export const metadata: Metadata = {
 };
 
 export default function GalleryPage() {
-  const entries = buildGalleryEntries(getAllEvents(), getAllAlbums());
+  const entries = buildGalleryEntries(
+    getAllEvents(),
+    getAllAlbums(),
+    getAllProjects()
+  );
   // One or two entries read as wide rows (cover left, text right); from three
   // on they form a grid. Either way the page never looks half empty.
   const asRows = entries.length < 3;
@@ -42,7 +49,7 @@ export default function GalleryPage() {
         <PageHeader
           breadcrumbs={[{ label: "Галерия" }]}
           title="Галерия"
-          lead="Снимки от събитията и албумите със споделени моменти от заниманията, празниците и творчеството на децата в ДГ № 52 „Илинденче“."
+          lead="Снимки от събитията, проектите и албумите със споделени моменти от заниманията, празниците и творчеството на децата в ДГ № 52 „Илинденче“."
         >
           <p className="mt-4">
             <Link href="/sabitiya" className="link-text">
@@ -130,14 +137,20 @@ export default function GalleryPage() {
 
                       <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                         <span className={KIND_PILL}>
-                          {entry.kind === "event" ? "Събитие" : "Албум"}
+                          {GALLERY_KIND_LABELS[entry.kind]}
                         </span>
-                        <time
-                          dateTime={entry.date}
-                          className="type-meta text-muted-foreground tabular-nums"
-                        >
-                          {formatBgDateLong(entry.date)}
-                        </time>
+                        {entry.date ? (
+                          <time
+                            dateTime={entry.date}
+                            className="type-meta text-muted-foreground tabular-nums"
+                          >
+                            {formatBgDateLong(entry.date)}
+                          </time>
+                        ) : entry.period ? (
+                          <span className="type-meta text-muted-foreground tabular-nums">
+                            {entry.period} г.
+                          </span>
+                        ) : null}
                         {entry.photoCount > 0 ? (
                           <span className="inline-flex items-center rounded-pill bg-tint-honey px-2.5 py-0.5 type-meta font-semibold text-foreground tabular-nums">
                             {formatPhotoCountBg(entry.photoCount)}

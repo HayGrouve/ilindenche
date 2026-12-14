@@ -102,14 +102,15 @@ describe("Wave 3A Migration & Redirect-Destination Parity", () => {
   it("matches every /sabitiya/<slug> destination in TIER_1_PAGE_REDIRECT_MAP with a real migrated EventPost (all 13)", () => {
     const eventDestinations = [
       ...new Set(
-        TIER_1_PAGE_REDIRECT_MAP.map(([, dest]) => dest).filter((dest) =>
-          dest.startsWith("/sabitiya/")
+        TIER_1_PAGE_REDIRECT_MAP.map(([, dest]) => dest.split("#")[0]).filter(
+          (dest) => dest.startsWith("/sabitiya/")
         )
       ),
     ];
 
     expect(eventDestinations).toHaveLength(13);
-    expect(events).toHaveLength(13);
+    // Staff keep adding Събития; the 13 migrated ones must all still exist.
+    expect(events.length).toBeGreaterThanOrEqual(13);
 
     const eventSlugs = new Set(events.map((e) => e.slug));
     for (const dest of eventDestinations) {

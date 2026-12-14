@@ -194,7 +194,7 @@ export function getWeeklyMenuBySlug(slug: string): WeeklyMenu | null {
  * Turns Tina reference values (`content/projects/bdp.mdx`) into project slugs,
  * dropping blanks, unsafe values and duplicates.
  */
-function toProjectSlugs(
+export function toProjectSlugs(
   refs: readonly ({ project?: string } | null)[] | null | undefined
 ): string[] {
   const slugs = new Set<string>();

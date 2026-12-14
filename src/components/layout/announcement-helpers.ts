@@ -9,7 +9,7 @@ export const ANNOUNCEMENT_KIND_LABELS: Readonly<
   info: "Информация",
 };
 
-/** sessionStorage key prefix for a dismissed banner (per browser tab session). */
+/** sessionStorage key prefix for a dismissed banner (per browser tab, until it is closed). */
 export const ANNOUNCEMENT_DISMISS_PREFIX = "ilindenche:announcement-dismissed:";
 
 /** Short stable FNV-1a hash (hex) of a string; not for security. */
@@ -52,18 +52,19 @@ export function isAnnouncementCurrent(
 
 /**
  * Inline script that runs while the page is still loading, right after the
- * banner's HTML (`previousElementSibling`): hides a banner this tab already
- * closed, or one whose last day has passed since the build, so it does not
- * flash before React takes over. Any failure (storage blocked, old browser)
- * leaves the banner visible.
+ * banner's HTML (`previousElementSibling`): hides a banner whose last day has
+ * passed since the build, or one this tab already closed, so it does not
+ * flash before React takes over. The date check runs first and on its own,
+ * so blocked storage still hides an expired banner; any other failure (old
+ * browser) leaves the banner visible.
  */
 export function getPreHydrationHideScript(
   dismissKey: string,
   showUntil?: string
 ): string {
-  return `try{var b=document.currentScript.previousElementSibling,u=${JSON.stringify(
+  return `(function(){var b;try{b=document.currentScript.previousElementSibling}catch(e){return}try{var u=${JSON.stringify(
     showUntil ?? ""
-  )},p=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Sofia",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()),g=function(t){for(var i=0;i<p.length;i++)if(p[i].type===t)return p[i].value},d=g("year")+"-"+g("month")+"-"+g("day");if(window.sessionStorage.getItem(${JSON.stringify(
+  )};if(u){var p=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Sofia",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()),g=function(t){for(var i=0;i<p.length;i++)if(p[i].type===t)return p[i].value},d=g("year")+"-"+g("month")+"-"+g("day");if(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(d)&&d>u){b.hidden=true;return}}}catch(e){}try{if(window.sessionStorage.getItem(${JSON.stringify(
     dismissKey
-  )})==="1"||(u&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(d)&&d>u))b.hidden=true}catch(e){}`;
+  )})==="1")b.hidden=true}catch(e){}})()`;
 }

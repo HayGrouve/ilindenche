@@ -156,7 +156,7 @@ export default async function ProjectDetailPage({
         </div>
 
         {projectPhotos.length > 0 ? (
-          <div className="mt-14 lg:mt-20">
+          <div id="snimki" className="mt-14 scroll-mt-28 lg:mt-20">
             <PhotoGallery
               photos={projectPhotos}
               fallbackTitle={project.title}

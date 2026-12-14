@@ -220,13 +220,19 @@ const URL_SYNC_DELAY_MS = 300;
 const URL_PENDING_ATTR = "data-doc-url-pending";
 const URL_PENDING_STYLE_ID = "doc-url-pending-style";
 
+/** Fail-safe: the hidden results show again after this long, even if the
+    page's JavaScript never loads (blocked or failed chunks). */
+const URL_PENDING_MAX_MS = 2500;
+
 /**
  * Runs while the HTML is parsed, before the fallback below paints: when the
  * URL carries a filter, hide the unfiltered results until the client view
  * reads the URL (see `DocumentLibraryFromUrl`). Adds a `<style>` to `<head>`
  * rather than touching a React-rendered element, so hydration is unaffected.
+ * The script itself removes the style after `URL_PENDING_MAX_MS`, so the
+ * results never stay hidden when hydration fails.
  */
-const URL_PENDING_SCRIPT = `try{var p=new URLSearchParams(location.search);if(p.get("q")||p.get("archive")==="1"){var s=document.createElement("style");s.id="${URL_PENDING_STYLE_ID}";s.textContent="[${URL_PENDING_ATTR}]{visibility:hidden}";document.head.appendChild(s)}}catch(e){}`;
+const URL_PENDING_SCRIPT = `try{var p=new URLSearchParams(location.search);if(p.get("q")||p.get("archive")==="1"){var s=document.createElement("style");s.id="${URL_PENDING_STYLE_ID}";s.textContent="[${URL_PENDING_ATTR}]{visibility:hidden}";document.head.appendChild(s);setTimeout(function(){s.remove()},${URL_PENDING_MAX_MS})}}catch(e){}`;
 
 /**
  * Document library: categories, search and the archive switch. The search
@@ -394,8 +400,28 @@ function DocumentLibraryView({
     categoryIntro
   );
 
+  // While searching, each badge counts the matches in that category (what
+  // following the link would show), not every document in it.
+  const queryCounts = React.useMemo(() => {
+    if (!hasQuery) return null;
+    const byCategory = Object.fromEntries(
+      DOCUMENT_CATEGORIES.map((category) => [category, 0])
+    ) as Record<DocumentCategory, number>;
+    for (const doc of documents) {
+      if ((showArchived || !doc.archived) && documentMatchesQuery(doc, terms)) {
+        byCategory[doc.category] += 1;
+      }
+    }
+    return byCategory;
+  }, [documents, hasQuery, showArchived, terms]);
+
   const categoryCount = (category: DocumentCategory) =>
-    totalCounts[category] === 0 ? null : counts[category];
+    totalCounts[category] === 0
+      ? null
+      : (queryCounts ?? counts)[category];
+  const allBadgeCount = queryCounts
+    ? DOCUMENT_CATEGORIES.reduce((sum, category) => sum + queryCounts[category], 0)
+    : allCount;
 
   const resetFilters = () => {
     setQuery("");
@@ -408,7 +434,7 @@ function DocumentLibraryView({
         <CategoryLink
           href={hrefFor(null)}
           label="Всички документи"
-          count={allCount}
+          count={allBadgeCount}
           current={activeCategory === null}
         />
       </li>
@@ -545,7 +571,7 @@ function DocumentLibraryView({
                   className="inline-flex items-center gap-2 font-semibold text-foreground"
                 >
                   <span>Покажете архивни</span>
-                  {archivedCountInScope > 0 ? (
+                  {!showArchived && archivedCountInScope > 0 ? (
                     <span
                       {...pendingProps}
                       className="inline-flex min-w-6 items-center justify-center rounded-pill bg-tint-honey px-2 py-0.5 type-fine font-semibold text-ink-honey tabular-nums"
@@ -640,7 +666,9 @@ function DocumentLibraryView({
                   {hasQuery
                     ? archivedMatchesInScope > 0
                       ? "Търсените думи се срещат в архивни документи. Включете „Покажете архивни“, за да ги видите."
-                      : "Опитайте с друга ключова дума или изчистете филтрите, за да видите всички налични документи."
+                      : matchesInOtherCategories > 0
+                        ? "Отворете резултатите във всички категории – търсенето се запазва."
+                        : "Опитайте с друга ключова дума или изчистете филтрите, за да видите всички налични документи."
                     : archivedCountInScope > 0 && !showArchived
                       ? "В тази категория документи има само архивни записи. Включете „Покажете архивни“, за да ги разгледате."
                       : "В тази категория документи все още няма публикувани записи."}

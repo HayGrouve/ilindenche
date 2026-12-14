@@ -1,13 +1,7 @@
-import type { Closure, ClosureBuilding } from "@/lib/types";
+import type { Closure } from "@/lib/types";
 
-/** „Сграда“ labels for a closure or a specialist (client-safe: no zod). */
-export const CLOSURE_BUILDING_LABELS: Readonly<
-  Record<ClosureBuilding, string>
-> = {
-  both: "Сграда 1 и Сграда 2",
-  "building-1": "Сграда 1",
-  "building-2": "Сграда 2",
-};
+/** Anchor of the closures table on „Празничен календар“. */
+export const CLOSURES_ANCHOR = "nerabotni-dni";
 
 /**
  * Closures that have not ended by `todayIso` (`YYYY-MM-DD`, Sofia time),

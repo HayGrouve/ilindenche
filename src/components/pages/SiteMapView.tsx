@@ -70,7 +70,7 @@ export function SiteMapView({ breadcrumbs }: SiteMapViewProps) {
   const groups = getAllGroups();
   const projects = getAllProjects();
   const events = getAllEvents();
-  const galleryEntries = buildGalleryEntries(events, getAllAlbums());
+  const galleryEntries = buildGalleryEntries(events, getAllAlbums(), projects);
 
   return (
     <StaticPageTemplate
@@ -203,7 +203,13 @@ export function SiteMapView({ breadcrumbs }: SiteMapViewProps) {
                 <Link href={entry.href} className="link-text">
                   {entry.title}
                 </Link>
-                <span className={META}>{formatBgShortDate(entry.date)}</span>
+                {entry.date ? (
+                  <span className={META}>{formatBgShortDate(entry.date)}</span>
+                ) : (
+                  <span className={META}>
+                    Проект{entry.period ? `, ${entry.period} г.` : ""}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

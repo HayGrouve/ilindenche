@@ -9,10 +9,11 @@ import {
   OrangeSliceIcon,
 } from "@phosphor-icons/react";
 import { resolveMenuForUnit } from "@/lib/menu-parser";
-import type { AgeUnit, DayKey, WeeklyMenu } from "@/lib/types";
+import type { DayKey, WeeklyMenu } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ClosedDayNote } from "@/components/menu/TodayCards";
 import {
+  AGE_UNIT_OPTIONS,
   formatWeekArchiveLabel,
   getTodayDayKey,
   isDateWithinMenuWeek,
@@ -142,11 +143,6 @@ export function TodayMenuHomeCard({
   const laterMenu =
     selection.status === "stale" ? selection.laterMenu : null;
 
-  const units: readonly { id: AgeUnit; label: string }[] = [
-    { id: "kindergarten", label: "Детска градина" },
-    { id: "nursery", label: "Ясла (1–3 г.)" },
-  ];
-
   const selectedDayIndex = Math.max(
     0,
     activeMenu.days.findIndex((d) => d.dayKey === selectedDay?.dayKey)
@@ -178,15 +174,17 @@ export function TodayMenuHomeCard({
           aria-label="Избор на звено"
           className="grid grid-cols-2"
         >
-          {units.map((option) => (
+          {/* Same labels as the Седмично меню page */}
+          {AGE_UNIT_OPTIONS.map((option) => (
             <button
-              key={option.id}
+              key={option.value}
               type="button"
-              onClick={() => setUnit(option.id)}
-              aria-pressed={unit === option.id}
+              onClick={() => setUnit(option.value)}
+              aria-pressed={unit === option.value}
               className="segment"
             >
-              {option.label}
+              <span className="whitespace-nowrap">{option.label}</span>{" "}
+              <span className="whitespace-nowrap">({option.ageRange})</span>
             </button>
           ))}
         </div>

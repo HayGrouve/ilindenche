@@ -1,10 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  HOME_EVENTS_LIMIT,
-  selectEventsForLiveSplit,
-} from "@/components/editorial/event-schedule";
 
 const SRC_ROOT = path.resolve(__dirname, "../src");
 
@@ -45,7 +41,10 @@ function resolveImport(fromFile: string, specifier: string): string | null {
   return null;
 }
 
-/** Value (non-type) names a file imports from `specifier`. */
+/**
+ * Value (non-type) bindings an import clause creates: named imports, the
+ * default import, and a namespace import (`* as ns`, reported as `* as ns`).
+ */
 function importedValueNames(clause: string): string[] {
   const names: string[] = [];
   const braces = /\{([^}]*)\}/.exec(clause);
@@ -56,6 +55,11 @@ function importedValueNames(clause: string): string[] {
       names.push(item.split(/\s+as\s+/)[0].trim());
     }
   }
+  const outside = clause.replace(/\{[^}]*\}/, "").trim();
+  const namespace = /\*\s+as\s+([A-Za-z_$][\w$]*)/.exec(outside);
+  if (namespace) names.push(`* as ${namespace[1]}`);
+  const defaultName = /^([A-Za-z_$][\w$]*)\s*(?:,|$)/.exec(outside);
+  if (defaultName) names.push(defaultName[1]);
   return names;
 }
 
@@ -67,6 +71,17 @@ function importedValueNames(clause: string): string[] {
  * and types from one.
  */
 describe("server/client module boundary", () => {
+  it("reads named, default and namespace imports", () => {
+    expect(importedValueNames("{ Foo, type Bar, baz as qux }")).toEqual([
+      "Foo",
+      "baz",
+    ]);
+    expect(importedValueNames("Header")).toEqual(["Header"]);
+    expect(importedValueNames("helpers")).toEqual(["helpers"]);
+    expect(importedValueNames("* as menu")).toEqual(["* as menu"]);
+    expect(importedValueNames("View, { LIMIT }")).toEqual(["LIMIT", "View"]);
+  });
+
   it("imports only components and types from \"use client\" modules", () => {
     const files = listSourceFiles(SRC_ROOT);
     const violations: string[] = [];
@@ -82,6 +97,7 @@ describe("server/client module boundary", () => {
           continue;
         }
         for (const name of importedValueNames(match[1])) {
+          // A namespace object is never a component reference.
           if (!/^[A-Z][a-z]/.test(name)) {
             violations.push(
               `${path.relative(SRC_ROOT, file)} imports ${name} from ${match[2]}`
@@ -92,23 +108,5 @@ describe("server/client module boundary", () => {
     }
 
     expect(violations).toEqual([]);
-  });
-});
-
-describe("home events band selection", () => {
-  it("hands the band the 3 newest past events plus everything ahead", () => {
-    expect(HOME_EVENTS_LIMIT).toBe(3);
-    const events = [
-      "2026-12-20",
-      "2026-12-10",
-      "2026-11-30",
-      "2026-11-20",
-      "2026-11-10",
-    ].map((date) => ({ slug: date, date }));
-    expect(
-      selectEventsForLiveSplit(events, "2026-12-14", HOME_EVENTS_LIMIT).map(
-        (e) => e.slug
-      )
-    ).toEqual(["2026-12-20", "2026-12-10", "2026-11-30", "2026-11-20"]);
   });
 });

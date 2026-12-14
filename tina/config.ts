@@ -16,6 +16,7 @@ import {
   DAY_KEYS,
   DOCUMENT_CATEGORIES,
   DOCUMENT_CATEGORY_LABELS,
+  isHttpUrl,
 } from "../src/lib/types";
 import { HiddenField } from "./fields/HiddenField";
 import {
@@ -101,6 +102,17 @@ const dayKeyOptions = [
   { value: DAY_KEYS[3], label: "Четвъртък" },
   { value: DAY_KEYS[4], label: "Петък" },
 ];
+
+/**
+ * Tina `ui.validate` for an optional web address: empty is fine, anything
+ * else must be a full https:// (or http://) address.
+ */
+function validateOptionalHttpUrl(value: unknown): string | undefined {
+  if (typeof value !== "string" || value.trim() === "") return undefined;
+  return isHttpUrl(value.trim())
+    ? undefined
+    : "Адресът трябва да започва с https://";
+}
 
 function localNoonIso(now: Date = new Date()): string {
   return new Date(
@@ -857,6 +869,7 @@ export default defineConfig({
             label: "Външен адрес (по избор)",
             description:
               "Напр. директен адрес към ЦАИС ЕОП (https://app.eop.bg/...) или портал на Столична община. Не въвеждайте адрес на страница от този сайт.",
+            ui: { validate: validateOptionalHttpUrl },
           },
           {
             type: "boolean",
@@ -894,7 +907,7 @@ export default defineConfig({
             name: "kind",
             label: "Вид на съобщението",
             description:
-              "„Извънредно“ – затваряне, авария, грипна ваканция. „Информация“ – Ден на отворените врати, срокове за прием и други планирани новини. Видът се изписва пред текста.",
+              "„Извънредно“ – затваряне, авария, грипна ваканция. „Информация“ – Ден на отворените врати, срокове за прием и други планирани новини. Видът се изписва пред текста. Ако оставите полето празно, съобщението се показва като „Извънредно“.",
             options: [
               { value: "urgent", label: "Извънредно" },
               { value: "info", label: "Информация" },
@@ -1407,6 +1420,7 @@ export default defineConfig({
             label: "Свободни места в kg.sofia.bg (по избор)",
             description:
               "Адресът на страницата на ДГ № 52 в kg.sofia.bg. Отворете kg.sofia.bg, намерете нашата градина и копирайте адреса от браузъра. Бутонът „Свободни места“ на страница „Прием“ води тук; ако полето е празно, води към началото на kg.sofia.bg.",
+            ui: { validate: validateOptionalHttpUrl },
           },
           {
             type: "string",
@@ -1414,6 +1428,7 @@ export default defineConfig({
             label: "Наредба за прием на Столична община (по избор)",
             description:
               "Адрес на актуалната наредба за прием. Показва се като бутон на страница „Прием“. Оставете празно, за да скриете бутона.",
+            ui: { validate: validateOptionalHttpUrl },
           },
           {
             type: "string",
@@ -1421,6 +1436,7 @@ export default defineConfig({
             label: "Електронен дневник (по избор)",
             description:
               "Адрес на електронния дневник, напр. https://kids.onebook.bg/. Когато е попълнен, връзката „Електронен дневник“ се показва в менюто „За родителите“ и в долната част на сайта. Оставете празно, за да я скриете.",
+            ui: { validate: validateOptionalHttpUrl },
           },
           {
             type: "object",

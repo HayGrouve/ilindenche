@@ -90,6 +90,10 @@ export function WeeklyMenuView({
   );
   const activeMenu = selection.menu;
   const laterMenu = selection.laterMenu;
+  // `?sedmitsa=sledvashta` only switches when a later week is published;
+  // otherwise the page stays on the primary week (and its notice).
+  const effectiveWeekChoice: WeekChoice =
+    weekChoice === "later" && laterMenu ? "later" : "primary";
 
   // Only weeks that have ended belong in the archive.
   const archivedMenus = React.useMemo(
@@ -117,9 +121,15 @@ export function WeeklyMenuView({
       );
       if (found) return found;
     }
-    if (weekChoice === "later" && laterMenu) return laterMenu;
+    if (effectiveWeekChoice === "later" && laterMenu) return laterMenu;
     return activeMenu;
-  }, [activeMenu, laterMenu, archivedMenus, selectedArchiveSlug, weekChoice]);
+  }, [
+    activeMenu,
+    laterMenu,
+    archivedMenus,
+    selectedArchiveSlug,
+    effectiveWeekChoice,
+  ]);
 
   const isViewingArchive = Boolean(
     selectedArchiveSlug &&
@@ -250,11 +260,14 @@ export function WeeklyMenuView({
           { choice: "later", menu: laterMenu },
         ]
       : [];
+  // This week has no menu yet: say so, and describe the week on screen
+  // (not the one a `?sedmitsa=` link asked for).
+  const isFallbackSelection =
+    selection.status === "stale" || selection.status === "upcoming-only";
   const showNotPublishedNotice =
-    isLive &&
-    !isViewingArchive &&
-    weekChoice === "primary" &&
-    (selection.status === "stale" || selection.status === "upcoming-only");
+    isLive && !isViewingArchive && isFallbackSelection;
+  const showsLastPublishedMenu =
+    selection.status === "stale" && displayedMenu.slug === activeMenu?.slug;
 
   const printActions = !pdfOnly ? (
     <>
@@ -319,7 +332,7 @@ export function WeeklyMenuView({
                 <strong className="font-bold">
                   Менюто за тази седмица все още не е публикувано.
                 </strong>{" "}
-                {selection.status === "stale"
+                {showsLastPublishedMenu
                   ? "По-долу е последното публикувано меню – за седмица "
                   : "По-долу е менюто за седмица "}
                 <span className="tabular-nums">{weekLabel}</span>.
@@ -350,7 +363,9 @@ export function WeeklyMenuView({
                 onClick={() => handleSelectArchiveWeek(null)}
                 className="btn-pill"
               >
-                Към актуалната седмица
+                {isFallbackSelection
+                  ? "Към последното меню"
+                  : "Към актуалната седмица"}
               </button>
             </div>
           ) : null}
@@ -433,7 +448,7 @@ export function WeeklyMenuView({
                 <button
                   key={choice}
                   type="button"
-                  aria-pressed={weekChoice === choice}
+                  aria-pressed={effectiveWeekChoice === choice}
                   onClick={() => handleSelectWeek(choice)}
                   className="segment flex flex-col items-center justify-center leading-tight"
                 >

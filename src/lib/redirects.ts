@@ -190,13 +190,13 @@ export const TIER_1_PAGE_REDIRECT_MAP: ReadonlyArray<
   ["/gallery", "/galeriya"],
   [
     "/gallery/decata-ot-chetvarta-grupa-zdravec.html",
-    "/sabitiya/2025-04-02-uchihme-igrahme-i-se-zabavlyavahme",
+    "/sabitiya/2025-04-02-uchihme-igrahme-i-se-zabavlyavahme#snimki",
   ],
   ["/gallery/proekt-sofiya-sportuva.html", "/proekti/sofiya-sportuva"],
   // The album duplicated this event's photos and was merged into it (#38).
   [
     "/galeriya/decata-ot-chetvarta-grupa-zdravec",
-    "/sabitiya/2025-04-02-uchihme-igrahme-i-se-zabavlyavahme",
+    "/sabitiya/2025-04-02-uchihme-igrahme-i-se-zabavlyavahme#snimki",
   ],
 ];
 
@@ -388,6 +388,36 @@ export function resolveLegacyQueryStripRedirect(
   return null;
 }
 
+/** True for a source without parameters or wildcards (`/a/b`, `/a.html`). */
+function isExactSource(source: string): boolean {
+  return !/[:*()?+]/.test(source);
+}
+
+/**
+ * Each exact source in `pairs` followed by its trailing-slash form (unless
+ * that form is listed already), so `/x/` lands in one hop instead of
+ * bouncing through the generic `/:path+/` fallback first.
+ */
+export function withTrailingSlashForms(
+  pairs: ReadonlyArray<readonly [source: string, destination: string]>,
+  /** Sources listed elsewhere (e.g. `TRAILING_SLASH_LEGACY_REDIRECT_MAP`). */
+  otherSources: Iterable<string> = []
+): Array<readonly [source: string, destination: string]> {
+  const listed = new Set([...pairs.map(([source]) => source), ...otherSources]);
+  return pairs.flatMap(([source, destination]) => {
+    const slashed = `${source}/`;
+    if (
+      source === "/" ||
+      source.endsWith("/") ||
+      !isExactSource(source) ||
+      listed.has(slashed)
+    ) {
+      return [[source, destination] as const];
+    }
+    return [[source, destination] as const, [slashed, destination] as const];
+  });
+}
+
 /**
  * Pure 4-tier HTTP 301 redirect generator for `next.config.ts`.
  *
@@ -427,7 +457,15 @@ export function getLegacyRedirects(options: RedirectOptions = {}): Redirect[] {
     },
   ];
 
-  const tier1PageRedirects: Redirect[] = TIER_1_PAGE_REDIRECT_MAP.map(
+  const explicitTrailingSlashSources = [
+    ...TRAILING_SLASH_LEGACY_REDIRECT_MAP.map(([source]) => source),
+    "/kontakti/",
+  ];
+
+  const tier1PageRedirects: Redirect[] = withTrailingSlashForms(
+    TIER_1_PAGE_REDIRECT_MAP,
+    explicitTrailingSlashSources
+  ).map(
     ([source, destination]) => ({
       source,
       destination,
@@ -435,7 +473,10 @@ export function getLegacyRedirects(options: RedirectOptions = {}): Redirect[] {
     })
   );
 
-  const postAuditPageRedirects: Redirect[] = POST_AUDIT_PAGE_REDIRECT_MAP.map(
+  const postAuditPageRedirects: Redirect[] = withTrailingSlashForms(
+    POST_AUDIT_PAGE_REDIRECT_MAP,
+    explicitTrailingSlashSources
+  ).map(
     ([source, destination]) => ({
       source,
       destination,
