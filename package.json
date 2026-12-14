@@ -7,7 +7,7 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "tina:dev": "TINA_LOCAL_DEV=true tinacms dev -c \"next dev --turbopack\"",
+    "tina:dev": "TINA_LOCAL_DEV=true node --env-file-if-exists=.env.local node_modules/@tinacms/cli/bin/tinacms dev -c \"next dev --turbopack\"",
     "tina:build": "tinacms build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
