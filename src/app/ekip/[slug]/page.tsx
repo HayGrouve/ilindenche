@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PhoneIcon } from "@phosphor-icons/react/dist/ssr";
+import { menuHref } from "@/components/menu/menu-helpers";
 import { toTelHref } from "@/components/pages/format-bg";
 import {
   CONTACT_LINK,
@@ -246,7 +247,7 @@ export default async function GroupDetailPage({
               items={[
                 {
                   label: `Седмично меню (${AGE_UNIT_LABELS[group.ageUnit]})`,
-                  href: "/sedmichno-menyu",
+                  href: menuHref(group.ageUnit),
                 },
                 { label: "Дневен режим", href: "/za-roditelite/dneven-rezhim" },
                 { label: "Бланки за отсъствие", href: "/dokumenti/blanki" },

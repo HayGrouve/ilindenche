@@ -40,6 +40,8 @@ export interface ResolvedWeeklyMenuDay {
   lunchThird: ResolvedMealSlot;
   afternoonSnack: ResolvedMealSlot;
   hasNurseryDiff: boolean;
+  /** Set when the kindergarten is closed that day; shown instead of the meals. */
+  closedNote?: string;
 }
 
 export interface ResolvedWeeklyMenu {
@@ -346,6 +348,27 @@ export function parseWordMenuTable(tsv: string): ParseWordMenuResult {
   return { ok: true, days };
 }
 
+/**
+ * Keeps any „Неучебен ден“ note (`closedNote`) the editor already set, matched
+ * by `dayKey`, when a freshly pasted Word table replaces the days.
+ */
+export function carryOverClosedNotes(
+  existingDays: ReadonlyArray<
+    { dayKey?: string | null; closedNote?: string | null } | null | undefined
+  >,
+  pastedDays: readonly WeeklyMenuDay[]
+): WeeklyMenuDay[] {
+  const notes = new Map<string, string>();
+  for (const day of existingDays) {
+    const note = day?.closedNote?.trim();
+    if (day?.dayKey && note) notes.set(day.dayKey, note);
+  }
+  return pastedDays.map((day) => {
+    const note = notes.get(day.dayKey);
+    return note && !day.closedNote ? { ...day, closedNote: note } : day;
+  });
+}
+
 type PartialMealLike = {
   text?: string | null;
   allergens?: readonly AllergenKey[] | null;
@@ -422,6 +445,9 @@ export function buildNurseryOverridesFromDays(
       lunchSecond: normalizeMealEntry(rawKgDay?.lunchSecond),
       lunchThird: normalizeMealEntry(rawKgDay?.lunchThird),
       afternoonSnack: normalizeMealEntry(rawKgDay?.afternoonSnack),
+      ...(rawKgDay?.closedNote?.trim()
+        ? { closedNote: rawKgDay.closedNote.trim() }
+        : {}),
       ...(rawKgDay?.nurseryOverride
         ? { nurseryOverride: rawKgDay.nurseryOverride }
         : {}),
@@ -633,12 +659,14 @@ export function resolveMenuForUnit(
       unit
     );
 
+    const closedNote = day.closedNote?.trim() || undefined;
     const hasNurseryDiff =
-      breakfast.isNurseryDiff ||
+      !closedNote &&
+      (breakfast.isNurseryDiff ||
       lunchFirst.isNurseryDiff ||
       lunchSecond.isNurseryDiff ||
       lunchThird.isNurseryDiff ||
-      afternoonSnack.isNurseryDiff;
+        afternoonSnack.isNurseryDiff);
 
     const canonicalMeta = CANONICAL_DAY_META[day.dayKey];
 
@@ -653,6 +681,7 @@ export function resolveMenuForUnit(
       lunchThird,
       afternoonSnack,
       hasNurseryDiff,
+      ...(closedNote ? { closedNote } : {}),
     };
   });
 

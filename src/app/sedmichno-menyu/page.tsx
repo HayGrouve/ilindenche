@@ -15,14 +15,13 @@ export const metadata: Metadata = {
 export default function WeeklyMenuPage() {
   const menus = getAllWeeklyMenus();
   const siteSettings = getSiteSettings();
-  const activeMenu = menus[0] ?? null;
-  const archivedMenus = menus.slice(1);
+  // Build-time date is only the server fallback; the browser picks the week
+  // (and the „днес“ day) from the live Sofia date.
   const initialTodayIso = getSofiaDateIso();
 
   return (
     <WeeklyMenuView
-      activeMenu={activeMenu}
-      archivedMenus={archivedMenus}
+      menus={menus}
       siteSettings={siteSettings}
       initialTodayIso={initialTodayIso}
     />

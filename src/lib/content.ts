@@ -146,6 +146,24 @@ export function getLatestWeeklyMenu(): WeeklyMenu | null {
   return menus[0] ?? null;
 }
 
+/**
+ * Menus the browser may need to pick „this week“ from (newest first): every
+ * week that had not ended by `todayIso` (build time), plus the `pastCount`
+ * newest finished weeks as a fallback. The final pick happens client-side in
+ * Europe/Sofia time (`selectMenuWeek`), so a static build never freezes it.
+ */
+export function getRecentWeeklyMenus(
+  todayIso: string,
+  pastCount = 3
+): WeeklyMenu[] {
+  const menus = getAllWeeklyMenus();
+  const upcoming = menus.filter((menu) => menu.weekEnd >= todayIso);
+  const past = menus
+    .filter((menu) => menu.weekEnd < todayIso)
+    .slice(0, pastCount);
+  return [...upcoming, ...past];
+}
+
 export function getWeeklyMenuBySlug(slug: string): WeeklyMenu | null {
   if (!isSafeSlug(slug)) {
     return null;

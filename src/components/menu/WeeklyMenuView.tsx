@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import {
+  CalendarBlankIcon,
   CaretDownIcon,
   ClockCounterClockwiseIcon,
   FilePdfIcon,
@@ -33,32 +34,37 @@ import {
   countNurseryDiffMeals,
   formatWeekArchiveLabel,
   getPdfLinksForMenu,
-  getSofiaDateIso,
   getTodayIndexInMenu,
+  getWeekTabLabel,
   hasBreadNoteDiff,
   isPdfOnlyMenu,
   parseLocalIsoDate,
-  resolveInitialDayIndex,
+  selectMenuWeek,
 } from "./menu-helpers";
+import { useMenuUnit, useSofiaToday } from "./use-menu-state";
 
 export interface WeeklyMenuViewProps {
-  activeMenu: WeeklyMenu | null;
-  archivedMenus: WeeklyMenu[];
+  /** All published menus; the week to show is picked in the browser. */
+  menus: WeeklyMenu[];
   siteSettings: SiteSettings;
+  /** Build-time Sofia date: the deterministic server fallback. */
   initialTodayIso: string;
 }
+
+type WeekChoice = "primary" | "later";
 
 type DesktopViewMode = "auto" | "day";
 
 const BREADCRUMBS = [{ label: "Седмично меню" }] as const;
 
 export function WeeklyMenuView({
-  activeMenu,
-  archivedMenus,
+  menus,
   siteSettings,
   initialTodayIso,
 }: WeeklyMenuViewProps) {
-  const [unit, setUnit] = React.useState<AgeUnit>("kindergarten");
+  const { unit, setUnit } = useMenuUnit({ syncUrl: true });
+  const { todayIso, isLive } = useSofiaToday(initialTodayIso);
+  const [weekChoice, setWeekChoice] = React.useState<WeekChoice>("primary");
   const [selectedAllergens, setSelectedAllergens] = React.useState<
     AllergenKey[]
   >([]);
@@ -67,21 +73,29 @@ export function WeeklyMenuView({
   >(null);
   const [desktopViewMode, setDesktopViewMode] =
     React.useState<DesktopViewMode>("auto");
-  const [todayIso, setTodayIso] = React.useState<string>(initialTodayIso);
   const hasUserSelectedDayRef = React.useRef(false);
-
-  // Sync to the live Europe/Sofia calendar date after hydration so statically
-  // prerendered pages always highlight the real current day.
-  React.useEffect(() => {
-    const liveIso = getSofiaDateIso();
-    if (liveIso !== initialTodayIso) {
-      setTodayIso(liveIso);
-    }
-  }, [initialTodayIso]);
 
   const todayDate = React.useMemo(
     () => parseLocalIsoDate(todayIso),
     [todayIso]
+  );
+
+  // Pick the week by today's Sofia date (#32): this week, next week on the
+  // weekend, else the newest past week flagged as stale.
+  const selection = React.useMemo(
+    () => selectMenuWeek(menus, todayIso),
+    [menus, todayIso]
+  );
+  const activeMenu = selection.menu;
+  const laterMenu = selection.laterMenu;
+
+  const archivedMenus = React.useMemo(
+    () =>
+      menus.filter(
+        (item) =>
+          item.slug !== activeMenu?.slug && item.slug !== laterMenu?.slug
+      ),
+    [menus, activeMenu, laterMenu]
   );
 
   const displayedMenu = React.useMemo(() => {
@@ -91,24 +105,32 @@ export function WeeklyMenuView({
       );
       if (found) return found;
     }
+    if (weekChoice === "later" && laterMenu) return laterMenu;
     return activeMenu;
-  }, [activeMenu, archivedMenus, selectedArchiveSlug]);
+  }, [activeMenu, laterMenu, archivedMenus, selectedArchiveSlug, weekChoice]);
 
   const isViewingArchive = Boolean(
     selectedArchiveSlug &&
       activeMenu &&
-      displayedMenu?.slug !== activeMenu.slug
+      displayedMenu?.slug !== activeMenu.slug &&
+      displayedMenu?.slug !== laterMenu?.slug
   );
 
-  const [selectedDayIndex, setSelectedDayIndex] = React.useState<number>(() =>
-    displayedMenu ? resolveInitialDayIndex(displayedMenu.days, todayDate) : 0
-  );
+  // „Днес“ only once the live date is known and today is a weekday inside
+  // the shown week; never from the build date.
+  const liveTodayIndex =
+    isLive && displayedMenu
+      ? getTodayIndexInMenu(displayedMenu, todayDate)
+      : -1;
 
-  // Reset selected weekday whenever switching weeks or syncing to live today
+  const [selectedDayIndex, setSelectedDayIndex] = React.useState<number>(0);
+
+  // Open on today's day (or Monday) whenever the week or the date changes,
+  // unless the parent already picked a day themselves.
   React.useEffect(() => {
-    if (!displayedMenu || hasUserSelectedDayRef.current) return;
-    setSelectedDayIndex(resolveInitialDayIndex(displayedMenu.days, todayDate));
-  }, [displayedMenu, todayDate]);
+    if (hasUserSelectedDayRef.current) return;
+    setSelectedDayIndex(Math.max(liveTodayIndex, 0));
+  }, [displayedMenu?.slug, liveTodayIndex]);
 
   const handleSelectDay = React.useCallback((index: number) => {
     hasUserSelectedDayRef.current = true;
@@ -118,6 +140,13 @@ export function WeeklyMenuView({
   const handleSelectArchiveWeek = React.useCallback((slug: string | null) => {
     hasUserSelectedDayRef.current = false;
     setSelectedArchiveSlug(slug);
+    if (slug === null) setWeekChoice("primary");
+  }, []);
+
+  const handleSelectWeek = React.useCallback((choice: WeekChoice) => {
+    hasUserSelectedDayRef.current = false;
+    setSelectedArchiveSlug(null);
+    setWeekChoice(choice);
   }, []);
 
   const tabRefs = React.useRef<Record<AgeUnit, HTMLButtonElement | null>>({
@@ -200,7 +229,30 @@ export function WeeklyMenuView({
   const pdfOnly = isPdfOnlyMenu(displayedMenu);
   const weekLabel = formatWeekArchiveLabel(displayedMenu);
   const pdfLinks = getPdfLinksForMenu(displayedMenu);
-  const todayIndex = getTodayIndexInMenu(resolvedMenu, todayDate);
+  const todayIndex = liveTodayIndex;
+  const showWeekSwitch = Boolean(laterMenu && activeMenu && !isViewingArchive);
+  const weekOptions: readonly { choice: WeekChoice; menu: WeeklyMenu }[] =
+    activeMenu && laterMenu
+      ? [
+          { choice: "primary", menu: activeMenu },
+          { choice: "later", menu: laterMenu },
+        ]
+      : [];
+  const showNotPublishedNotice =
+    isLive &&
+    !isViewingArchive &&
+    weekChoice === "primary" &&
+    (selection.status === "stale" || selection.status === "upcoming-only");
+
+  const printActions = !pdfOnly ? (
+    <>
+      <button type="button" onClick={handlePrint} className="btn-pill">
+        <PrinterIcon className="size-5 shrink-0" aria-hidden="true" />
+        Версия за печат (табло)
+      </button>
+      <SecondaryPdfLinks links={pdfLinks} activeUnit={unit} />
+    </>
+  ) : null;
   const breadDiffersInNursery = hasBreadNoteDiff(displayedMenu);
   const allergenMatchCount = countMatchingMealsInMenu(
     resolvedMenu.days,
@@ -219,29 +271,49 @@ export function WeeklyMenuView({
             breadcrumbs={BREADCRUMBS}
             title="Седмично меню"
             dateline={<>Седмица {weekLabel}</>}
-            lead="Изберете звеното на Вашето дете, за да видите седмичното меню по дни, да отбележите алергени или да отпечатате лист за информационното табло."
+            lead={
+              // Phones go straight to the Звено switch and today's card (#42).
+              <span className="max-md:hidden">
+                Изберете звеното на Вашето дете, за да видите седмичното меню
+                по дни, да отбележите алергени или да отпечатате лист за
+                информационното табло.
+              </span>
+            }
           >
-            {/* Print + original PDF actions */}
-            {!pdfOnly ? (
-              <div className="mt-6 flex flex-wrap items-center gap-x-7">
-                <button
-                  type="button"
-                  onClick={handlePrint}
-                  className="btn-pill"
-                >
-                  <PrinterIcon
-                    className="size-5 shrink-0"
-                    aria-hidden="true"
-                  />
-                  Версия за печат (табло)
-                </button>
-                <SecondaryPdfLinks links={pdfLinks} activeUnit={unit} />
+            {/* Print + original PDF actions (on phones they follow the week) */}
+            {printActions ? (
+              <div className="mt-6 hidden flex-wrap items-center gap-x-7 md:flex">
+                {printActions}
               </div>
             ) : null}
           </PageHeader>
         </InnerPageBand>
 
         <div className={PAGE_CONTAINER}>
+          {/* This week's menu is not out yet: say so, never fake „днес“ */}
+          {showNotPublishedNotice ? (
+            <div
+              role="status"
+              className="mt-8 flex min-w-0 items-center gap-3.5 rounded-2xl border border-border/80 bg-band-warm px-5 py-4 text-foreground shadow-soft sm:px-7 sm:py-5"
+            >
+              <span
+                aria-hidden="true"
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-tint-honey text-ink-honey"
+              >
+                <CalendarBlankIcon className="size-5" />
+              </span>
+              <p>
+                <strong className="font-bold">
+                  Менюто за тази седмица все още не е публикувано.
+                </strong>{" "}
+                {selection.status === "stale"
+                  ? "По-долу е последното публикувано меню – за седмица "
+                  : "По-долу е менюто за седмица "}
+                <span className="tabular-nums">{weekLabel}</span>.
+              </p>
+            </div>
+          ) : null}
+
           {/* Archive viewing banner */}
           {isViewingArchive ? (
             <div
@@ -273,7 +345,9 @@ export function WeeklyMenuView({
           {/* Звено switch + desktop view switch */}
           <div
             className={cn(
-              isViewingArchive ? "mt-6 lg:mt-8" : PAGE_BODY_GAP,
+              isViewingArchive || showNotPublishedNotice
+                ? "mt-6 lg:mt-8"
+                : PAGE_BODY_GAP,
               "flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
             )}
           >
@@ -335,6 +409,32 @@ export function WeeklyMenuView({
             ) : null}
           </div>
 
+          {/* This week / next week, once the kitchen has sent the next menu */}
+          {showWeekSwitch ? (
+            <div
+              role="group"
+              aria-label="Изберете седмица"
+              className="mt-3 grid w-full grid-cols-2 sm:w-[28rem]"
+            >
+              {weekOptions.map(({ choice, menu }) => (
+                <button
+                  key={choice}
+                  type="button"
+                  aria-pressed={weekChoice === choice}
+                  onClick={() => handleSelectWeek(choice)}
+                  className="segment flex flex-col items-center justify-center leading-tight"
+                >
+                  <span className="whitespace-nowrap">
+                    {getWeekTabLabel(menu, todayIso)}
+                  </span>
+                  <span className="type-fine font-medium whitespace-nowrap tabular-nums">
+                    {formatWeekArchiveLabel(menu)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+
           {/* Helpful note when Ясла is active */}
           {!pdfOnly && unit === "nursery" ? (
             <p className="mt-5 max-w-[75ch] text-foreground">
@@ -368,18 +468,22 @@ export function WeeklyMenuView({
                 siteSettings={siteSettings}
               />
             ) : (
-              <>
-                <AllergenFilter
-                  selectedAllergens={selectedAllergens}
-                  onToggle={handleToggleAllergen}
-                  onClear={handleClearAllergens}
-                  matchCount={allergenMatchCount}
-                />
+              // Phones: today's card first, then allergens, the note and the
+              // print/PDF actions; md+ keeps the original order.
+              <div className="flex flex-col">
+                <div className="max-md:order-2 max-md:mt-8">
+                  <AllergenFilter
+                    selectedAllergens={selectedAllergens}
+                    onToggle={handleToggleAllergen}
+                    onClear={handleClearAllergens}
+                    matchCount={allergenMatchCount}
+                  />
+                </div>
 
                 {/* Mobile-first day view (also shown on desktop when „По дни“ is selected) */}
                 <div
                   className={cn(
-                    "mt-8 lg:mt-10",
+                    "mt-8 max-md:order-1 max-md:mt-0 lg:mt-10",
                     desktopViewMode === "auto" ? "lg:hidden" : "block"
                   )}
                 >
@@ -406,7 +510,7 @@ export function WeeklyMenuView({
                 ) : null}
 
                 {/* Allergen & nutrition disclaimer note */}
-                <Callout className="mt-8">
+                <Callout className="mt-8 max-md:order-3">
                   <p className="max-w-[75ch] text-foreground">
                     Възможни са промени в седмичното меню при доставка на
                     сезонни продукти. При хранителни алергии или специален режим
@@ -414,7 +518,13 @@ export function WeeklyMenuView({
                     съответната сграда.
                   </p>
                 </Callout>
-              </>
+
+                {printActions ? (
+                  <div className="order-4 mt-8 flex flex-wrap items-center gap-x-7 gap-y-3 md:hidden">
+                    {printActions}
+                  </div>
+                ) : null}
+              </div>
             )}
           </div>
 

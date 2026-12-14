@@ -8,43 +8,27 @@ import {
   FilePdfIcon,
   OrangeSliceIcon,
 } from "@phosphor-icons/react";
-import type { ResolvedWeeklyMenu } from "@/lib/menu-parser";
-import type { AgeUnit, DayKey } from "@/lib/types";
+import { resolveMenuForUnit } from "@/lib/menu-parser";
+import type { AgeUnit, DayKey, WeeklyMenu } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { getSofiaTodayInfo } from "./format-bg";
+import { ClosedDayNote } from "@/components/menu/TodayCards";
+import {
+  getTodayDayKey,
+  isDateWithinMenuWeek,
+  menuHref,
+  parseLocalIsoDate,
+  selectMenuWeek,
+} from "@/components/menu/menu-helpers";
+import {
+  useMenuUnit,
+  useSofiaToday,
+} from "@/components/menu/use-menu-state";
 
 export interface TodayMenuHomeCardProps {
-  kindergartenMenu: ResolvedWeeklyMenu | null;
-  nurseryMenu: ResolvedWeeklyMenu | null;
+  /** Recent and upcoming menus; the week is picked in the browser. */
+  menus: WeeklyMenu[];
+  /** Build-time Sofia date: the deterministic server fallback. */
   initialTodayIso: string;
-}
-
-function getDayKeyFromIsoDate(isoDate: string): DayKey | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
-  if (!match) return null;
-  const utcDay = new Date(
-    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
-  ).getUTCDay();
-  const weekdayMap: Record<number, DayKey | undefined> = {
-    1: "mon",
-    2: "tue",
-    3: "wed",
-    4: "thu",
-    5: "fri",
-  };
-  return weekdayMap[utcDay] ?? null;
-}
-
-function resolveDayKeyForIso(
-  days: readonly { dayKey: DayKey }[],
-  isoDate: string
-): DayKey {
-  if (days.length === 0) return "mon";
-  const dayKey = getDayKeyFromIsoDate(isoDate);
-  if (dayKey && days.some((d) => d.dayKey === dayKey)) {
-    return dayKey;
-  }
-  return days[0].dayKey;
 }
 
 const SURFACE = "card-dvor flex h-full flex-col overflow-hidden";
@@ -66,45 +50,52 @@ function mealIndex(index: number): React.CSSProperties {
 }
 
 export function TodayMenuHomeCard({
-  kindergartenMenu,
-  nurseryMenu,
+  menus,
   initialTodayIso,
 }: TodayMenuHomeCardProps) {
-  const [unit, setUnit] = React.useState<AgeUnit>("kindergarten");
-  const [todayIso, setTodayIso] = React.useState<string>(initialTodayIso);
-  const hasManualSelection = React.useRef(false);
+  const { unit, setUnit } = useMenuUnit({ syncUrl: false });
+  const { todayIso, isLive } = useSofiaToday(initialTodayIso);
 
-  const activeMenu = unit === "nursery" ? nurseryMenu : kindergartenMenu;
-
-  const [selectedDayKey, setSelectedDayKey] = React.useState<DayKey>(() =>
-    resolveDayKeyForIso(
-      kindergartenMenu?.days ?? nurseryMenu?.days ?? [],
-      initialTodayIso
-    )
+  // Pick the week by today's Sofia date (#32), in the browser.
+  const selection = React.useMemo(
+    () => selectMenuWeek(menus, todayIso),
+    [menus, todayIso]
+  );
+  const weekMenu = selection.menu;
+  const activeMenu = React.useMemo(
+    () => (weekMenu ? resolveMenuForUnit(weekMenu, unit) : null),
+    [weekMenu, unit]
   );
 
-  // Sync live Europe/Sofia date after mount only when the user has not
-  // manually selected a weekday; never depend on `unit` / `activeMenu` so
-  // switching between Детска градина and Ясла preserves the chosen weekday.
-  React.useEffect(() => {
-    const liveInfo = getSofiaTodayInfo();
-    if (liveInfo.isoDate !== initialTodayIso) {
-      setTodayIso(liveInfo.isoDate);
-      if (!hasManualSelection.current) {
-        const defaultDays = kindergartenMenu?.days ?? nurseryMenu?.days ?? [];
-        setSelectedDayKey(resolveDayKeyForIso(defaultDays, liveInfo.isoDate));
-      }
-    }
-  }, [initialTodayIso, kindergartenMenu, nurseryMenu]);
+  // Today's weekday, only once the live date is known and only when it falls
+  // inside the shown week: the build date never claims „днес“.
+  const todayDayKey = React.useMemo<DayKey | null>(() => {
+    if (!isLive || !weekMenu) return null;
+    const today = parseLocalIsoDate(todayIso);
+    const key = getTodayDayKey(today);
+    return key &&
+      isDateWithinMenuWeek(weekMenu, today) &&
+      weekMenu.days.some((d) => d.dayKey === key)
+      ? key
+      : null;
+  }, [isLive, weekMenu, todayIso]);
 
-  const handleSelectDay = React.useCallback((dayKey: DayKey) => {
-    hasManualSelection.current = true;
-    setSelectedDayKey(dayKey);
-  }, []);
+  // A day the parent picked sticks to its week; otherwise today or Monday.
+  // Switching Детска градина / Ясла keeps the chosen weekday.
+  const [manualDay, setManualDay] = React.useState<{
+    slug: string;
+    dayKey: DayKey;
+  } | null>(null);
+  const selectedDayKey: DayKey | null =
+    manualDay && manualDay.slug === weekMenu?.slug
+      ? manualDay.dayKey
+      : todayDayKey;
 
-  const todayDayKey = React.useMemo(
-    () => getDayKeyFromIsoDate(todayIso),
-    [todayIso]
+  const handleSelectDay = React.useCallback(
+    (dayKey: DayKey) => {
+      if (weekMenu) setManualDay({ slug: weekMenu.slug, dayKey });
+    },
+    [weekMenu]
   );
 
   if (!activeMenu) {
@@ -123,7 +114,7 @@ export function TodayMenuHomeCard({
             Актуалното седмично меню се публикува всяка седмица за звената
             „Детска градина“ и „Ясла“.
           </p>
-          <Link href="/sedmichno-menyu" className="btn-pill mt-auto w-full">
+          <Link href={menuHref(unit)} className="btn-pill mt-auto w-full">
             Към седмичното меню
           </Link>
         </div>
@@ -131,15 +122,22 @@ export function TodayMenuHomeCard({
     );
   }
 
-  const isCurrentWeek =
-    todayIso >= activeMenu.weekStart && todayIso <= activeMenu.weekEnd;
-
   const selectedDay =
     activeMenu.days.find((d) => d.dayKey === selectedDayKey) ??
     activeMenu.days[0];
 
   const isSelectedToday =
-    isCurrentWeek && Boolean(selectedDay) && todayDayKey === selectedDay?.dayKey;
+    Boolean(selectedDay) && todayDayKey === selectedDay?.dayKey;
+
+  // „Днес“ wording only when today is a weekday inside the shown week.
+  const heading = todayDayKey
+    ? "Днес в чинията"
+    : isLive && selection.status === "next"
+      ? "В чинията следващата седмица"
+      : "Седмично меню";
+  const showNotPublished =
+    isLive &&
+    (selection.status === "stale" || selection.status === "upcoming-only");
 
   const units: readonly { id: AgeUnit; label: string }[] = [
     { id: "kindergarten", label: "Детска градина" },
@@ -163,7 +161,7 @@ export function TodayMenuHomeCard({
           id="today-plate-heading"
           className="section-heading font-extrabold text-white"
         >
-          Днес в чинията
+          {heading}
         </h3>
         <p className="font-semibold tabular-nums">
           Седмица {activeMenu.weekLabel}
@@ -190,6 +188,13 @@ export function TodayMenuHomeCard({
           ))}
         </div>
 
+        {showNotPublished ? (
+          <p role="status" className="mt-4 font-semibold text-foreground">
+            Менюто за тази седмица все още не е публикувано. Показваме
+            последното публикувано меню.
+          </p>
+        ) : null}
+
         {/* Mon-Fri quick day selector: a green marker slides under the
             chosen day (`.day-marker`), the day cells themselves stay put. */}
         {activeMenu.hasStructuredMeals && activeMenu.days.length > 0 ? (
@@ -205,7 +210,7 @@ export function TodayMenuHomeCard({
             />
             {activeMenu.days.map((day) => {
               const selected = selectedDay?.dayKey === day.dayKey;
-              const isToday = isCurrentWeek && todayDayKey === day.dayKey;
+              const isToday = todayDayKey === day.dayKey;
               return (
                 <button
                   key={day.dayKey}
@@ -236,6 +241,9 @@ export function TodayMenuHomeCard({
                   >
                     {isToday ? "днес" : day.date}
                   </span>
+                  {day.closedNote ? (
+                    <span className="sr-only">, неучебен ден</span>
+                  ) : null}
                 </button>
               );
             })}
@@ -261,92 +269,97 @@ export function TodayMenuHomeCard({
               </p>
             ) : null}
 
-            {/* Re-keyed per unit + day so the three meals re-plate. */}
-            <dl
-              key={`${unit}-${selectedDay.dayKey}`}
-              className="mt-3 divide-y divide-border border-t border-border leading-normal"
-            >
-              <div className={MEAL_ROW} style={mealIndex(0)}>
-                <dt className={MEAL_TERM}>
-                  <span
-                    aria-hidden="true"
-                    className={cn(MEAL_DISC, "bg-tint-honey text-ink-honey")}
-                  >
-                    <BreadIcon weight="fill" className="size-5" />
-                  </span>
-                  <span>
-                    Закуска
-                    {selectedDay.breakfast.isNurseryDiff ? (
-                      <span className={MEAL_UNIT_NOTE}> (Ясла)</span>
+            {selectedDay.closedNote ? (
+              <ClosedDayNote note={selectedDay.closedNote} className="mt-3" />
+            ) : (
+              // Re-keyed per unit + day so the three meals re-plate.
+              <dl
+                key={`${unit}-${selectedDay.dayKey}`}
+                className="mt-3 divide-y divide-border border-t border-border leading-normal"
+              >
+                <div className={MEAL_ROW} style={mealIndex(0)}>
+                  <dt className={MEAL_TERM}>
+                    <span
+                      aria-hidden="true"
+                      className={cn(MEAL_DISC, "bg-tint-honey text-ink-honey")}
+                    >
+                      <BreadIcon weight="fill" className="size-5" />
+                    </span>
+                    <span>
+                      Закуска
+                      {selectedDay.breakfast.isNurseryDiff ? (
+                        <span className={MEAL_UNIT_NOTE}> (Ясла)</span>
+                      ) : null}
+                    </span>
+                  </dt>
+                  <dd className={MEAL_VALUE}>{selectedDay.breakfast.text}</dd>
+                  {selectedDay.breakfast.snack10 ? (
+                    <dd className="mt-0.5 type-meta text-muted-foreground sm:col-start-2">
+                      <span className="font-semibold text-foreground">10:00 ч.:</span>{" "}
+                      {selectedDay.breakfast.snack10}
+                    </dd>
+                  ) : null}
+                </div>
+
+                <div className={MEAL_ROW} style={mealIndex(1)}>
+                  <dt className={MEAL_TERM}>
+                    <span
+                      aria-hidden="true"
+                      className={cn(MEAL_DISC, "bg-mint-strong text-brand")}
+                    >
+                      <BowlFoodIcon weight="fill" className="size-5" />
+                    </span>
+                    Обяд
+                  </dt>
+                  <dd className={cn(MEAL_VALUE, "space-y-0.5")}>
+                    {selectedDay.lunchFirst.text ? (
+                      <p>
+                        <span className="font-semibold text-muted-foreground">I:</span>{" "}
+                        {selectedDay.lunchFirst.text}
+                      </p>
                     ) : null}
-                  </span>
-                </dt>
-                <dd className={MEAL_VALUE}>{selectedDay.breakfast.text}</dd>
-                {selectedDay.breakfast.snack10 ? (
-                  <dd className="mt-0.5 type-meta text-muted-foreground sm:col-start-2">
-                    <span className="font-semibold text-foreground">10:00 ч.:</span>{" "}
-                    {selectedDay.breakfast.snack10}
+                    {selectedDay.lunchSecond.text ? (
+                      <p>
+                        <span className="font-semibold text-muted-foreground">II:</span>{" "}
+                        {selectedDay.lunchSecond.text}
+                      </p>
+                    ) : null}
+                    {selectedDay.lunchThird.text ? (
+                      <p>
+                        <span className="font-semibold text-muted-foreground">III:</span>{" "}
+                        {selectedDay.lunchThird.text}
+                      </p>
+                    ) : null}
                   </dd>
-                ) : null}
-              </div>
+                </div>
 
-              <div className={MEAL_ROW} style={mealIndex(1)}>
-                <dt className={MEAL_TERM}>
-                  <span
-                    aria-hidden="true"
-                    className={cn(MEAL_DISC, "bg-mint-strong text-brand")}
-                  >
-                    <BowlFoodIcon weight="fill" className="size-5" />
-                  </span>
-                  Обяд
-                </dt>
-                <dd className={cn(MEAL_VALUE, "space-y-0.5")}>
-                  {selectedDay.lunchFirst.text ? (
-                    <p>
-                      <span className="font-semibold text-muted-foreground">I:</span>{" "}
-                      {selectedDay.lunchFirst.text}
-                    </p>
-                  ) : null}
-                  {selectedDay.lunchSecond.text ? (
-                    <p>
-                      <span className="font-semibold text-muted-foreground">II:</span>{" "}
-                      {selectedDay.lunchSecond.text}
-                    </p>
-                  ) : null}
-                  {selectedDay.lunchThird.text ? (
-                    <p>
-                      <span className="font-semibold text-muted-foreground">III:</span>{" "}
-                      {selectedDay.lunchThird.text}
-                    </p>
-                  ) : null}
-                </dd>
-              </div>
-
-              <div className={MEAL_ROW} style={mealIndex(2)}>
-                <dt className={MEAL_TERM}>
-                  <span
-                    aria-hidden="true"
-                    className={cn(MEAL_DISC, "bg-tint-apricot text-ink-apricot")}
-                  >
-                    <OrangeSliceIcon weight="fill" className="size-5" />
-                  </span>
-                  <span>
-                    Следобедна закуска
-                    {selectedDay.afternoonSnack.isNurseryDiff ? (
-                      <span className={MEAL_UNIT_NOTE}> (Ясла)</span>
-                    ) : null}
-                  </span>
-                </dt>
-                <dd className={MEAL_VALUE}>
-                  {selectedDay.afternoonSnack.text}
-                </dd>
-              </div>
-            </dl>
+                <div className={MEAL_ROW} style={mealIndex(2)}>
+                  <dt className={MEAL_TERM}>
+                    <span
+                      aria-hidden="true"
+                      className={cn(MEAL_DISC, "bg-tint-apricot text-ink-apricot")}
+                    >
+                      <OrangeSliceIcon weight="fill" className="size-5" />
+                    </span>
+                    <span>
+                      Следобедна закуска
+                      {selectedDay.afternoonSnack.isNurseryDiff ? (
+                        <span className={MEAL_UNIT_NOTE}> (Ясла)</span>
+                      ) : null}
+                    </span>
+                  </dt>
+                  <dd className={MEAL_VALUE}>
+                    {selectedDay.afternoonSnack.text}
+                  </dd>
+                </div>
+              </dl>
+            )}
           </div>
         ) : (
           <div className="mt-7 mb-6 border-t border-border pt-5">
             <p className="text-foreground">
-              Менюто за тази седмица е публикувано в PDF формат.
+              Менюто за седмица {activeMenu.weekLabel} е публикувано в PDF
+              формат.
             </p>
             {activeMenu.pdfUrl ? (
               <a
@@ -362,7 +375,7 @@ export function TodayMenuHomeCard({
           </div>
         )}
 
-        <Link href="/sedmichno-menyu" className="btn-pill mt-auto w-full">
+        <Link href={menuHref(unit)} className="btn-pill mt-auto w-full">
           Седмично меню и алергени
         </Link>
       </div>
