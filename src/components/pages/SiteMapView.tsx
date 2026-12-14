@@ -1,3 +1,4 @@
+import { buildGalleryEntries } from "@/components/editorial/gallery-entries";
 import Link from "next/link";
 import {
   getAllAlbums,
@@ -69,7 +70,7 @@ export function SiteMapView({ breadcrumbs }: SiteMapViewProps) {
   const groups = getAllGroups();
   const projects = getAllProjects();
   const events = getAllEvents();
-  const albums = getAllAlbums();
+  const galleryEntries = buildGalleryEntries(events, getAllAlbums());
 
   return (
     <StaticPageTemplate
@@ -131,9 +132,11 @@ export function SiteMapView({ breadcrumbs }: SiteMapViewProps) {
                 <Link href={`/dokumenti/${category}`} className="link-text">
                   {DOCUMENT_CATEGORY_LABELS[category]}
                 </Link>{" "}
-                <span className="type-meta text-muted-foreground tabular-nums">
-                  ({categoryCounts[category]})
-                </span>
+                {categoryCounts[category] > 0 ? (
+                  <span className="type-meta text-muted-foreground tabular-nums">
+                    ({categoryCounts[category]})
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -187,20 +190,20 @@ export function SiteMapView({ breadcrumbs }: SiteMapViewProps) {
 
         <section aria-labelledby="sitemap-gallery" className={SECTION}>
           <h2 id="sitemap-gallery" className={HEADING}>
-            Галерия ({albums.length})
+            Галерия ({galleryEntries.length})
           </h2>
           <ul className={LIST}>
             <li>
               <Link href="/galeriya" className="link-text">
-                Всички албуми
+                Цялата галерия
               </Link>
             </li>
-            {albums.map((album) => (
-              <li key={album.slug}>
-                <Link href={`/galeriya/${album.slug}`} className="link-text">
-                  {album.title}
+            {galleryEntries.map((entry) => (
+              <li key={`${entry.kind}-${entry.slug}`}>
+                <Link href={entry.href} className="link-text">
+                  {entry.title}
                 </Link>
-                <span className={META}>{formatBgShortDate(album.date)}</span>
+                <span className={META}>{formatBgShortDate(entry.date)}</span>
               </li>
             ))}
           </ul>

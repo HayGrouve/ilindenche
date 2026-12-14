@@ -105,7 +105,7 @@ export const TIER_1_PAGE_REDIRECT_MAP: ReadonlyArray<
   ],
   [
     "/za-roditelite/dopalnitelni-deynosti.html",
-    "/dokumenti/dopalnitelni-obrazovatelni-deynosti",
+    "/za-roditelite/dopalnitelni-deynosti",
   ],
   [
     "/za-roditelite/roditelski-sreshti.html",

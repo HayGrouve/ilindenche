@@ -130,7 +130,7 @@ describe("4-Tier 301 Legacy Redirects (ilindenche.net)", () => {
     );
     expect(
       bySource.get("/za-roditelite/dopalnitelni-deynosti.html")?.destination
-    ).toBe("/dokumenti/dopalnitelni-obrazovatelni-deynosti");
+    ).toBe("/za-roditelite/dopalnitelni-deynosti");
     expect(
       bySource.get("/gallery/proekt-sofiya-sportuva.html")?.destination
     ).toBe("/proekti/sofiya-sportuva");
