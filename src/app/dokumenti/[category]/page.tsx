@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr";
 import { DocumentLibrary } from "@/components/documents/DocumentLibrary";
+import { MarkdownProse } from "@/components/pages/MarkdownProse";
+import { formatBgShortDate } from "@/components/pages/format-bg";
 import {
+  Callout,
   InnerPageBand,
+  NewWindowNote,
   PAGE_BODY_GAP,
   PAGE_CONTAINER,
   PageHeader,
@@ -11,6 +16,7 @@ import {
   getAllDocuments,
   getDocumentCategoryCounts,
   getSiteSettings,
+  getStaticPageBySlug,
 } from "@/lib/content";
 import {
   DOCUMENT_CATEGORIES,
@@ -36,6 +42,56 @@ const CATEGORY_DESCRIPTIONS: Readonly<Record<DocumentCategory, string>> = {
   "dostap-do-informatsiya":
     "Вътрешни правила, образци и ред за подаване на заявления за достъп до обществена информация по ЗДОИ.",
 };
+
+/** Staff edit this text in TinaCMS as the page „Профил на купувача“. */
+const BUYER_PROFILE_PAGE_SLUG = "profil-na-kupuvacha";
+
+function getCategoryPage(category: DocumentCategory) {
+  return category === "profil-na-kupuvacha"
+    ? getStaticPageBySlug(BUYER_PROFILE_PAGE_SLUG)
+    : null;
+}
+
+/** „Профил на купувача“: the ЦАИС ЕОП link, then the CMS page text. */
+function BuyerProfileIntro({
+  body,
+  caisEopUrl,
+  eik,
+  shortName,
+}: {
+  body?: string;
+  caisEopUrl: string;
+  eik: string;
+  shortName: string;
+}) {
+  return (
+    <div className="min-w-0">
+      <Callout
+        title={<>Обществени поръчки на {shortName}</>}
+        action={
+          <a
+            href={caisEopUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-pill"
+          >
+            <ArrowSquareOutIcon className="size-5 shrink-0" aria-hidden="true" />
+            Отворете профила в ЦАИС ЕОП
+            <NewWindowNote />
+          </a>
+        }
+      >
+        <p className="tabular-nums">
+          ЕИК: <strong className="font-bold">{eik}</strong>
+        </p>
+        <p className="type-meta">ЦАИС ЕОП · чл. 36а от ЗОП</p>
+      </Callout>
+      {body ? (
+        <MarkdownProse content={body} className="mt-10 max-w-3xl" />
+      ) : null}
+    </div>
+  );
+}
 
 function isDocumentCategory(value: string): value is DocumentCategory {
   return (DOCUMENT_CATEGORIES as readonly string[]).includes(value);
@@ -63,7 +119,8 @@ export async function generateMetadata({
   const label = DOCUMENT_CATEGORY_LABELS[category];
   return {
     title: `${label} – Документи`,
-    description: CATEGORY_DESCRIPTIONS[category],
+    description:
+      getCategoryPage(category)?.subtitle ?? CATEGORY_DESCRIPTIONS[category],
     alternates: {
       canonical: `/dokumenti/${category}`,
     },
@@ -86,6 +143,7 @@ export default async function DocumentCategoryPage({
   const activeCounts = getDocumentCategoryCounts(false);
   const totalCounts = getDocumentCategoryCounts(true);
   const settings = getSiteSettings();
+  const buyerProfilePage = getCategoryPage(category);
 
   return (
     <div>
@@ -93,7 +151,12 @@ export default async function DocumentCategoryPage({
         <PageHeader
           breadcrumbs={[{ label: "Документи", href: "/dokumenti" }, { label }]}
           title={label}
-          lead={CATEGORY_DESCRIPTIONS[category]}
+          lead={buyerProfilePage?.subtitle ?? CATEGORY_DESCRIPTIONS[category]}
+          meta={
+            buyerProfilePage?.updatedAt
+              ? `Обновено: ${formatBgShortDate(buyerProfilePage.updatedAt)}`
+              : null
+          }
         />
       </InnerPageBand>
 
@@ -105,11 +168,19 @@ export default async function DocumentCategoryPage({
           totalCounts={totalCounts}
           activeCategory={category}
           siteInfo={{
-            eik: settings.eik,
             email: settings.email,
-            caisEopUrl: settings.caisEopUrl,
             building1Address: settings.building1.address,
           }}
+          categoryIntro={
+            category === "profil-na-kupuvacha" ? (
+              <BuyerProfileIntro
+                body={buyerProfilePage?.body}
+                caisEopUrl={settings.caisEopUrl}
+                eik={settings.eik}
+                shortName={settings.shortName}
+              />
+            ) : undefined
+          }
         />
       </div>
     </div>

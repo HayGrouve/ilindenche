@@ -745,15 +745,33 @@ export default defineConfig({
           {
             type: "string",
             name: "description",
-            label: "Кратко пояснение (по избор)",
-            ui: { component: "textarea" },
+            label: "Кратко пояснение",
+            description:
+              "По избор, ако качите PDF документ или въведете външен адрес. Без тях това е информационен запис (напр. актуален състав на Обществения съвет) и текстът тук е задължителен.",
+            ui: {
+              component: "textarea",
+              validate: (value, allValues) => {
+                const hasText =
+                  typeof value === "string" && value.trim().length > 0;
+                const hasUrl =
+                  typeof allValues?.externalUrl === "string" &&
+                  allValues.externalUrl.trim().length > 0;
+                const hasFile =
+                  typeof allValues?.file === "string" &&
+                  allValues.file.trim().length > 0;
+                if (!hasText && !hasUrl && !hasFile) {
+                  return "Моля, качете PDF документ, въведете външен адрес или напишете кратко пояснение.";
+                }
+                return undefined;
+              },
+            },
           },
           {
             type: "image",
             name: "file",
-            label: "PDF документ",
+            label: "PDF документ (по избор)",
             description:
-              "Качете официалния PDF документ. Качва се директно без преоразмеряване.",
+              "Качете официалния PDF документ. Качва се директно без преоразмеряване. Оставете празно за информационен запис без файл.",
             accept: "pdf",
             uploadDir: () => "documents",
           },
@@ -762,20 +780,7 @@ export default defineConfig({
             name: "externalUrl",
             label: "Външен адрес (по избор)",
             description:
-              "Напр. директен адрес към ЦАИС ЕОП (https://app.eop.bg/...) или портал на Столична община.",
-            ui: {
-              validate: (value, allValues) => {
-                const hasUrl =
-                  typeof value === "string" && value.trim().length > 0;
-                const hasFile =
-                  typeof allValues?.file === "string" &&
-                  allValues.file.trim().length > 0;
-                if (!hasUrl && !hasFile) {
-                  return "Моля, качете PDF документ или въведете външен адрес.";
-                }
-                return undefined;
-              },
-            },
+              "Напр. директен адрес към ЦАИС ЕОП (https://app.eop.bg/...) или портал на Столична община. Не въвеждайте адрес на страница от този сайт.",
           },
           {
             type: "boolean",

@@ -96,13 +96,18 @@ describe("Typed filesystem content loaders & Zod seed validation", () => {
     const activeOnly = getAllDocuments({ includeArchived: false });
     expect(allWithArchived.length).toBeGreaterThan(activeOnly.length);
 
+    // „Профил на купувача“ is a CMS page plus the ЦАИС ЕОП link (#40); it
+    // needs no Document entry of its own.
     const counts = getDocumentCategoryCounts(true);
     for (const category of DOCUMENT_CATEGORIES) {
+      if (category === "profil-na-kupuvacha") continue;
       expect(counts[category]).toBeGreaterThanOrEqual(1);
     }
 
-    const buyerDocs = getAllDocuments({ category: "profil-na-kupuvacha" });
-    expect(buyerDocs.some((d) => d.externalUrl?.includes("eop.bg"))).toBe(true);
+    // Information-only entries (no file, no externalUrl) load and keep text.
+    const councilDocs = getAllDocuments({ category: "obshtestven-savet" });
+    const infoOnly = councilDocs.find((d) => !d.file && !d.externalUrl);
+    expect(infoOnly?.description).toBeTruthy();
 
     const zdoiDocs = getAllDocuments({ category: "dostap-do-informatsiya" });
     expect(zdoiDocs.length).toBeGreaterThanOrEqual(1);
