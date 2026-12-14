@@ -20,11 +20,12 @@ Goal of the meeting: show the new site and the TinaCMS dashboard, answer her que
 | 5 | Live menu shows **07.12 – 11.12.2026** (last week) | Looks stale in the demo | Good live demo: paste this week's menu from Word |
 | 6 | DPO (ДЛЗД) in Settings is a placeholder | Legal page incomplete | Question 2 below |
 | 7 | Issue #12 (staff content confirmations) still open | Blocks launch, not the demo | Walk through it in the meeting |
-| 8 | Local media uploads returned **401** (missing `TINA_LOCAL_DEV`) | Image/PDF uploads failed in the demo | **Fixed on this branch** (`tina:dev` sets `TINA_LOCAL_DEV=true`). Upload to R2 not yet tested end-to-end: try one test image before the meeting |
+| 8 | Local media uploads returned **401** (missing `TINA_LOCAL_DEV`) | Image/PDF uploads failed in the demo | **Fixed on this branch** (`tina:dev` sets `TINA_LOCAL_DEV=true`). Tested 2026-12-14: upload, resize to 1600px WebP, EXIF/GPS strip, Insert, and Delete all work against R2 |
+| 9 | Uploads made during staging store the **`https://pub-….r2.dev/…` URL** in content, not `https://media.ilindenche.net/…`. `resolveMediaCdnUrl` only rewrites the canonical origin | Any photo/PDF added before launch breaks once `*.r2.dev` is disabled at cutover | Normalise `*.r2.dev` URLs to the canonical origin (on save or at render) before real content is entered. Until then, don't save real uploads |
 
 ## Demo-day checklist
 - [ ] `pnpm tina:dev` → open `http://localhost:3000/admin`, click **Enter Edit Mode**.
-- [ ] Do one test upload (image + PDF) before she arrives; delete the test file afterwards.
+- [ ] Uploads are verified working (2026-12-14). If you demo an upload, delete the file afterwards and do not save it into real content (see gap 9).
 - [ ] Have this week's Word menu file ready to paste (the parser expects 5 rows × 6 columns; the header row is skipped automatically).
 - [ ] Remember: in local mode **Save writes files on your disk only** — nothing reaches the live site until you commit and push. Say so when you demo, and afterwards either commit the real changes on a branch or `git restore content/` to discard them.
 - [ ] Ask her to bring **access to the official mailbox** `info-2206985@edu.mon.bg` (TinaCloud sends a verification email).
