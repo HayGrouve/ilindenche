@@ -39,7 +39,7 @@ export const ABOUT_DROPDOWN: NavDropdownItem = {
     {
       label: "Екип и групи",
       href: "/ekip",
-      description: "Ръководство, специалисти и всички групи",
+      description: "Ръководство, екип и всички групи",
     },
     {
       label: "Проекти",
@@ -114,7 +114,7 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
     heading: "За родителите",
     links: [
       { label: "Седмично меню", href: "/sedmichno-menyu" },
-      { label: "Прием (kg.sofia.bg)", href: "/za-roditelite/priem" },
+      { label: "Прием", href: "/za-roditelite/priem" },
       {
         label: "Документи при постъпване",
         href: "/za-roditelite/dokumenti-pri-postapvane",

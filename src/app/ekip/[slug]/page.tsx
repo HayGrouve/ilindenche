@@ -88,6 +88,7 @@ export default async function GroupDetailPage({
       <InnerPageBand>
         <PageHeader
           breadcrumbs={[
+            { label: "За нас" },
             { label: "Екип и групи", href: "/ekip" },
             { label: group.name },
           ]}

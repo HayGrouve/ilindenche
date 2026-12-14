@@ -36,6 +36,10 @@ function NavDropdown({
   const buttonRef = React.useRef<HTMLButtonElement>(null);
   const menuId = `nav-dropdown-${dropdown.id}`;
 
+  // Long lists (e.g. „За родителите“ with the e-diary) use two columns so
+  // the menu fits under the sticky header on short laptop screens.
+  const twoColumns = dropdown.items.length > 6;
+
   const isGroupActive = dropdown.items.some(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
   );
@@ -94,9 +98,12 @@ function NavDropdown({
       {isOpen ? (
         <div
           id={menuId}
-          className="nav-menu absolute top-full left-0 z-40 mt-3 w-80 rounded-2xl border border-border bg-white p-2 shadow-soft"
+          className={cn(
+            "nav-menu absolute top-full left-0 z-40 mt-3 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl border border-border bg-white p-2 shadow-soft",
+            twoColumns ? "w-[38rem]" : "w-80"
+          )}
         >
-          <ul className="flex flex-col">
+          <ul className={twoColumns ? "grid grid-cols-2 gap-x-1" : "flex flex-col"}>
             {dropdown.items.map((item) => {
               if (item.external) {
                 return (
