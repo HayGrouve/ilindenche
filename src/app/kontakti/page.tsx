@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PreschoolJsonLd } from "@/components/seo/JsonLd";
+import { pageOpenGraph } from "@/lib/seo";
 import Link from "next/link";
 import {
   EnvelopeSimpleIcon,
@@ -30,6 +32,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/kontakti",
   },
+  openGraph: pageOpenGraph({ path: "/kontakti" }),
 };
 
 /** Warm icon disc in front of a contact block. */
@@ -43,6 +46,7 @@ export default function KontaktiPage() {
 
   return (
     <div>
+      <PreschoolJsonLd />
       {/* Sunlit header band: intro + the general email and institutional ID */}
       <InnerPageBand>
         <PageHeader

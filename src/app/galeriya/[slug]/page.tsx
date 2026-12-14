@@ -1,4 +1,10 @@
 import type { Metadata } from "next";
+import {
+  TWITTER_LARGE_CARD,
+  contentTitle,
+  pageOpenGraph,
+  pickShareImage,
+} from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -34,14 +40,20 @@ export async function generateMetadata({
     };
   }
 
+  const path = `/galeriya/${album.slug}`;
   return {
-    title: `${album.title} – Галерия`,
+    title: contentTitle(`${album.title} – Галерия`),
     description:
       album.description ??
       `Албум „${album.title}“ в галерията на ДГ № 52 „Илинденче“ – София.`,
     alternates: {
-      canonical: `/galeriya/${album.slug}`,
+      canonical: path,
     },
+    openGraph: pageOpenGraph({
+      path,
+      image: pickShareImage(album.coverImage, album.coverAlt, album.photos),
+    }),
+    twitter: TWITTER_LARGE_CARD,
   };
 }
 

@@ -1,4 +1,10 @@
 import type { Metadata } from "next";
+import {
+  TWITTER_LARGE_CARD,
+  contentTitle,
+  pageOpenGraph,
+  pickShareImage,
+} from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -41,12 +47,22 @@ export async function generateMetadata({
     };
   }
 
+  const path = `/proekti/${project.slug}`;
   return {
-    title: project.title,
+    title: contentTitle(project.title),
     description: project.summary,
     alternates: {
-      canonical: `/proekti/${project.slug}`,
+      canonical: path,
     },
+    openGraph: pageOpenGraph({
+      path,
+      image: pickShareImage(
+        project.coverImage,
+        project.coverAlt,
+        project.gallery
+      ),
+    }),
+    twitter: TWITTER_LARGE_CARD,
   };
 }
 

@@ -26,10 +26,16 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  // The default share image is `opengraph-image.tsx` next to this file.
+  // Pages that set their own `openGraph` must repeat these fields (see
+  // `pageOpenGraph` in `src/lib/seo.ts`): Next replaces, not merges, it.
   openGraph: {
     type: "website",
     locale: "bg_BG",
     siteName: "ДГ № 52 „Илинденче“ – София",
+  },
+  twitter: {
+    card: "summary_large_image",
   },
 };
 

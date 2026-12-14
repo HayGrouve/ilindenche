@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PreschoolJsonLd } from "@/components/seo/JsonLd";
+import { pageOpenGraph } from "@/lib/seo";
 import Link from "next/link";
 import {
   ArrowUpRightIcon,
@@ -55,6 +57,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  openGraph: pageOpenGraph({ path: "/" }),
 };
 
 /** Link tiles next to the „Днес в чинията“ widget (which covers the menu).
@@ -120,6 +123,7 @@ export default function HomePage() {
     // Full-bleed solid bands; each keeps its content in the shared container.
     // data-flush-footer: the last band meets the forest footer directly.
     <div data-flush-footer>
+      <PreschoolJsonLd />
       {/* 1. Hero on the sun band: welcome + the two building photos in a
           sunlit courtyard. The bottom padding leaves room for the facts
           panel, which overlaps the band edge. */}
