@@ -1,4 +1,11 @@
 import type { Metadata } from "next";
+import { ArticleJsonLd } from "@/components/seo/JsonLd";
+import {
+  TWITTER_LARGE_CARD,
+  contentTitle,
+  pageOpenGraph,
+  pickShareImage,
+} from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -37,12 +44,20 @@ export async function generateMetadata({
     };
   }
 
+  const path = `/sabitiya/${event.slug}`;
   return {
-    title: event.title,
+    title: contentTitle(event.title),
     description: event.summary,
     alternates: {
-      canonical: `/sabitiya/${event.slug}`,
+      canonical: path,
     },
+    openGraph: pageOpenGraph({
+      path,
+      type: "article",
+      publishedTime: event.date,
+      image: pickShareImage(event.coverImage, event.coverAlt, event.gallery),
+    }),
+    twitter: TWITTER_LARGE_CARD,
   };
 }
 
@@ -63,6 +78,15 @@ export default async function EventDetailPage({
 
   return (
     <article>
+      <ArticleJsonLd
+        path={`/sabitiya/${event.slug}`}
+        title={event.title}
+        description={event.summary}
+        datePublished={event.date}
+        coverImage={event.coverImage}
+        coverAlt={event.coverAlt}
+        photos={event.gallery}
+      />
       <InnerPageBand>
         <PageHeader
           className="max-w-4xl"
