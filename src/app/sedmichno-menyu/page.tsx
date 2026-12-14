@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { getAllWeeklyMenus, getSiteSettings } from "@/lib/content";
 import { WeeklyMenuView } from "@/components/menu/WeeklyMenuView";
 import { getSofiaDateIso } from "@/components/menu/menu-helpers";
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/sedmichno-menyu",
   },
+  openGraph: pageOpenGraph({ path: "/sedmichno-menyu" }),
 };
 
 export default function WeeklyMenuPage() {

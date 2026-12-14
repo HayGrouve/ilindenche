@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PhoneIcon } from "@phosphor-icons/react/dist/ssr";
@@ -60,6 +61,7 @@ export async function generateMetadata({
     alternates: {
       canonical: `/ekip/${group.slug}`,
     },
+    openGraph: pageOpenGraph({ path: `/ekip/${group.slug}` }),
   };
 }
 

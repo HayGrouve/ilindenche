@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
 import { SideLinks, SidePanel } from "@/components/pages/page-parts";
@@ -12,6 +13,7 @@ export function generateMetadata(): Metadata {
       page?.subtitle ??
       "Списък с административни документи и медицински изследвания при постъпване в ДГ № 52 „Илинденче“.",
     alternates: { canonical: "/za-roditelite/dokumenti-pri-postapvane" },
+    openGraph: pageOpenGraph({ path: "/za-roditelite/dokumenti-pri-postapvane" }),
   };
 }
 

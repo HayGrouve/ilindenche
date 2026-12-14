@@ -1,42 +1,43 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { ImageResponse } from "next/og";
-import { getSiteSettings } from "@/lib/content";
-import { DEFAULT_OG_IMAGE } from "@/lib/seo";
-
 /**
- * Site-wide share image (Viber, Facebook, Messenger): the courtyard of
- * Сграда 2 above the kindergarten name. Rendered once at build time.
- * Pages with their own cover photo replace it in their `openGraph.images`.
+ * Renders the site-wide share image (Viber, Facebook, Messenger) to
+ * `public/images/og-ilindenche.jpg`: the courtyard of Сграда 2 above the
+ * kindergarten name. A static JPEG keeps the image small (a generated PNG of
+ * the photo weighed ~900 KB) and gives it one stable URL on every page.
+ *
+ * Run after changing the photo, `shortName` or the district in
+ * `content/settings/site.json`:
+ *
+ *   pnpm og:image
  */
+import { readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+// Classic JSX transform under tsx: `React` must be in scope.
+import * as React from "react";
+import { ImageResponse } from "next/og";
+import sharp from "sharp";
+import { getSiteSettings } from "../src/lib/content";
+import { DEFAULT_OG_IMAGE } from "../src/lib/seo";
 
-export const alt = DEFAULT_OG_IMAGE.alt;
-export const size = {
-  width: DEFAULT_OG_IMAGE.width,
-  height: DEFAULT_OG_IMAGE.height,
-};
-export const contentType = DEFAULT_OG_IMAGE.type;
-
-const FONT_DIR = path.join(process.cwd(), "src/components/seo/fonts");
-
-async function loadFont(file: string): Promise<Buffer> {
-  return readFile(path.join(FONT_DIR, file));
-}
-
+const ROOT = process.cwd();
+const FONT_DIR = path.join(ROOT, "src/components/seo/fonts");
+const PHOTO = path.join(ROOT, "public/images/sgrada-2.jpg");
+const OUTPUT = path.join(ROOT, "public", DEFAULT_OG_IMAGE.url);
 const PHOTO_HEIGHT = 372;
 
-export default async function OpengraphImage() {
+async function main() {
   const settings = getSiteSettings();
+  const { width, height } = DEFAULT_OG_IMAGE;
+  const font = (file: string) => readFile(path.join(FONT_DIR, file));
   const [photo, cyr400, lat400, cyr800, lat800] = await Promise.all([
-    readFile(path.join(process.cwd(), "public/images/sgrada-2.jpg")),
-    loadFont("sofia-sans-cyrillic-400-normal.woff"),
-    loadFont("sofia-sans-latin-400-normal.woff"),
-    loadFont("sofia-sans-cyrillic-800-normal.woff"),
-    loadFont("sofia-sans-latin-800-normal.woff"),
+    readFile(PHOTO),
+    font("sofia-sans-cyrillic-400-normal.woff"),
+    font("sofia-sans-latin-400-normal.woff"),
+    font("sofia-sans-cyrillic-800-normal.woff"),
+    font("sofia-sans-latin-800-normal.woff"),
   ]);
   const photoSrc = `data:image/jpeg;base64,${photo.toString("base64")}`;
 
-  return new ImageResponse(
+  const png = new ImageResponse(
     (
       <div
         style={{
@@ -48,10 +49,11 @@ export default async function OpengraphImage() {
           fontFamily: "Sofia Sans Cyrillic, Sofia Sans Latin",
         }}
       >
+        {/* eslint-disable-next-line @next/next/no-img-element -- satori markup, not a page */}
         <img
           src={photoSrc}
           alt=""
-          width={size.width}
+          width={width}
           height={PHOTO_HEIGHT}
           style={{ objectFit: "cover", objectPosition: "50% 60%" }}
         />
@@ -92,7 +94,8 @@ export default async function OpengraphImage() {
       </div>
     ),
     {
-      ...size,
+      width,
+      height,
       fonts: [
         // Fontsource splits Sofia Sans by script: Cyrillic letters come from
         // the first family, digits and „“ punctuation from the second.
@@ -103,4 +106,17 @@ export default async function OpengraphImage() {
       ],
     }
   );
+
+  const jpeg = await sharp(Buffer.from(await png.arrayBuffer()))
+    .jpeg({ quality: 80, mozjpeg: true })
+    .toBuffer();
+  await writeFile(OUTPUT, jpeg);
+  console.log(
+    `${path.relative(ROOT, OUTPUT)}: ${width}×${height}, ${Math.round(jpeg.length / 1024)} KB`
+  );
 }
+
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});

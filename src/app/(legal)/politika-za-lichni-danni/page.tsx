@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
 import {
@@ -24,6 +25,7 @@ export function generateMetadata(): Metadata {
       page?.subtitle ??
       "Политика за защита на личните данни на ДГ № 52 „Илинденче“ – София, без проследяващи бисквитки и външни тракери.",
     alternates: { canonical: "/politika-za-lichni-danni" },
+    openGraph: pageOpenGraph({ path: "/politika-za-lichni-danni" }),
   };
 }
 

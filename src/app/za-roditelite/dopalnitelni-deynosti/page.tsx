@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
 import { SideLinks, SidePanel } from "@/components/pages/page-parts";
@@ -14,6 +15,7 @@ export function generateMetadata(): Metadata {
       page?.subtitle ??
       "Допълнителни образователни дейности (ДОД) в ДГ № 52 „Илинденче“ – София: дейности, конкурси и документи.",
     alternates: { canonical: "/za-roditelite/dopalnitelni-deynosti" },
+    openGraph: pageOpenGraph({ path: "/za-roditelite/dopalnitelni-deynosti" }),
   };
 }
 

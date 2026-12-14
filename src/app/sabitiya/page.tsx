@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import Link from "next/link";
 import { EventsCatalog } from "@/components/editorial/EventsCatalog";
 import { toEventSummary } from "@/components/editorial/event-summary";
@@ -18,6 +19,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/sabitiya",
   },
+  openGraph: pageOpenGraph({ path: "/sabitiya" }),
 };
 
 export default function EventsPage() {

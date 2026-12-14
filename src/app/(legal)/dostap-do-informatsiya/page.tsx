@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
 import {
@@ -20,6 +21,7 @@ export function generateMetadata(): Metadata {
       page?.subtitle ??
       "Условия и ред за подаване на заявления за достъп до обществена информация (ЗДОИ) в ДГ № 52 „Илинденче“ – София.",
     alternates: { canonical: "/dostap-do-informatsiya" },
+    openGraph: pageOpenGraph({ path: "/dostap-do-informatsiya" }),
   };
 }
 

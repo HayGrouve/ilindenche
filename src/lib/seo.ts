@@ -17,12 +17,16 @@ export const SITE_URL = (
 export const SITE_NAME = "ДГ № 52 „Илинденче“ – София";
 export const OG_LOCALE = "bg_BG";
 
-/** Root `src/app/opengraph-image.tsx` output (path, size, alt). */
+/**
+ * Site-wide share image: a static JPEG rendered by
+ * `scripts/render-og-image.tsx` (`pnpm og:image`). One URL, no query string,
+ * so every page, the layout and the JSON-LD point at the same file.
+ */
 export const DEFAULT_OG_IMAGE = {
-  url: "/opengraph-image",
+  url: "/images/og-ilindenche.jpg",
   width: 1200,
   height: 630,
-  type: "image/png",
+  type: "image/jpeg",
   alt: "ДГ № 52 „Илинденче“ – София: двор и сграда на детската градина",
 } as const;
 
@@ -257,5 +261,92 @@ export function buildArticleJsonLd({
     image: [image?.url ?? absoluteUrl(DEFAULT_OG_IMAGE.url)],
     author: organization,
     publisher: organization,
+  };
+}
+
+/** True when a Събитие (ISO date) is today or later in Sofia time. */
+export function isUpcomingEvent(dateIso: string, todayIso: string): boolean {
+  return dateIso >= todayIso;
+}
+
+/** UTC offset of Europe/Sofia on a given day, e.g. `+02:00` or `+03:00`. */
+export function sofiaUtcOffset(dateIso: string): string {
+  const name = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Europe/Sofia",
+    timeZoneName: "longOffset",
+  })
+    .formatToParts(new Date(`${dateIso}T12:00:00Z`))
+    .find((part) => part.type === "timeZoneName")?.value;
+  const match = name?.match(/GMT([+-]\d{2}:\d{2})/);
+  return match ? match[1] : "+02:00";
+}
+
+/**
+ * `startDate` for an Event: the date alone, or date and time with the Sofia
+ * offset when the free-text time („17:00“, „от 10.30 ч.“) can be read.
+ */
+export function eventStartDate(dateIso: string, time?: string): string {
+  const match = time?.match(/(\d{1,2})[:.](\d{2})/);
+  if (!match) return dateIso;
+  const [, hours, minutes] = match;
+  if (Number(hours) > 23 || Number(minutes) > 59) return dateIso;
+  return `${dateIso}T${hours.padStart(2, "0")}:${minutes}:00${sofiaUtcOffset(dateIso)}`;
+}
+
+interface EventJsonLdInput {
+  path: string;
+  title: string;
+  description?: string;
+  date: string;
+  time?: string;
+  /** The event's Сграда, when the editor chose one. */
+  building?: Building;
+  image?: ShareImage;
+  settings: SiteSettings;
+}
+
+/**
+ * `Event` for a Събитие still ahead at build time. The location is the
+ * chosen Сграда; without one it is left out rather than guessed.
+ */
+export function buildEventJsonLd({
+  path,
+  title,
+  description,
+  date,
+  time,
+  building,
+  image,
+  settings,
+}: EventJsonLdInput): JsonLdObject {
+  const url = absoluteUrl(path);
+  const organizer = {
+    "@type": "Preschool",
+    "@id": `${SITE_URL}/#organization`,
+    name: settings.kindergartenName,
+    url: `${SITE_URL}/`,
+  };
+  return {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    "@id": `${url}#event`,
+    url,
+    name: title,
+    ...(description ? { description } : {}),
+    startDate: eventStartDate(date, time),
+    eventStatus: "https://schema.org/EventScheduled",
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    inLanguage: "bg",
+    image: [image?.url ?? absoluteUrl(DEFAULT_OG_IMAGE.url)],
+    ...(building
+      ? {
+          location: {
+            "@type": "Place",
+            name: `${settings.shortName} – ${building.label}`,
+            address: parseBgAddress(building.address),
+          },
+        }
+      : {}),
+    organizer,
   };
 }

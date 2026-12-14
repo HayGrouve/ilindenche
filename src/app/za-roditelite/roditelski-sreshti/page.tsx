@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { UpcomingParentMeetings } from "@/components/editorial/UpcomingParentMeetings";
 import { selectEventsForLiveSplit } from "@/components/editorial/event-schedule";
@@ -16,6 +17,7 @@ export function generateMetadata(): Metadata {
       page?.subtitle ??
       "График и информация за родителските срещи по групи в ДГ № 52 „Илинденче“ – София.",
     alternates: { canonical: "/za-roditelite/roditelski-sreshti" },
+    openGraph: pageOpenGraph({ path: "/za-roditelite/roditelski-sreshti" }),
   };
 }
 

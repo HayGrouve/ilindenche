@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { DocumentLibrary } from "@/components/documents/DocumentLibrary";
 import {
   InnerPageBand,
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/dokumenti",
   },
+  openGraph: pageOpenGraph({ path: "/dokumenti" }),
 };
 
 export default function DocumentsPage() {

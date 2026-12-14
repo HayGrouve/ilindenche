@@ -68,9 +68,13 @@ export function resolveImageAlt(
     return trimmed;
   }
   const title = fallbackTitle.trim();
-  return title
-    ? `Снимка към „${title}“ – ДГ № 52 „Илинденче“`
-    : "Снимка от ДГ № 52 „Илинденче“ – София";
+  if (!title) {
+    return "Снимка от ДГ № 52 „Илинденче“ – София";
+  }
+  // A title that already names the kindergarten needs no suffix.
+  return title.includes("Илинденче")
+    ? `Снимка към „${title}“`
+    : `Снимка към „${title}“ – ДГ № 52 „Илинденче“`;
 }
 
 function readJsonFile(filePath: string): unknown {

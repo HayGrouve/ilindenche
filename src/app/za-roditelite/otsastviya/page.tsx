@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { PhoneIcon } from "@phosphor-icons/react/dist/ssr";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
@@ -24,6 +25,7 @@ export function generateMetadata(): Metadata {
       page?.subtitle ??
       "Бланки за отсъствие по семейни причини и изисквания при връщане след отсъствие в ДГ № 52 „Илинденче“ – София.",
     alternates: { canonical: "/za-roditelite/otsastviya" },
+    openGraph: pageOpenGraph({ path: "/za-roditelite/otsastviya" }),
   };
 }
 
