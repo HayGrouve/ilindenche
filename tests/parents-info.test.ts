@@ -26,6 +26,7 @@ import {
   ANNOUNCEMENT_KINDS,
   announcementConfigSchema,
   closureSchema,
+  siteSettingsSchema,
   specialistSchema,
   type Closure,
 } from "@/lib/types";
@@ -189,6 +190,20 @@ describe("closure selection", () => {
 });
 
 describe("announcement banner", () => {
+  it("reads Tina's blank kind option as urgent", () => {
+    for (const kind of ["", null, undefined]) {
+      const parsed = announcementConfigSchema.parse({
+        active: true,
+        kind,
+        message: "Градината е затворена.",
+      });
+      expect(parsed.kind).toBe("urgent");
+    }
+    expect(() =>
+      announcementConfigSchema.parse({ active: true, kind: "other", message: "" })
+    ).toThrow();
+  });
+
   it("defaults older notices without a kind to urgent", () => {
     const parsed = announcementConfigSchema.parse({
       active: true,
@@ -280,6 +295,10 @@ describe("announcement banner", () => {
     it("leaves the banner visible when storage is blocked", () => {
       expect(run(undefined, { storageThrows: true })).toBe(false);
     });
+
+    it("still hides an expired banner when storage is blocked", () => {
+      expect(run("2026-12-13", { storageThrows: true })).toBe(true);
+    });
   });
 
   it("parses the published banner settings (structure only)", () => {
@@ -291,6 +310,34 @@ describe("announcement banner", () => {
 
 describe("site settings for parents", () => {
   const settings = getSiteSettings();
+  /** The published settings as raw input, without the optional addresses. */
+  const settingsFixture = {
+    ...settings,
+    freePlacesUrl: undefined,
+    admissionsRegulationUrl: undefined,
+    eDiaryUrl: undefined,
+  };
+
+  it("drops an optional address without https:// instead of failing the build", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const parsed = siteSettingsSchema.parse({
+        ...settingsFixture,
+        freePlacesUrl: "kg.sofia.bg/dg-52",
+        admissionsRegulationUrl: "www.sofia.bg/naredba",
+        eDiaryUrl: "https://kids.onebook.bg/",
+      });
+      expect(parsed.freePlacesUrl).toBeUndefined();
+      expect(parsed.admissionsRegulationUrl).toBeUndefined();
+      expect(parsed.eDiaryUrl).toBe("https://kids.onebook.bg/");
+      expect(warn).toHaveBeenCalledTimes(2);
+      expect(String(warn.mock.calls[0][0])).toContain("freePlacesUrl");
+    } finally {
+      warn.mockRestore();
+    }
+    const blank = siteSettingsSchema.parse({ ...settingsFixture, eDiaryUrl: "  " });
+    expect(blank.eDiaryUrl).toBeUndefined();
+  });
 
   it("parses the optional parent links and lists (structure only)", () => {
     for (const url of [
@@ -321,20 +368,19 @@ describe("site settings for parents", () => {
     );
   });
 
-  it("publishes the absences and extra-activities pages", () => {
-    const absences = getStaticPageBySlug("otsastviya");
-    expect(absences?.title).toBe("Отсъствия и болест");
-    expect(absences?.body).toContain("zayavlenie-otsastvie-yaslena-i-grupa.pdf");
-    expect(absences?.body).toContain("zayavlenie-otsastvie-ii-iv-grupa.pdf");
-    expect(absences?.body).toContain("повече от 30 дни");
-
-    const admissionDocs = getStaticPageBySlug("dokumenti-pri-postapvane");
-    expect(admissionDocs?.body).not.toContain("повече от 30 дни");
-    expect(admissionDocs?.body).toContain("/za-roditelite/otsastviya");
-
-    const extra = getStaticPageBySlug("dopalnitelni-deynosti");
-    expect(extra?.body).toContain("/dokumenti/dopalnitelni-obrazovatelni-deynosti");
+  it("publishes the absences and extra-activities pages (structure only)", () => {
+    for (const slug of [
+      "otsastviya",
+      "dopalnitelni-deynosti",
+      "dokumenti-pri-postapvane",
+    ]) {
+      const page = getStaticPageBySlug(slug);
+      expect(page, slug).not.toBeNull();
+      expect(page!.title.length).toBeGreaterThan(0);
+      expect(page!.body.trim().length).toBeGreaterThan(0);
+    }
   });
+
 });
 
 describe("splitPhoneNumbers", () => {

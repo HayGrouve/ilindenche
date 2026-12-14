@@ -2,13 +2,12 @@
 
 import type { Closure } from "@/lib/types";
 import {
-  CLOSURE_BUILDING_LABELS,
+  CLOSURES_ANCHOR,
   formatClosureRange,
   getUpcomingClosures,
 } from "./closures";
+import { BUILDING_CHOICE_LABELS } from "@/components/shared/building-choices";
 import { useSofiaToday } from "@/components/shared/use-sofia-today";
-
-export const CLOSURES_ANCHOR = "nerabotni-dni";
 
 export interface ClosuresTableProps {
   closures: readonly Closure[];
@@ -72,7 +71,7 @@ export function ClosuresTable({ closures, initialTodayIso }: ClosuresTableProps)
                   </td>
                   <td className="px-4 py-3.5 align-top">{closure.reason}</td>
                   <td className="px-4 py-3.5 align-top whitespace-nowrap">
-                    {CLOSURE_BUILDING_LABELS[closure.building]}
+                    {BUILDING_CHOICE_LABELS[closure.building]}
                   </td>
                   {showDuty ? (
                     <td className="px-4 py-3.5 align-top">

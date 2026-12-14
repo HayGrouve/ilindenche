@@ -110,6 +110,32 @@ const optionalSafeHttpUrlSchema = optionalNonEmptyString.refine(
   }
 );
 
+/** True for an absolute `http(s)://` address that the URL parser accepts. */
+export function isHttpUrl(value: string): boolean {
+  if (!/^https?:\/\//i.test(value)) return false;
+  try {
+    new URL(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * An optional web address in site settings. One without `http(s)://` is
+ * dropped with a build warning instead of failing the whole build, so the
+ * page just hides that link. The CMS asks for `https://` before saving.
+ */
+function lenientOptionalHttpUrlSchema(field: string) {
+  return optionalNonEmptyString.transform((value) => {
+    if (value === undefined || isHttpUrl(value)) return value;
+    console.warn(
+      `[site settings] Ignoring ${field} "${value}": it must start with https:// (the link is hidden).`
+    );
+    return undefined;
+  });
+}
+
 const dateStringSchema = z
   .union([z.string(), z.date()])
   .transform((value) => {
@@ -156,16 +182,24 @@ export const buildingContactSchema = z.object({
 
 export type BuildingContact = z.infer<typeof buildingContactSchema>;
 
+/** An optional select left blank in TinaCMS may arrive as "" or null. */
+function blankSelectToUndefined(value: unknown): unknown {
+  return value === "" || value === null ? undefined : value;
+}
+
 export const ANNOUNCEMENT_KINDS = ["urgent", "info"] as const;
 export type AnnouncementKind = (typeof ANNOUNCEMENT_KINDS)[number];
 
 export const announcementConfigSchema = z.object({
   active: z.boolean().default(false),
-  /** Missing on older files: those notices were always shown as urgent. */
-  kind: z
-    .enum(ANNOUNCEMENT_KINDS)
-    .nullish()
-    .transform((value) => value ?? "urgent"),
+  /** Missing, null or blank ("" from Tina's empty option) means urgent. */
+  kind: z.preprocess(
+    blankSelectToUndefined,
+    z
+      .enum(ANNOUNCEMENT_KINDS)
+      .optional()
+      .transform((value) => value ?? "urgent")
+  ),
   message: z.string().default(""),
   linkHref: optionalNonEmptyString,
   linkLabel: optionalNonEmptyString,
@@ -178,13 +212,9 @@ export const announcementConfigSchema = z.object({
 
 export type AnnouncementConfig = z.infer<typeof announcementConfigSchema>;
 
-export const CLOSURE_BUILDINGS = ["both", ...BUILDINGS] as const;
-export type ClosureBuilding = (typeof CLOSURE_BUILDINGS)[number];
-
-/** An optional select left blank in TinaCMS may arrive as "" or null. */
-function blankSelectToUndefined(value: unknown): unknown {
-  return value === "" || value === null ? undefined : value;
-}
+/** A Сграда choice that can also mean both buildings (closures, specialists). */
+export const BUILDING_CHOICES = ["both", ...BUILDINGS] as const;
+export type BuildingChoice = (typeof BUILDING_CHOICES)[number];
 
 /** One non-working period: a single day when `to` is empty. */
 export const closureSchema = z
@@ -196,7 +226,7 @@ export const closureSchema = z
     building: z.preprocess(
       blankSelectToUndefined,
       z
-        .enum(CLOSURE_BUILDINGS)
+        .enum(BUILDING_CHOICES)
         .optional()
         .transform((value) => value ?? "both")
     ),
@@ -226,7 +256,7 @@ export const specialistSchema = z.object({
   role: z.string().min(1),
   building: z.preprocess(
     blankSelectToUndefined,
-    z.enum(CLOSURE_BUILDINGS).optional()
+    z.enum(BUILDING_CHOICES).optional()
   ),
   consultationHours: optionalNonEmptyString,
 });
@@ -242,9 +272,11 @@ export const siteSettingsSchema = z.object({
   email: z.string().email(),
   admissionsPortalUrl: safeHttpUrlSchema,
   caisEopUrl: safeHttpUrlSchema,
-  freePlacesUrl: optionalSafeHttpUrlSchema,
-  admissionsRegulationUrl: optionalSafeHttpUrlSchema,
-  eDiaryUrl: optionalSafeHttpUrlSchema,
+  freePlacesUrl: lenientOptionalHttpUrlSchema("freePlacesUrl"),
+  admissionsRegulationUrl: lenientOptionalHttpUrlSchema(
+    "admissionsRegulationUrl"
+  ),
+  eDiaryUrl: lenientOptionalHttpUrlSchema("eDiaryUrl"),
   building1: buildingContactSchema,
   building2: buildingContactSchema,
   director: z.object({

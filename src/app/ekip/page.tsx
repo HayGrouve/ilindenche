@@ -7,7 +7,7 @@ import {
   PhoneIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { GroupDirectory } from "@/components/pages/GroupDirectory";
-import { CLOSURE_BUILDING_LABELS } from "@/components/pages/closures";
+import { BUILDING_CHOICE_LABELS } from "@/components/shared/building-choices";
 import { toTelHref } from "@/components/pages/format-bg";
 import {
   BAND_PADDING,
@@ -181,7 +181,7 @@ export default function EkipPage() {
                       {person.building ? (
                         <div>
                           <dt className={FACT_LABEL}>Сграда</dt>
-                          <dd>{CLOSURE_BUILDING_LABELS[person.building]}</dd>
+                          <dd>{BUILDING_CHOICE_LABELS[person.building]}</dd>
                         </div>
                       ) : null}
                       {person.consultationHours ? (

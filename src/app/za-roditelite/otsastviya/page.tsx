@@ -9,7 +9,7 @@ import {
   SideLinks,
   SidePanel,
 } from "@/components/pages/page-parts";
-import { CLOSURE_BUILDING_LABELS } from "@/components/pages/closures";
+import { BUILDING_CHOICE_LABELS } from "@/components/shared/building-choices";
 import { isMedicalStaffRole } from "@/components/pages/medical-staff";
 import { getSiteSettings, getStaticPageBySlug } from "@/lib/content";
 
@@ -68,7 +68,7 @@ export default function OtsastviyaPage() {
                 <p className="type-meta text-muted-foreground">
                   {person.role}
                   {person.building
-                    ? ` · ${CLOSURE_BUILDING_LABELS[person.building]}`
+                    ? ` · ${BUILDING_CHOICE_LABELS[person.building]}`
                     : null}
                 </p>
                 {person.consultationHours ? (
