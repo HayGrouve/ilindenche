@@ -237,12 +237,15 @@ export const weeklyMenuDaySchema = z.object({
   dayLabel: z.string().min(1),
   shortLabel: z.string().min(1),
   date: z.string().min(1),
-  breakfast: breakfastEntrySchema,
-  lunchFirst: mealEntrySchema,
-  lunchSecond: mealEntrySchema,
-  lunchThird: mealEntrySchema,
-  afternoonSnack: mealEntrySchema,
+  // Meals may be left empty on a closed day (`closedNote`).
+  breakfast: breakfastEntrySchema.default({}),
+  lunchFirst: mealEntrySchema.default({}),
+  lunchSecond: mealEntrySchema.default({}),
+  lunchThird: mealEntrySchema.default({}),
+  afternoonSnack: mealEntrySchema.default({}),
   nurseryOverride: nurseryOverrideSchema.optional(),
+  /** Optional „Неучебен ден – Коледа“: the kindergarten is closed that day. */
+  closedNote: optionalNonEmptyString,
 });
 
 export type WeeklyMenuDay = z.infer<typeof weeklyMenuDaySchema>;

@@ -267,7 +267,8 @@ export function countMatchingMealsInDay(
   day: ResolvedWeeklyMenuDay,
   selected: readonly AllergenKey[]
 ): number {
-  if (selected.length === 0) {
+  // A closed day (`closedNote`) serves no meals, so nothing can match.
+  if (selected.length === 0 || day.closedNote) {
     return 0;
   }
   return getDayAllSlots(day).filter((slot) =>
@@ -299,7 +300,10 @@ export function countNurseryDiffMeals(
 ): number {
   return days.reduce(
     (total, day) =>
-      total + getDayAllSlots(day).filter((slot) => slot.isNurseryDiff).length,
+      day.closedNote
+        ? total
+        : total +
+          getDayAllSlots(day).filter((slot) => slot.isNurseryDiff).length,
     0
   );
 }
@@ -381,4 +385,192 @@ export function formatWeekArchiveLabel(
     return `${startDay}.${startMonth} – ${endDay}.${endMonth}.${endYear}`;
   }
   return `${startDay}.${startMonth}.${startYear} – ${endDay}.${endMonth}.${endYear}`;
+}
+
+// ---------------------------------------------------------------------------
+// Week selection by today's date (Europe/Sofia), computed in the browser.
+// ---------------------------------------------------------------------------
+
+/** Adds `days` calendar days to an ISO `YYYY-MM-DD` date. */
+export function addDaysIso(isoDate: string, days: number): string {
+  const date = parseLocalIsoDate(isoDate);
+  date.setDate(date.getDate() + days);
+  return toLocalIsoDate(date);
+}
+
+/** Returns the Monday (ISO `YYYY-MM-DD`) of the Mon–Sun week containing `isoDate`. */
+export function getWeekMondayIso(isoDate: string): string {
+  const jsDay = parseLocalIsoDate(isoDate).getDay(); // 0 = Sun … 6 = Sat
+  const offset = jsDay === 0 ? -6 : 1 - jsDay;
+  return addDaysIso(isoDate, offset);
+}
+
+/** True for Saturday and Sunday. */
+export function isWeekendIso(isoDate: string): boolean {
+  const jsDay = parseLocalIsoDate(isoDate).getDay();
+  return jsDay === 0 || jsDay === 6;
+}
+
+type MenuWeekRange = Pick<WeeklyMenu, "weekStart" | "weekEnd">;
+
+/** True when the menu's `[weekStart, weekEnd]` overlaps the Mon–Sun week starting `mondayIso`. */
+function menuCoversWeek(menu: MenuWeekRange, mondayIso: string): boolean {
+  const sundayIso = addDaysIso(mondayIso, 6);
+  return menu.weekStart <= sundayIso && menu.weekEnd >= mondayIso;
+}
+
+/**
+ * Where a menu's week sits relative to today's Mon–Sun week:
+ * `this`, `next` (the following week), `later`, or `past`.
+ */
+export type MenuWeekRelation = "this" | "next" | "later" | "past";
+
+export function getMenuWeekRelation(
+  menu: MenuWeekRange,
+  todayIso: string
+): MenuWeekRelation {
+  const monday = getWeekMondayIso(todayIso);
+  if (menuCoversWeek(menu, monday)) return "this";
+  const nextMonday = addDaysIso(monday, 7);
+  if (menuCoversWeek(menu, nextMonday)) return "next";
+  return menu.weekStart > nextMonday ? "later" : "past";
+}
+
+/**
+ * - `current`: the menu for the week that contains today.
+ * - `next`: weekend, and next week's menu is already published.
+ * - `stale`: this week's menu is not published; showing the newest past week.
+ * - `upcoming-only`: nothing current or past, only a future week exists.
+ * - `none`: no menus at all.
+ */
+export type MenuWeekStatus =
+  | "current"
+  | "next"
+  | "stale"
+  | "upcoming-only"
+  | "none";
+
+export interface MenuWeekSelection<T extends MenuWeekRange> {
+  menu: T | null;
+  status: MenuWeekStatus;
+  /** The nearest published week after `menu` that has not ended yet, if any. */
+  laterMenu: T | null;
+}
+
+/**
+ * Picks the Седмично меню to show for `todayIso` (Europe/Sofia, `YYYY-MM-DD`):
+ * 1. the week that contains today;
+ * 2. on Saturday and Sunday, next week's menu when it is published;
+ * 3. otherwise the newest past week (`stale`), so the page can say so.
+ */
+export function selectMenuWeek<T extends MenuWeekRange>(
+  menus: readonly T[],
+  todayIso: string
+): MenuWeekSelection<T> {
+  if (menus.length === 0) {
+    return { menu: null, status: "none", laterMenu: null };
+  }
+
+  const ascending = [...menus].sort((a, b) =>
+    a.weekStart < b.weekStart ? -1 : a.weekStart > b.weekStart ? 1 : 0
+  );
+  const monday = getWeekMondayIso(todayIso);
+  const nextMonday = addDaysIso(monday, 7);
+
+  const findLater = (shown: T): T | null =>
+    ascending.find(
+      (candidate) =>
+        candidate.weekStart > shown.weekStart && candidate.weekEnd >= todayIso
+    ) ?? null;
+
+  const thisWeek = ascending.find((m) => menuCoversWeek(m, monday)) ?? null;
+  const nextWeek = ascending.find((m) => menuCoversWeek(m, nextMonday)) ?? null;
+
+  if (isWeekendIso(todayIso) && nextWeek) {
+    return { menu: nextWeek, status: "next", laterMenu: findLater(nextWeek) };
+  }
+  if (thisWeek) {
+    return { menu: thisWeek, status: "current", laterMenu: findLater(thisWeek) };
+  }
+
+  const past = ascending.filter((m) => m.weekStart < monday);
+  const newestPast = past[past.length - 1];
+  if (newestPast) {
+    return { menu: newestPast, status: "stale", laterMenu: findLater(newestPast) };
+  }
+
+  const firstFuture = ascending[0];
+  return {
+    menu: firstFuture,
+    status: "upcoming-only",
+    laterMenu: findLater(firstFuture),
+  };
+}
+
+/** Bulgarian tab label for a week relative to today. */
+export function getWeekTabLabel(
+  menu: Pick<WeeklyMenu, "weekStart" | "weekEnd" | "weekLabel">,
+  todayIso: string
+): string {
+  switch (getMenuWeekRelation(menu, todayIso)) {
+    case "this":
+      return "Тази седмица";
+    case "next":
+      return "Следваща седмица";
+    case "past":
+      return "Последно публикувано";
+    default:
+      return `Седмица ${formatWeekArchiveLabel(menu)}`;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Звено deep links (`?zveno=yasla|gradina`) and the per-device remembered choice
+// ---------------------------------------------------------------------------
+
+export const MENU_PATH = "/sedmichno-menyu";
+export const ZVENO_PARAM = "zveno";
+const ZVENO_BY_UNIT: Readonly<Record<AgeUnit, string>> = {
+  nursery: "yasla",
+  kindergarten: "gradina",
+};
+const MENU_UNIT_STORAGE_KEY = "ilindenche:menu-zveno";
+
+/** Maps a `?zveno=` value (`yasla` / `gradina`) to an `AgeUnit`, or `null`. */
+export function unitFromZvenoParam(
+  value: string | null | undefined
+): AgeUnit | null {
+  const normalized = value?.trim().toLowerCase();
+  if (normalized === "yasla") return "nursery";
+  if (normalized === "gradina") return "kindergarten";
+  return null;
+}
+
+/** The `?zveno=` value for an `AgeUnit`. */
+export function zvenoParamForUnit(unit: AgeUnit): string {
+  return ZVENO_BY_UNIT[unit];
+}
+
+/** Link to the Седмично меню page, opened on the given Звено. */
+export function menuHref(unit?: AgeUnit | null): string {
+  return unit ? `${MENU_PATH}?${ZVENO_PARAM}=${ZVENO_BY_UNIT[unit]}` : MENU_PATH;
+}
+
+/** Last Звено chosen on this device (localStorage), or `null`. Browser only. */
+export function readStoredMenuUnit(): AgeUnit | null {
+  try {
+    const stored = window.localStorage.getItem(MENU_UNIT_STORAGE_KEY);
+    return stored === "nursery" || stored === "kindergarten" ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Remembers the chosen Звено on this device. Browser only; never throws. */
+export function storeMenuUnit(unit: AgeUnit): void {
+  try {
+    window.localStorage.setItem(MENU_UNIT_STORAGE_KEY, unit);
+  } catch {
+    // Storage blocked or full: the choice simply is not remembered.
+  }
 }

@@ -167,27 +167,38 @@ export function DesktopWeekTable({
                     </span>
                   </th>
 
-                  <MealTableCell
-                    slot={day.breakfast}
-                    snack10={day.breakfast.snack10}
-                    selectedAllergens={selectedAllergens}
-                  />
-                  <MealTableCell
-                    slot={day.lunchFirst}
-                    selectedAllergens={selectedAllergens}
-                  />
-                  <MealTableCell
-                    slot={day.lunchSecond}
-                    selectedAllergens={selectedAllergens}
-                  />
-                  <MealTableCell
-                    slot={day.lunchThird}
-                    selectedAllergens={selectedAllergens}
-                  />
-                  <MealTableCell
-                    slot={day.afternoonSnack}
-                    selectedAllergens={selectedAllergens}
-                  />
+                  {day.closedNote ? (
+                    <td
+                      colSpan={5}
+                      className="px-4 py-4 align-top type-lead font-semibold text-foreground"
+                    >
+                      {day.closedNote}
+                    </td>
+                  ) : (
+                    <>
+                      <MealTableCell
+                        slot={day.breakfast}
+                        snack10={day.breakfast.snack10}
+                        selectedAllergens={selectedAllergens}
+                      />
+                      <MealTableCell
+                        slot={day.lunchFirst}
+                        selectedAllergens={selectedAllergens}
+                      />
+                      <MealTableCell
+                        slot={day.lunchSecond}
+                        selectedAllergens={selectedAllergens}
+                      />
+                      <MealTableCell
+                        slot={day.lunchThird}
+                        selectedAllergens={selectedAllergens}
+                      />
+                      <MealTableCell
+                        slot={day.afternoonSnack}
+                        selectedAllergens={selectedAllergens}
+                      />
+                    </>
+                  )}
                 </tr>
               );
             })}

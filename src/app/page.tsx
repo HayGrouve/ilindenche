@@ -29,10 +29,9 @@ import {
 } from "@/components/pages/page-parts";
 import {
   getAllGroups,
-  getLatestWeeklyMenu,
+  getRecentWeeklyMenus,
   getSiteSettings,
 } from "@/lib/content";
-import { resolveMenuForUnit } from "@/lib/menu-parser";
 import type { BuildingId } from "@/lib/types";
 
 const BUILDING_PHOTOS: Readonly<
@@ -99,16 +98,11 @@ const BAND_HEADER =
 
 export default function HomePage() {
   const settings = getSiteSettings();
-  const latestMenu = getLatestWeeklyMenu();
   const groups = getAllGroups();
 
-  const resolvedKindergarten = latestMenu
-    ? resolveMenuForUnit(latestMenu, "kindergarten")
-    : null;
-  const resolvedNursery = latestMenu
-    ? resolveMenuForUnit(latestMenu, "nursery")
-    : null;
+  // The week itself is picked in the browser (Sofia time), not at build time.
   const initialTodayIso = getSofiaTodayInfo().isoDate;
+  const recentMenus = getRecentWeeklyMenus(initialTodayIso);
 
   const buildings = [settings.building1, settings.building2];
   const buildingLabels = Object.fromEntries(
@@ -224,8 +218,7 @@ export default function HomePage() {
           <Reveal className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
             <div className="reveal-item lg:col-span-7">
               <TodayMenuHomeCard
-                kindergartenMenu={resolvedKindergarten}
-                nurseryMenu={resolvedNursery}
+                menus={recentMenus}
                 initialTodayIso={initialTodayIso}
               />
             </div>
