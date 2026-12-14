@@ -2,11 +2,12 @@
 
 Goal of the meeting: show the new site and the TinaCMS dashboard, answer her questions using [`CMS-GUIDE-BG.md`](./CMS-GUIDE-BG.md), and **register the official TinaCloud account together** (her = Seat 1 Owner, developer = Seat 2 Admin; see [ADR-0001](./adr/0001-vercel-pro-tina-r2-stack.md)).
 
-## Status (as of 2026-12-14)
+## Status (as of 2026-12-15)
 
 **Done**
-- Site is live on Vercel production at `https://ilindenche.vercel.app`, matching `main` (PR #27, deployed 2026-12-10). Old `ilindenche.net` is untouched.
-- Content migrated: 13 events, 33 documents, 11 groups, 13 static pages, 3 projects, 1 album, 5 weekly menus.
+- Site is live on Vercel production at `https://ilindenche.vercel.app`, matching `main` (PR #55, deployed 2026-12-15). Old `ilindenche.net` is untouched.
+- Content: 13 events, 32 documents, 11 groups, 15 static pages, 3 projects, 5 weekly menus. There are no albums: the one album duplicated an event and was merged into it, and Галерия is now built from event and project photos.
+- **Pre-production review done (#54, PR #55).** What changed and what to show is in [What's new since the review](#whats-new-since-the-review-pr-55).
 - Media served from the R2 staging bucket (`*.r2.dev`).
 - CMS schema, Bulgarian labels and guardrails for non-technical staff are in place (PR #24).
 
@@ -16,12 +17,13 @@ Goal of the meeting: show the new site and the TinaCMS dashboard, answer her que
 | 1 | **TinaCloud not set up** — `NEXT_PUBLIC_TINA_CLIENT_ID` / `TINA_TOKEN` are empty locally and absent in Vercel | CMS only works on your machine in local mode | Register in the meeting (see below) |
 | 2 | `/admin` returns **404** on Vercel until TinaCloud credentials exist | No hosted editor yet | **Build command fixed in #30**: `vercel.json` runs `tina:build` once `NEXT_PUBLIC_TINA_CLIENT_ID` and `TINA_TOKEN` are set. After the meeting, add both to Vercel (Production + Preview) and redeploy |
 | 3 | S3/R2 env vars are set for **Production only**, not Preview | Uploads won't work on preview deploys | Add to Preview if you test CMS on previews |
-| 4 | Vercel plan: ADR-0001 requires **Pro** before launch | Hobby ToS forbids non-personal use | Confirm who pays (~$20/mo) — see questions |
-| 5 | Our menu is **one week behind**: we show 07.12 – 11.12.2026; ilindenche.net already has **14.12 – 18.12.2026** (checked 2026-12-14) | Looks stale in the demo | Good live demo: enter this week's menu in the meeting. The paste field needs the **Word file** (a PDF loses the table), so ask her to bring it. PDFs on the old site: Детска градина `/download-184/`, Ясла `/download-183/`. Its link „Меню 07 - 11.12.26 ЯСЛА“ (`/download-182/`) actually opens the 14–18.12 kindergarten menu, so mention it |
-| 6 | DPO (ДЛЗД) in Settings is a placeholder | Legal page incomplete | Question 2 below |
+| 4 | Vercel plan: ADR-0001 requires **Pro** before launch | Hobby ToS forbids non-personal use | Confirm who pays (~$20/mo) — question 17 |
+| 5 | Our menu is **one week behind**: we have 07.12 – 11.12.2026; ilindenche.net already has **14.12 – 18.12.2026** (checked 2026-12-14). Since #55 the site no longer passes it off as this week: it shows „Менюто за тази седмица все още не е публикувано“ above the last menu | Visible notice in the demo | Good live demo: enter this week's menu in the meeting. The paste field needs the **Word file** (a PDF loses the table), so ask her to bring it. PDFs on the old site: Детска градина `/download-184/`, Ясла `/download-183/`. Its link „Меню 07 - 11.12.26 ЯСЛА“ (`/download-182/`) actually opens the 14–18.12 kindergarten menu, so mention it |
+| 6 | DPO (ДЛЗД) in Settings is a placeholder, and the placeholder text shows publicly on `/kontakti` and `/politika-za-lichni-danni` | Legal page incomplete | Question 9 below |
 | 7 | Issue #12 (staff content confirmations) still open | Blocks launch, not the demo | Walk through it in the meeting |
 | 8 | Local media uploads returned **401** (missing `TINA_LOCAL_DEV`) | Image/PDF uploads failed in the demo | **Fixed** (#28/#29: `tina:dev` sets `TINA_LOCAL_DEV=true` and loads `.env.local`). Tested 2026-12-14: upload, resize to 1600px WebP, EXIF/GPS strip, Insert, and Delete all work against R2 |
 | 9 | Uploads made during staging stored the **`https://pub-….r2.dev/…` URL** in content | Photos/PDFs added before launch would break once `*.r2.dev` is disabled at cutover | **Fixed in #29**: image/PDF fields and `beforeSubmit` store `https://media.ilindenche.net/…`; the site also tolerates stored `r2.dev` URLs. Real uploads are safe to save |
+| 10 | New pages and fields from #55 are built but empty until staff supply the content (#35, #36, #43, #44, #45, #46) | Sections stay hidden; nothing broken shows | Collect in the meeting: see [Content to collect](#content-to-collect-for-the-new-pages) |
 
 ## Demo-day checklist
 - [ ] `pnpm tina:dev` → open `http://localhost:3000/admin`, click **Enter Edit Mode**.
@@ -29,7 +31,43 @@ Goal of the meeting: show the new site and the TinaCMS dashboard, answer her que
 - [ ] Have this week's Word menu file ready to paste (the parser expects 5 rows × 6 columns; the header row is skipped automatically).
 - [ ] Remember: in local mode **Save writes files on your disk only** — nothing reaches the live site until you commit and push. Say so when you demo, and afterwards either commit the real changes on a branch or `git restore content/` to discard them.
 - [ ] Ask her to bring **access to the official mailbox** `info-2206985@edu.mon.bg` (TinaCloud sends a verification email).
-- [ ] Print or open `docs/CMS-GUIDE-BG.md` and fill in your contact details in section 12.
+- [ ] Print or open `docs/CMS-GUIDE-BG.md` and fill in your contact details in section 12. The guide is updated for #55: the menu can be published as soon as the kitchen sends it, and sections 8 and 9 cover the new banner and settings fields.
+- [ ] Optional live demo: add the Christmas closure in **Настройки на сайта → Неработни дни и ваканции** and show it appear on the home page and `/za-roditelite/praznichen-kalendar` (needs the real dates from her).
+
+## What's new since the review (PR #55)
+
+Worth showing on the live site:
+- **Седмично меню:** the week is chosen by today's date (Sofia time). Next week can be published early and gets a „Следваща седмица“ tab. A day can be marked closed („Неучебен ден…“). Ясла group pages open the Ясла menu.
+- **New parent pages:** „Отсъствия и болест“ (`/za-roditelite/otsastviya`) and „Допълнителни дейности“ (`/za-roditelite/dopalnitelni-deynosti`). Both are in the „За родителите“ menu and footer.
+- **Прием:** a „Свободни места“ block at the top, which the home „Прием“ tile links to.
+- **Документи:** multi-word search (e.g. „заявление отсъствие“). Обществен съвет no longer links to itself. Профил на купувача links to the kindergarten's own ЦАИС ЕОП page.
+- **Галерия:** shows photos from every event and project. Events have previous/next links and a link to their project, and upcoming events are listed separately.
+- **Контакти on a phone:** two „Обадете се“ buttons at the top.
+- **Извънредно съобщение:** can be marked „Информация“ instead of „Извънредно“, can end on a date, and stays hidden for the tab after a parent closes it.
+- **Old-site links:** `/priem/`, `/dod/` and the free-places page redirect, and unknown pages show a Bulgarian 404. Shared links show a photo in Viber and Facebook.
+
+New optional fields in the CMS (they render nothing while empty):
+
+| Where in the CMS | Field | Used for |
+|---|---|---|
+| Настройки на сайта | Свободни места в kg.sofia.bg | Direct button in the „Свободни места“ block |
+| Настройки на сайта | Електронен дневник | Link in the menu and footer (pre-filled from the old site) |
+| Настройки на сайта | Специалисти и администрация | Section on `/ekip`; a „Медицинска сестра“ also appears on the absences page |
+| Настройки на сайта | Неработни дни и ваканции | Table on the holiday calendar plus a home-page line |
+| Извънредно съобщение | Вид на съобщението, Показване до | Prefix and end date |
+| Седмично меню → ден | Неучебен ден / затворено | Replaces that day's meals |
+| Събитие | Начален час, Сграда, Това е родителска среща, Свързани проекти | Upcoming events, the parent-meetings page, project pages |
+
+## Content to collect for the new pages
+
+These overlap with questions 12 and 14; use them to make the answers specific.
+- [ ] **#35** Open `https://kg.sofia.bg/#/kindergarten/59` with her and confirm it is ДГ 52 (kg.sofia.bg blocks automated checks). If it is, paste it into „Свободни места в kg.sofia.bg“.
+- [ ] **#36** Absences: whom parents notify, how and by what time; what applies after 30+ days; whether to publish a medical-staff contact.
+- [ ] **#43** ДОД: age, days and hours, building, provider, price and contact for each activity.
+- [ ] **#44** Specialists and admin staff she agrees to publish (name, role, building, consultation hours).
+- [ ] **#45** Is OneBook (`kids.onebook.bg`) still the e-diary? If not, clear the field.
+- [ ] **#46** 2026/27 non-working days, Christmas closure first, and the duty kindergarten if there is one.
+- [ ] Ask her to confirm the three April 2025 road-safety events belong to the БДП project (linked by inference in #55).
 
 ## TinaCloud setup in the meeting (the Seat 1 / Seat 2 step)
 1. She registers at TinaCloud with the official kindergarten email (no GitHub account needed) and verifies it from the mailbox.
@@ -48,7 +86,7 @@ Goal of the meeting: show the new site and the TinaCMS dashboard, answer her que
 
 **Седмично меню**
 4. Кой подготвя менюто и в какъв вид го получавате — Word таблица, сканиран PDF, снимка?
-5. Кога искате новото меню да се появява на сайта — в петък следобед или в понеделник сутрин? (Сайтът показва менюто с най-късна дата.)
+5. Кога обикновено получавате менюто за следващата седмица? (Сайтът вече сам показва менюто за текущата седмица, така че можете да го публикувате веднага щом го получите.)
 6. Менюто за Ясла различава ли се всяка седмица, или само понякога?
 7. Трябва ли да публикуваме и подписан/сканиран PDF на менюто (изискване на РЗИ или на общината)?
 
