@@ -68,7 +68,10 @@ describe("Typed filesystem content loaders & Zod seed validation", () => {
     );
 
     for (const menu of menus) {
-      expect(menu.days.length).toBeGreaterThan(0);
+      // Structured days, or a PDF-only (archived) menu.
+      expect(
+        menu.days.length > 0 || Boolean(menu.pdfKindergarten || menu.pdfNursery)
+      ).toBe(true);
       expect(resolveMenuForUnit(menu, "kindergarten").days).toHaveLength(menu.days.length);
       expect(resolveMenuForUnit(menu, "nursery").days).toHaveLength(menu.days.length);
     }
