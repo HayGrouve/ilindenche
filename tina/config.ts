@@ -1,4 +1,9 @@
-import { defineConfig, type TinaField } from "tinacms";
+import { defineConfig, type Collection, type TinaField } from "tinacms";
+import {
+  canonicalizeMediaUrls,
+  resolveMediaCdnUrl,
+  toCanonicalMediaUrls,
+} from "../src/lib/media-url";
 import { slugifyBg, slugifyDatedBg } from "../src/lib/slugify-bg";
 import {
   AGE_UNITS,
@@ -303,6 +308,56 @@ function createGalleryField(
   };
 }
 
+/**
+ * Image/PDF fields store the canonical `https://media.ilindenche.net/...` URL
+ * but preview through `NEXT_PUBLIC_S3_CDN_URL` (the `*.r2.dev` staging URL
+ * before launch), so previews keep working in the editor during staging.
+ */
+function withCanonicalMediaFieldUi(fields: TinaField[]): TinaField[] {
+  return fields.map((field) => {
+    if (field.type === "image") {
+      return {
+        ...field,
+        ui: {
+          ...field.ui,
+          format: (value: string) => resolveMediaCdnUrl(value) ?? "",
+          parse: (value: string) => (value ? toCanonicalMediaUrls(value) : ""),
+        },
+      } as TinaField;
+    }
+    if (field.type === "object" && "fields" in field && Array.isArray(field.fields)) {
+      return { ...field, fields: withCanonicalMediaFieldUi(field.fields) } as TinaField;
+    }
+    return field;
+  });
+}
+
+/**
+ * Makes every collection save media under the canonical
+ * `https://media.ilindenche.net/...` origin. The staging media handler hands
+ * out `https://pub-<id>.r2.dev/...` URLs, which break once the R2 development
+ * URL is disabled at launch. Image fields are handled by their `parse` hook;
+ * `beforeSubmit` also catches links in rich text and any other string field.
+ */
+function withCanonicalMediaUrls(collections: Collection[]): Collection[] {
+  return collections.map((collection) => {
+    const existingBeforeSubmit = collection.ui?.beforeSubmit;
+    return {
+      ...collection,
+      ...("fields" in collection && Array.isArray(collection.fields)
+        ? { fields: withCanonicalMediaFieldUi(collection.fields) }
+        : {}),
+      ui: {
+        ...collection.ui,
+        beforeSubmit: async (args) => {
+          const nextValues = (await existingBeforeSubmit?.(args)) ?? args.values;
+          return canonicalizeMediaUrls(nextValues);
+        },
+      },
+    } as Collection;
+  });
+}
+
 const branch =
   process.env.NEXT_PUBLIC_TINA_BRANCH ||
   process.env.VERCEL_GIT_COMMIT_REF ||
@@ -326,7 +381,7 @@ export default defineConfig({
     },
   },
   schema: {
-    collections: [
+    collections: withCanonicalMediaUrls([
       // 1. WeeklyMenu (Седмично меню)
       {
         name: "menu",
@@ -1246,6 +1301,6 @@ export default defineConfig({
           },
         ],
       },
-    ],
+    ]),
   },
 });
