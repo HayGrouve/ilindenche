@@ -1,6 +1,8 @@
+import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { describe, expect, it } from "vitest";
 import {
   CANONICAL_PASSTHROUGH_LEGACY_URLS,
+  CURRENT_MENU_DOWNLOAD_IDS,
   DEFAULT_MEDIA_CDN_URL,
   getLegacyRedirects,
   resolveLegacyQueryStripRedirect,
@@ -207,8 +209,9 @@ describe("4-Tier 301 Legacy Redirects (ilindenche.net)", () => {
   });
 
   it("covers both Cyrillic /uploads/*.pdf files (decoded, RFC 3986 literal parens, and %28/%29)", () => {
-    const uploadRules = redirects.filter((rule) =>
-      rule.source.startsWith("/uploads/")
+    const uploadRules = redirects.filter(
+      (rule) =>
+        rule.source.startsWith("/uploads/") && rule.source.endsWith(".pdf")
     );
     expect(uploadRules.length).toBeGreaterThanOrEqual(6);
 
@@ -289,5 +292,86 @@ describe("4-Tier 301 Legacy Redirects (ilindenche.net)", () => {
     expect(wwwRule).toBeDefined();
     expect(wwwRule?.destination).toBe("https://ilindenche.net/:path*");
     expect("statusCode" in (wwwRule ?? {}) && wwwRule?.statusCode).toBe(301);
+  });
+});
+
+/**
+ * Resolves a request path the way Next.js does for `redirects()` with
+ * `skipTrailingSlashRedirect: true`: first matching rule wins, strict
+ * trailing-slash matching, host-constrained rules skipped (apex requests).
+ */
+function resolveRedirect(
+  rules: ReturnType<typeof getLegacyRedirects>,
+  pathname: string
+): string | null {
+  for (const rule of rules) {
+    if (rule.has?.some((h) => h.type === "host")) continue;
+    const match = getPathMatch(rule.source, {
+      strict: true,
+      removeUnnamedParams: true,
+    })(pathname);
+    if (match) return rule.destination;
+  }
+  return null;
+}
+
+describe("Old-site pages added after the audit (#33)", () => {
+  const redirects = getLegacyRedirects({
+    mediaCdnUrl: DEFAULT_MEDIA_CDN_URL,
+    siteUrl: "https://ilindenche.net",
+  });
+
+  const cases: ReadonlyArray<readonly [source: string, destination: string]> = [
+    ["/priem", "/za-roditelite/priem"],
+    ["/priem/", "/za-roditelite/priem"],
+    ["/priem/svobodni-mesta.html", "/za-roditelite/priem#svobodni-mesta"],
+    ["/priem/nova-stranitsa.html", "/za-roditelite/priem"],
+    ["/priem/nyakakva/papka/", "/za-roditelite/priem"],
+    ["/dod", "/za-roditelite/dopalnitelni-deynosti"],
+    ["/dod/", "/za-roditelite/dopalnitelni-deynosti"],
+    ["/dod/obyava.html", "/za-roditelite/dopalnitelni-deynosti"],
+    ["/dod/arhiv/", "/za-roditelite/dopalnitelni-deynosti"],
+    ["/download-182/", "/sedmichno-menyu"],
+    ["/download-183/", "/sedmichno-menyu"],
+    ["/download-184/", "/sedmichno-menyu"],
+    ["/download-182", "/sedmichno-menyu"],
+    ["/download-184", "/sedmichno-menyu"],
+    ["/za-nas/profil-na-kupuvacha", "/dokumenti/profil-na-kupuvacha"],
+    ["/za-nas/karta-na-sayta", "/karta-na-sayta"],
+    [
+      "/uploads/dentity.eop.bg/Account/Login",
+      "/dokumenti/profil-na-kupuvacha",
+    ],
+  ];
+
+  it.each(cases)("redirects %s to %s in one hop", (source, destination) => {
+    const landed = resolveRedirect(redirects, source);
+    expect(landed).toBe(destination);
+
+    // One hop: the landing path itself must not match any redirect rule.
+    const landingPath = destination.split("#")[0];
+    expect(
+      resolveRedirect(redirects, landingPath),
+      `${destination} would redirect again`
+    ).toBeNull();
+  });
+
+  it("sends every current Weekly Menu download to the live menu, ahead of the /download-:id catch-all", () => {
+    expect(CURRENT_MENU_DOWNLOAD_IDS).toEqual([182, 183, 184]);
+    for (const id of CURRENT_MENU_DOWNLOAD_IDS) {
+      expect(TIER_2_DOWNLOAD_MAP.some(([mapped]) => mapped === id)).toBe(false);
+    }
+
+    // Unknown downloads still fall through to the Document library.
+    expect(resolveRedirect(redirects, "/download-999/")).toBe("/dokumenti");
+    // Archived R2 copies are unchanged.
+    expect(resolveRedirect(redirects, "/download-180/")).toBe(
+      `${DEFAULT_MEDIA_CDN_URL}/menus/2026-12-07-detska-gradina.pdf`
+    );
+  });
+
+  it("keeps the generic trailing-slash fallback for other paths", () => {
+    expect(resolveRedirect(redirects, "/sedmichno-menyu/")).toBe("/:path+");
+    expect(resolveRedirect(redirects, "/za-roditelite/priem")).toBeNull();
   });
 });
