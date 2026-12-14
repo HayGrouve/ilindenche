@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { serializeJsonLd } from "@/components/seo/JsonLd";
-import { getAllEvents, getSiteSettings } from "@/lib/content";
+import { getAllEvents, getSiteSettings, resolveImageAlt } from "@/lib/content";
 import {
   DEFAULT_OG_IMAGE,
   SITE_NAME,
   absoluteUrl,
   buildArticleJsonLd,
+  buildEventJsonLd,
   buildPreschoolJsonLd,
   contentTitle,
+  eventStartDate,
+  isUpcomingEvent,
   pageOpenGraph,
   parseBgAddress,
   parseWorkingHours,
@@ -155,5 +158,66 @@ describe("buildArticleJsonLd / serializeJsonLd", () => {
     const json = serializeJsonLd(data);
     expect(json).not.toContain("</script>");
     expect(JSON.parse(json)).toEqual(data);
+  });
+});
+
+describe("resolveImageAlt (share image alt)", () => {
+  it("does not repeat the name when the title already has it", () => {
+    const alt = resolveImageAlt(
+      undefined,
+      "Ден на народните будители в ДГ № 52 „Илинденче“"
+    );
+    expect(alt).toBe("Снимка към „Ден на народните будители в ДГ № 52 „Илинденче““");
+    expect(alt.split("Илинденче").length - 1).toBe(1);
+  });
+
+  it("names the kindergarten once for every Събитие cover", () => {
+    for (const event of getAllEvents()) {
+      expect(event.coverAlt.split("Илинденче").length - 1).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+describe("Event JSON-LD for upcoming Събития", () => {
+  it("treats today and later (Sofia dates) as upcoming", () => {
+    expect(isUpcomingEvent("2026-12-14", "2026-12-14")).toBe(true);
+    expect(isUpcomingEvent("2027-01-05", "2026-12-14")).toBe(true);
+    expect(isUpcomingEvent("2026-12-13", "2026-12-14")).toBe(false);
+  });
+
+  it("reads free-text times with the Sofia offset (summer and winter)", () => {
+    expect(eventStartDate("2027-06-01", "17:00")).toBe("2027-06-01T17:00:00+03:00");
+    expect(eventStartDate("2027-01-15", "от 9.30 ч.")).toBe("2027-01-15T09:30:00+02:00");
+    expect(eventStartDate("2027-01-15", "следобед")).toBe("2027-01-15");
+    expect(eventStartDate("2027-01-15")).toBe("2027-01-15");
+  });
+
+  it("uses the chosen Сграда as location and leaves it out otherwise", () => {
+    const settings = getSiteSettings();
+    const withBuilding = buildEventJsonLd({
+      path: "/sabitiya/koleden-praznik",
+      title: "Коледен празник",
+      date: "2027-12-20",
+      time: "10:00",
+      building: settings.building2,
+      settings,
+    });
+    expect(withBuilding).toMatchObject({
+      "@type": "Event",
+      url: "https://ilindenche.net/sabitiya/koleden-praznik",
+      startDate: "2027-12-20T10:00:00+02:00",
+      location: {
+        "@type": "Place",
+        name: `${settings.shortName} – ${settings.building2.label}`,
+      },
+    });
+    const withoutBuilding = buildEventJsonLd({
+      path: "/sabitiya/x",
+      title: "X",
+      date: "2027-12-20",
+      settings,
+    });
+    expect(withoutBuilding.location).toBeUndefined();
+    expect(withoutBuilding.startDate).toBe("2027-12-20");
   });
 });

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { ClosuresTable } from "@/components/pages/ClosuresTable";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
@@ -14,6 +15,7 @@ export function generateMetadata(): Metadata {
       page?.subtitle ??
       "Празничен календар, почивни дни и традиционни тържества в ДГ № 52 „Илинденче“ – София.",
     alternates: { canonical: "/za-roditelite/praznichen-kalendar" },
+    openGraph: pageOpenGraph({ path: "/za-roditelite/praznichen-kalendar" }),
   };
 }
 

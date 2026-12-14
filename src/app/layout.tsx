@@ -5,6 +5,7 @@ import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { getSofiaDateIso } from "@/lib/sofia-date";
 import { getAnnouncementBanner, getSiteSettings } from "@/lib/content";
+import { DEFAULT_OG_IMAGE, OG_LOCALE, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
 
 // Sofia Sans is the official typeface of the City of Sofia (variable weight).
@@ -27,13 +28,13 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
-  // The default share image is `opengraph-image.tsx` next to this file.
   // Pages that set their own `openGraph` must repeat these fields (see
   // `pageOpenGraph` in `src/lib/seo.ts`): Next replaces, not merges, it.
   openGraph: {
     type: "website",
-    locale: "bg_BG",
-    siteName: "ДГ № 52 „Илинденче“ – София",
+    locale: OG_LOCALE,
+    siteName: SITE_NAME,
+    images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",

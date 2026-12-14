@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
 import {
@@ -26,6 +27,7 @@ export function generateMetadata(): Metadata {
       page?.subtitle ??
       "Декларация за достъпност на сайта на ДГ № 52 „Илинденче“ (ilindenche.net) съгласно чл. 58в от ЗЕУ, EN 301 549 V3.2.1 (WCAG 2.1 AA) и процедурата пред МИДТ.",
     alternates: { canonical: "/deklaratsiya-za-dostapnost" },
+    openGraph: pageOpenGraph({ path: "/deklaratsiya-za-dostapnost" }),
   };
 }
 

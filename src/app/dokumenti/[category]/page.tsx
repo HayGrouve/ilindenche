@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr";
 import { DocumentLibrary } from "@/components/documents/DocumentLibrary";
@@ -124,6 +125,7 @@ export async function generateMetadata({
     alternates: {
       canonical: `/dokumenti/${category}`,
     },
+    openGraph: pageOpenGraph({ path: `/dokumenti/${category}` }),
   };
 }
 

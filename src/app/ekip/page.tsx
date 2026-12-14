@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import {
   ClockIcon,
   EnvelopeSimpleIcon,
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/ekip",
   },
+  openGraph: pageOpenGraph({ path: "/ekip" }),
 };
 
 /** Warm icon disc in front of each leadership fact. */

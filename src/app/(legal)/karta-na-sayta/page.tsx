@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { SiteMapView } from "@/components/pages/SiteMapView";
 
 export const metadata: Metadata = {
@@ -8,6 +9,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/karta-na-sayta",
   },
+  openGraph: pageOpenGraph({ path: "/karta-na-sayta" }),
 };
 
 export default function KartaNaSaytaPage() {

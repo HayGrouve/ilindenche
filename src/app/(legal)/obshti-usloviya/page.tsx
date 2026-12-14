@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
 import { SideLinks, SidePanel } from "@/components/pages/page-parts";
@@ -12,6 +13,7 @@ export function generateMetadata(): Metadata {
       page?.subtitle ??
       "Общи условия за ползване на официалния уебсайт на Общинска детска градина № 52 „Илинденче“ – София.",
     alternates: { canonical: "/obshti-usloviya" },
+    openGraph: pageOpenGraph({ path: "/obshti-usloviya" }),
   };
 }
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
 import {
@@ -23,6 +24,7 @@ export function generateMetadata(): Metadata {
       page?.subtitle ??
       "Информация за прием на деца в Ясла и Детска градина в ДГ № 52 „Илинденче“ през системата ИСОДЗ (kg.sofia.bg).",
     alternates: { canonical: "/za-roditelite/priem" },
+    openGraph: pageOpenGraph({ path: "/za-roditelite/priem" }),
   };
 }
 

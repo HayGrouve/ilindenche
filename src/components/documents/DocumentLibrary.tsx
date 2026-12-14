@@ -214,6 +214,21 @@ function CategoryLink({
 const URL_SYNC_DELAY_MS = 300;
 
 /**
+ * Marks the parts of the server-rendered (unfiltered) library that a shared
+ * `?q=` / `?archive=1` link would otherwise flash before hydration.
+ */
+const URL_PENDING_ATTR = "data-doc-url-pending";
+const URL_PENDING_STYLE_ID = "doc-url-pending-style";
+
+/**
+ * Runs while the HTML is parsed, before the fallback below paints: when the
+ * URL carries a filter, hide the unfiltered results until the client view
+ * reads the URL (see `DocumentLibraryFromUrl`). Adds a `<style>` to `<head>`
+ * rather than touching a React-rendered element, so hydration is unaffected.
+ */
+const URL_PENDING_SCRIPT = `try{var p=new URLSearchParams(location.search);if(p.get("q")||p.get("archive")==="1"){var s=document.createElement("style");s.id="${URL_PENDING_STYLE_ID}";s.textContent="[${URL_PENDING_ATTR}]{visibility:hidden}";document.head.appendChild(s)}}catch(e){}`;
+
+/**
  * Document library: categories, search and the archive switch. The search
  * (`q`) and archive (`archive=1`) state live in the URL, so a search can be
  * linked and survives switching category. `useSearchParams` makes this part
@@ -222,23 +237,30 @@ const URL_SYNC_DELAY_MS = 300;
  */
 export function DocumentLibrary(props: DocumentLibraryProps) {
   return (
-    <React.Suspense
-      fallback={
-        <DocumentLibraryView
-          {...props}
-          initialQuery=""
-          initialShowArchived={false}
-          syncToUrl={false}
-        />
-      }
-    >
-      <DocumentLibraryFromUrl {...props} />
-    </React.Suspense>
+    <>
+      <script dangerouslySetInnerHTML={{ __html: URL_PENDING_SCRIPT }} />
+      <React.Suspense
+        fallback={
+          <DocumentLibraryView
+            {...props}
+            initialQuery=""
+            initialShowArchived={false}
+            syncToUrl={false}
+            urlPending
+          />
+        }
+      >
+        <DocumentLibraryFromUrl {...props} />
+      </React.Suspense>
+    </>
   );
 }
 
 function DocumentLibraryFromUrl(props: DocumentLibraryProps) {
   const searchParams = useSearchParams();
+  React.useEffect(() => {
+    document.getElementById(URL_PENDING_STYLE_ID)?.remove();
+  }, []);
   return (
     <DocumentLibraryView
       {...props}
@@ -282,6 +304,8 @@ interface DocumentLibraryViewProps extends DocumentLibraryProps {
   initialQuery: string;
   initialShowArchived: boolean;
   syncToUrl: boolean;
+  /** Server fallback: results are hidden while a URL filter is pending. */
+  urlPending?: boolean;
 }
 
 function DocumentLibraryView({
@@ -295,7 +319,9 @@ function DocumentLibraryView({
   initialQuery,
   initialShowArchived,
   syncToUrl,
+  urlPending = false,
 }: DocumentLibraryViewProps) {
+  const pendingProps = urlPending ? { [URL_PENDING_ATTR]: "" } : {};
   const [query, setQuery] = React.useState(initialQuery);
   const [showArchived, setShowArchived] = React.useState(initialShowArchived);
   useUrlSync(syncToUrl, { query, showArchived });
@@ -319,11 +345,6 @@ function DocumentLibraryView({
     return documents.filter((doc) => doc.category === activeCategory);
   }, [documents, activeCategory]);
 
-  const archivedCountInScope = React.useMemo(
-    () => categoryScopedDocuments.filter((doc) => doc.archived).length,
-    [categoryScopedDocuments]
-  );
-
   const trimmedQuery = query.trim();
   const terms = React.useMemo(() => parseSearchQuery(query), [query]);
   const hasQuery = terms.length > 0;
@@ -334,6 +355,14 @@ function DocumentLibraryView({
     [categoryScopedDocuments, terms]
   );
 
+  // Archived documents in this category that match the search (all of
+  // them while the search is empty): the „скрити архивни“ note and the
+  // switch badge count only what the switch would actually add.
+  const archivedCountInScope = React.useMemo(
+    () => matchingInScope.filter((doc) => doc.archived).length,
+    [matchingInScope]
+  );
+
   const filteredDocuments = React.useMemo(
     () => matchingInScope.filter((doc) => showArchived || !doc.archived),
     [matchingInScope, showArchived]
@@ -341,9 +370,7 @@ function DocumentLibraryView({
 
   // Hidden archived matches here, and matches in the other categories, so an
   // empty result can point somewhere useful.
-  const archivedMatchesInScope = showArchived
-    ? 0
-    : matchingInScope.filter((doc) => doc.archived).length;
+  const archivedMatchesInScope = showArchived ? 0 : archivedCountInScope;
 
   const matchesInOtherCategories = React.useMemo(() => {
     if (!hasQuery || activeCategory === null) {
@@ -480,6 +507,7 @@ function DocumentLibraryView({
 
             {/* Live results summary */}
             <p
+              {...pendingProps}
               aria-live="polite"
               className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-foreground tabular-nums"
             >
@@ -518,7 +546,10 @@ function DocumentLibraryView({
                 >
                   <span>Покажете архивни</span>
                   {archivedCountInScope > 0 ? (
-                    <span className="inline-flex min-w-6 items-center justify-center rounded-pill bg-tint-honey px-2 py-0.5 type-fine font-semibold text-ink-honey tabular-nums">
+                    <span
+                      {...pendingProps}
+                      className="inline-flex min-w-6 items-center justify-center rounded-pill bg-tint-honey px-2 py-0.5 type-fine font-semibold text-ink-honey tabular-nums"
+                    >
                       {archivedCountInScope}
                     </span>
                   ) : null}
@@ -588,6 +619,7 @@ function DocumentLibraryView({
         {/* Document rows OR empty state */}
         {!showSearch ? null : filteredDocuments.length === 0 ? (
           <section
+            {...pendingProps}
             aria-label="Няма намерени документи"
             className="card-dvor p-6 sm:p-8"
           >
@@ -646,7 +678,7 @@ function DocumentLibraryView({
             </div>
           </section>
         ) : (
-          <section aria-labelledby="documents-list-heading">
+          <section {...pendingProps} aria-labelledby="documents-list-heading">
             <h2 id="documents-list-heading" className="sr-only">
               Списък с документи
             </h2>

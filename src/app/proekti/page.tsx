@@ -1,5 +1,6 @@
 import type * as React from "react";
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { Reveal } from "@/components/home/Reveal";
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/proekti",
   },
+  openGraph: pageOpenGraph({ path: "/proekti" }),
 };
 
 const META_TERM = "type-meta text-muted-foreground";
