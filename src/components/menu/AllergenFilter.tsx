@@ -18,6 +18,8 @@ export function AllergenFilter({
   onClear,
   matchCount,
 }: AllergenFilterProps) {
+  // Unique per instance: the menu page renders one for phones, one for md+.
+  const headingId = React.useId();
   const hasSelection = selectedAllergens.length > 0;
   const statusSummary = formatAllergenHighlightSummary(
     selectedAllergens,
@@ -26,12 +28,12 @@ export function AllergenFilter({
 
   return (
     <section
-      aria-labelledby="allergen-filter-heading"
+      aria-labelledby={headingId}
       className="print:hidden"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-6">
         <h2
-          id="allergen-filter-heading"
+          id={headingId}
           className="type-h3 font-bold text-foreground"
         >
           Отбележете алергени

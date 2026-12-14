@@ -61,24 +61,6 @@ export interface MenuPdfLink {
 }
 
 /**
- * Returns today's calendar date (`YYYY-MM-DD`) in Europe/Sofia time so SSR
- * and client hydration always agree on the kindergarten's local day.
- */
-export function getSofiaDateIso(date: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Europe/Sofia",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
-
-  const year = parts.find((p) => p.type === "year")?.value ?? "2026";
-  const month = parts.find((p) => p.type === "month")?.value ?? "01";
-  const day = parts.find((p) => p.type === "day")?.value ?? "01";
-  return `${year}-${month}-${day}`;
-}
-
-/**
  * Parses a `YYYY-MM-DD` string into a local-noon Date to avoid UTC/DST shifts.
  */
 export function parseLocalIsoDate(isoDate: string): Date {
@@ -95,23 +77,11 @@ export function parseLocalIsoDate(isoDate: string): Date {
 /**
  * Formats a Date into `YYYY-MM-DD` using its local calendar fields.
  */
-export function toLocalIsoDate(date: Date): string {
+function toLocalIsoDate(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
-}
-
-/**
- * Resolves a JS Date to a Monday–Friday weekday index (0–4).
- * Saturday (6) and Sunday (0) fall back to Monday (0).
- */
-export function getActiveWeekdayIndex(date: Date = new Date()): number {
-  const jsDay = date.getDay(); // 0 = Sun, 1 = Mon, ..., 5 = Fri, 6 = Sat
-  if (jsDay >= 1 && jsDay <= 5) {
-    return jsDay - 1;
-  }
-  return 0;
 }
 
 /**
@@ -134,22 +104,6 @@ export function isDateWithinMenuWeek(
 ): boolean {
   const iso = toLocalIsoDate(date);
   return iso >= menu.weekStart && iso <= menu.weekEnd;
-}
-
-/**
- * Selects the initial active day index for the mobile day-card view:
- * defaults to today's weekday (Mon–Fri) or Monday on weekends.
- */
-export function resolveInitialDayIndex(
-  days: readonly Pick<ResolvedWeeklyMenuDay, "dayKey">[],
-  date: Date = new Date()
-): number {
-  if (days.length === 0) {
-    return 0;
-  }
-  const targetDayKey = DAY_KEYS[getActiveWeekdayIndex(date)];
-  const matchedIndex = days.findIndex((day) => day.dayKey === targetDayKey);
-  return matchedIndex >= 0 ? matchedIndex : 0;
 }
 
 /**
@@ -250,7 +204,7 @@ export function mealHasSelectedAllergen(
 /**
  * Returns all 5 meal slots of a resolved day in chronological order.
  */
-export function getDayAllSlots(day: ResolvedWeeklyMenuDay): ResolvedMealSlot[] {
+function getDayAllSlots(day: ResolvedWeeklyMenuDay): ResolvedMealSlot[] {
   return [
     day.breakfast,
     day.lunchFirst,
@@ -528,7 +482,7 @@ export function getWeekTabLabel(
 // Звено deep links (`?zveno=yasla|gradina`) and the per-device remembered choice
 // ---------------------------------------------------------------------------
 
-export const MENU_PATH = "/sedmichno-menyu";
+const MENU_PATH = "/sedmichno-menyu";
 export const ZVENO_PARAM = "zveno";
 const ZVENO_BY_UNIT: Readonly<Record<AgeUnit, string>> = {
   nursery: "yasla",
@@ -551,9 +505,31 @@ export function zvenoParamForUnit(unit: AgeUnit): string {
   return ZVENO_BY_UNIT[unit];
 }
 
-/** Link to the Седмично меню page, opened on the given Звено. */
-export function menuHref(unit?: AgeUnit | null): string {
-  return unit ? `${MENU_PATH}?${ZVENO_PARAM}=${ZVENO_BY_UNIT[unit]}` : MENU_PATH;
+/** `?sedmitsa=sledvashta` opens the menu page on the later published week. */
+export const WEEK_PARAM = "sedmitsa";
+export const LATER_WEEK_PARAM_VALUE = "sledvashta";
+
+/** True when a query string asks for the later published week. */
+export function wantsLaterWeek(search: string): boolean {
+  return (
+    new URLSearchParams(search).get(WEEK_PARAM)?.trim().toLowerCase() ===
+    LATER_WEEK_PARAM_VALUE
+  );
+}
+
+/**
+ * Link to the Седмично меню page, opened on the given Звено and, with
+ * `laterWeek`, on the later published week (the „Следваща седмица“ tab).
+ */
+export function menuHref(
+  unit?: AgeUnit | null,
+  options: { laterWeek?: boolean } = {}
+): string {
+  const params = new URLSearchParams();
+  if (unit) params.set(ZVENO_PARAM, ZVENO_BY_UNIT[unit]);
+  if (options.laterWeek) params.set(WEEK_PARAM, LATER_WEEK_PARAM_VALUE);
+  const query = params.toString();
+  return query ? `${MENU_PATH}?${query}` : MENU_PATH;
 }
 
 /** Last Звено chosen on this device (localStorage), or `null`. Browser only. */

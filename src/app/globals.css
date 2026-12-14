@@ -884,7 +884,7 @@
   }
 
   body:has(.menu-print-sheet) > .skip-link,
-  body:has(.menu-print-sheet) > [aria-label="Извънредно съобщение"],
+  body:has(.menu-print-sheet) > [data-announcement],
   body:has(.menu-print-sheet) > header,
   body:has(.menu-print-sheet) > footer {
     display: none !important;
@@ -961,7 +961,7 @@
 
   /* Site chrome (skip link, Извънредно съобщение, header with nav, footer) is for the screen. */
   body > .skip-link,
-  body > [aria-label="Извънредно съобщение"],
+  body > [data-announcement],
   body > header,
   body > footer {
     display: none !important;

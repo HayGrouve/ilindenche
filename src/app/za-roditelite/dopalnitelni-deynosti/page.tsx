@@ -36,6 +36,7 @@ export default function DopalnitelniDeynostiPage() {
             href: "/dokumenti/dopalnitelni-obrazovatelni-deynosti",
           },
           { label: "Дневен режим", href: "/za-roditelite/dneven-rezhim" },
+          { label: "Въпроси? Свържете се с нас", href: "/kontakti" },
         ]}
       />
     </SidePanel>
@@ -46,7 +47,7 @@ export default function DopalnitelniDeynostiPage() {
       title={page.title}
       subtitle={page.subtitle}
       breadcrumbs={[
-        { label: "За родителите", href: "/za-roditelite/priem" },
+        { label: "За родителите" },
         { label: page.title },
       ]}
       updatedAt={page.updatedAt}

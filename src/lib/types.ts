@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { toSofiaCalendarDate } from "./sofia-date";
 
 // ---------------------------------------------------------------------------
 // Shared Domain Enums & Labels (aligned with GLOSSARY.md)
@@ -155,32 +156,6 @@ export const buildingContactSchema = z.object({
 
 export type BuildingContact = z.infer<typeof buildingContactSchema>;
 
-/**
- * Calendar date (`YYYY-MM-DD`) of a CMS date value, in Sofia time. The CMS
- * date picker stores an instant (`2026-12-23T22:00:00.000Z` is 24 December in
- * Sofia); a plain `YYYY-MM-DD` is kept as written. Empty values give undefined.
- */
-export function toSofiaCalendarDate(
-  value: string | Date | null | undefined
-): string | undefined {
-  if (value === null || value === undefined) return undefined;
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (!trimmed) return undefined;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
-  }
-  const instant = value instanceof Date ? value : new Date(value.trim());
-  if (Number.isNaN(instant.getTime())) return undefined;
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Sofia",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(instant);
-  const part = (type: string) => parts.find((p) => p.type === type)?.value;
-  return `${part("year")}-${part("month")}-${part("day")}`;
-}
-
 export const ANNOUNCEMENT_KINDS = ["urgent", "info"] as const;
 export type AnnouncementKind = (typeof ANNOUNCEMENT_KINDS)[number];
 
@@ -206,16 +181,25 @@ export type AnnouncementConfig = z.infer<typeof announcementConfigSchema>;
 export const CLOSURE_BUILDINGS = ["both", ...BUILDINGS] as const;
 export type ClosureBuilding = (typeof CLOSURE_BUILDINGS)[number];
 
+/** An optional select left blank in TinaCMS may arrive as "" or null. */
+function blankSelectToUndefined(value: unknown): unknown {
+  return value === "" || value === null ? undefined : value;
+}
+
 /** One non-working period: a single day when `to` is empty. */
 export const closureSchema = z
   .object({
     from: z.union([z.string(), z.date()]),
     to: z.union([z.string(), z.date()]).nullish(),
     reason: z.string().min(1),
-    building: z
-      .enum(CLOSURE_BUILDINGS)
-      .nullish()
-      .transform((value) => value ?? "both"),
+    /** Blank (""/null/missing) means both buildings. */
+    building: z.preprocess(
+      blankSelectToUndefined,
+      z
+        .enum(CLOSURE_BUILDINGS)
+        .optional()
+        .transform((value) => value ?? "both")
+    ),
     dutyKindergarten: optionalNonEmptyString,
   })
   .transform((closure, ctx) => {
@@ -240,10 +224,10 @@ export type Closure = z.infer<typeof closureSchema>;
 export const specialistSchema = z.object({
   name: z.string().min(1),
   role: z.string().min(1),
-  building: z
-    .enum(CLOSURE_BUILDINGS)
-    .nullish()
-    .transform((value) => value ?? undefined),
+  building: z.preprocess(
+    blankSelectToUndefined,
+    z.enum(CLOSURE_BUILDINGS).optional()
+  ),
   consultationHours: optionalNonEmptyString,
 });
 
@@ -362,9 +346,8 @@ export type WeeklyMenu = z.infer<typeof weeklyMenuSchema>;
 // 3. EventPost (content/events/YYYY-MM-DD-latin-slug.mdx)
 // ---------------------------------------------------------------------------
 
-/** An optional select left blank in TinaCMS may arrive as "" or null. */
 const optionalBuildingSchema = z.preprocess(
-  (value) => (value === "" || value === null ? undefined : value),
+  blankSelectToUndefined,
   z.enum(BUILDINGS).optional()
 );
 

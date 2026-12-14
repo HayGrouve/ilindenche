@@ -141,11 +141,6 @@ export function getAllWeeklyMenus(): WeeklyMenu[] {
   return menus.sort((a, b) => compareDesc(a.weekStart, b.weekStart));
 }
 
-export function getLatestWeeklyMenu(): WeeklyMenu | null {
-  const menus = getAllWeeklyMenus();
-  return menus[0] ?? null;
-}
-
 /**
  * Menus the browser may need to pick „this week“ from (newest first): every
  * week that had not ended by `todayIso` (build time), plus the `pastCount`
@@ -156,11 +151,17 @@ export function getRecentWeeklyMenus(
   todayIso: string,
   pastCount = 3
 ): WeeklyMenu[] {
-  const menus = getAllWeeklyMenus();
+  return selectRecentWeeklyMenus(getAllWeeklyMenus(), todayIso, pastCount);
+}
+
+/** The pure part of `getRecentWeeklyMenus`, for menus sorted newest first. */
+export function selectRecentWeeklyMenus<
+  T extends Pick<WeeklyMenu, "weekEnd">,
+>(menus: readonly T[], todayIso: string, pastCount = 3): T[] {
   const upcoming = menus.filter((menu) => menu.weekEnd >= todayIso);
   const past = menus
     .filter((menu) => menu.weekEnd < todayIso)
-    .slice(0, pastCount);
+    .slice(0, Math.max(0, pastCount));
   return [...upcoming, ...past];
 }
 
@@ -235,10 +236,6 @@ export function getAllEvents(): EventPost[] {
       parseEventFile(path.join(dirPath, filename), stripExtension(filename))
     )
     .sort((a, b) => compareDesc(a.date, b.date) || a.slug.localeCompare(b.slug));
-}
-
-export function getLatestEvents(limit = 4): EventPost[] {
-  return getAllEvents().slice(0, Math.max(0, limit));
 }
 
 /** Events that reference the given project, newest first. */

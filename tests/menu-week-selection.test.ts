@@ -11,9 +11,10 @@ import {
   menuHref,
   selectMenuWeek,
   unitFromZvenoParam,
+  wantsLaterWeek,
   zvenoParamForUnit,
 } from "@/components/menu/menu-helpers";
-import { getRecentWeeklyMenus } from "@/lib/content";
+import { getRecentWeeklyMenus, selectRecentWeeklyMenus } from "@/lib/content";
 import {
   buildNurseryOverridesFromDays,
   carryOverClosedNotes,
@@ -176,18 +177,48 @@ describe("Звено deep links", () => {
     expect(menuHref("kindergarten")).toBe("/sedmichno-menyu?zveno=gradina");
     expect(menuHref()).toBe("/sedmichno-menyu");
   });
+
+  it("links to the later published week with ?sedmitsa=sledvashta", () => {
+    expect(menuHref("nursery", { laterWeek: true })).toBe(
+      "/sedmichno-menyu?zveno=yasla&sedmitsa=sledvashta"
+    );
+    expect(menuHref(null, { laterWeek: true })).toBe(
+      "/sedmichno-menyu?sedmitsa=sledvashta"
+    );
+    expect(wantsLaterWeek("?zveno=yasla&sedmitsa=sledvashta")).toBe(true);
+    expect(wantsLaterWeek("?sedmitsa=other")).toBe(false);
+    expect(wantsLaterWeek("")).toBe(false);
+  });
 });
 
-describe("getRecentWeeklyMenus", () => {
+describe("selectRecentWeeklyMenus", () => {
+  // Newest first, as `getAllWeeklyMenus` returns them.
+  const menus = [
+    week("2026-12-14"),
+    week("2026-12-07"),
+    week("2026-06-29"),
+    week("2026-06-22"),
+    week("2026-06-15"),
+  ];
+
   it("keeps upcoming weeks plus the newest finished ones, newest first", () => {
-    const recent = getRecentWeeklyMenus("2026-12-14", 3);
-    expect(recent.map((m) => m.slug)).toEqual([
-      "2026-12-07",
-      "2026-06-29",
-      "2026-06-22",
-    ]);
-    const midWeek = getRecentWeeklyMenus("2026-12-09", 1);
-    expect(midWeek.map((m) => m.slug)).toEqual(["2026-12-07", "2026-06-29"]);
+    expect(
+      selectRecentWeeklyMenus(menus, "2026-12-13", 2).map((m) => m.slug)
+    ).toEqual(["2026-12-14", "2026-12-07", "2026-06-29"]);
+    // Mid-week: the running week counts as upcoming.
+    expect(
+      selectRecentWeeklyMenus(menus, "2026-12-09", 1).map((m) => m.slug)
+    ).toEqual(["2026-12-14", "2026-12-07", "2026-06-29"]);
+    expect(
+      selectRecentWeeklyMenus(menus, "2027-01-10", 0).map((m) => m.slug)
+    ).toEqual([]);
+  });
+
+  it("reads the published menus (structure only)", () => {
+    const recent = getRecentWeeklyMenus("2026-12-14");
+    for (const menu of recent) {
+      expect(menu.weekStart <= menu.weekEnd).toBe(true);
+    }
   });
 });
 

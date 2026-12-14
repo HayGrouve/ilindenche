@@ -2,7 +2,7 @@
 
 import { EventCard } from "./EventCard";
 import { splitEventsByDate, type EventSummary } from "./event-schedule";
-import { useSofiaToday } from "./use-sofia-today";
+import { useSofiaToday } from "@/components/shared/use-sofia-today";
 
 /**
  * Parent-meeting Събития that are still ahead (today included), soonest
@@ -16,7 +16,7 @@ export function UpcomingParentMeetings({
   events: readonly EventSummary[];
   buildTodayIso: string;
 }) {
-  const todayIso = useSofiaToday(buildTodayIso);
+  const { todayIso } = useSofiaToday(buildTodayIso);
   const { upcoming } = splitEventsByDate(events, todayIso);
 
   if (upcoming.length === 0) {

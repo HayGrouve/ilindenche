@@ -3,6 +3,9 @@
  * from `@/lib/types` so client components can use them without bundling zod.
  */
 
+/** How many rows each Събития list on the home page shows. */
+export const HOME_EVENTS_LIMIT = 3;
+
 /** What a list row needs to show one Събитие (no body text). */
 export interface EventSummary {
   slug: string;

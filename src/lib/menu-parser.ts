@@ -663,9 +663,9 @@ export function resolveMenuForUnit(
     const hasNurseryDiff =
       !closedNote &&
       (breakfast.isNurseryDiff ||
-      lunchFirst.isNurseryDiff ||
-      lunchSecond.isNurseryDiff ||
-      lunchThird.isNurseryDiff ||
+        lunchFirst.isNurseryDiff ||
+        lunchSecond.isNurseryDiff ||
+        lunchThird.isNurseryDiff ||
         afternoonSnack.isNurseryDiff);
 
     const canonicalMeta = CANONICAL_DAY_META[day.dayKey];

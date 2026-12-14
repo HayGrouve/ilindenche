@@ -8,7 +8,6 @@ import {
   formatAllergenHighlightSummary,
   formatIsoDateBg,
   formatWeekArchiveLabel,
-  getActiveWeekdayIndex,
   getMatchingAllergens,
   getPdfLinksForMenu,
   getTodayDayKey,
@@ -19,7 +18,6 @@ import {
   isPdfOnlyMenu,
   mealHasSelectedAllergen,
   parseLocalIsoDate,
-  resolveInitialDayIndex,
 } from "@/components/menu/menu-helpers";
 
 const SAMPLE_STRUCTURED_MENU: WeeklyMenu = {
@@ -192,26 +190,10 @@ const SAMPLE_PDF_ONLY_MENU: WeeklyMenu = {
 };
 
 describe("active-day weekday resolution", () => {
-  it("maps Monday–Friday to indices 0–4", () => {
-    expect(getActiveWeekdayIndex(parseLocalIsoDate("2026-12-07"))).toBe(0); // Mon
-    expect(getActiveWeekdayIndex(parseLocalIsoDate("2026-12-08"))).toBe(1); // Tue
-    expect(getActiveWeekdayIndex(parseLocalIsoDate("2026-12-09"))).toBe(2); // Wed
-    expect(getActiveWeekdayIndex(parseLocalIsoDate("2026-12-10"))).toBe(3); // Thu
-    expect(getActiveWeekdayIndex(parseLocalIsoDate("2026-12-11"))).toBe(4); // Fri
-  });
-
-  it("falls back to Monday (index 0) on Saturday and Sunday", () => {
-    expect(getActiveWeekdayIndex(parseLocalIsoDate("2026-12-12"))).toBe(0); // Sat
-    expect(getActiveWeekdayIndex(parseLocalIsoDate("2026-12-13"))).toBe(0); // Sun
+  it("has no weekday key on Saturday and Sunday", () => {
+    expect(getTodayDayKey(parseLocalIsoDate("2026-12-09"))).toBe("wed");
     expect(getTodayDayKey(parseLocalIsoDate("2026-12-12"))).toBeNull();
     expect(getTodayDayKey(parseLocalIsoDate("2026-12-13"))).toBeNull();
-  });
-
-  it("resolves initial day index against menu days and handles empty arrays", () => {
-    const kg = resolveMenuForUnit(SAMPLE_STRUCTURED_MENU, "kindergarten");
-    expect(resolveInitialDayIndex(kg.days, parseLocalIsoDate("2026-12-09"))).toBe(2);
-    expect(resolveInitialDayIndex(kg.days, parseLocalIsoDate("2026-12-12"))).toBe(0);
-    expect(resolveInitialDayIndex([], parseLocalIsoDate("2026-12-09"))).toBe(0);
   });
 
   it("highlights today only when weekday falls inside the menu's week range", () => {

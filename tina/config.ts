@@ -4,6 +4,7 @@ import {
   resolveMediaCdnUrl,
   toCanonicalMediaUrls,
 } from "../src/lib/media-url";
+import { toSofiaCalendarDate } from "../src/lib/sofia-date";
 import { slugifyBg, slugifyDatedBg } from "../src/lib/slugify-bg";
 import {
   AGE_UNITS,
@@ -144,6 +145,24 @@ function formatWeekLabelBg(weekStartIso: string, weekEndIso: string): string {
   const [, sm, sd] = weekStartIso.split("-");
   const [ey, em, ed] = weekEndIso.split("-");
   return `${sd}.${sm} – ${ed}.${em}.${ey}`;
+}
+
+/** CMS list label for a closure: „24.12.2026 – 02.01.2027 · Коледни празници“. */
+function closureItemLabel(item: Record<string, unknown> | undefined): string {
+  const formatDate = (value: unknown): string => {
+    const iso =
+      typeof value === "string" || value instanceof Date
+        ? toSofiaCalendarDate(value)
+        : undefined;
+    if (!iso) return "";
+    const [year, month, day] = iso.split("-");
+    return `${day}.${month}.${year}`;
+  };
+  const from = formatDate(item?.from);
+  const to = formatDate(item?.to);
+  const dates = from && to && to !== from ? `${from} – ${to}` : from;
+  const reason = typeof item?.reason === "string" ? item.reason.trim() : "";
+  return [dates, reason].filter(Boolean).join(" · ") || "Неработен период";
 }
 
 function createMealFields(
@@ -1429,7 +1448,7 @@ export default defineConfig({
                 name: "role",
                 label: "Длъжност",
                 description:
-                  "Напр. „Логопед“, „Ресурсен учител“, „Музикален ръководител“, „Медицинска сестра“, „Счетоводител“.",
+                  "Напр. „Логопед“, „Ресурсен учител“, „Музикален ръководител“, „Медицинска сестра“, „Счетоводител“. Когато длъжността съдържа „медицинска сестра“ (или „мед. сестра“), контактът се показва и на страница „Отсъствия и болест“.",
                 required: true,
               },
               {
@@ -1458,7 +1477,7 @@ export default defineConfig({
             list: true,
             ui: {
               itemProps: (item) => ({
-                label: item?.reason ? String(item.reason) : "Неработен период",
+                label: closureItemLabel(item),
               }),
             },
             fields: [
@@ -1491,7 +1510,9 @@ export default defineConfig({
               {
                 type: "string",
                 name: "building",
-                label: "Коя сграда не работи",
+                label: "Коя сграда не работи (по избор)",
+                description:
+                  "Оставете празно, когато не работят и двете сгради.",
                 options: [
                   { value: "both", label: "Сграда 1 и Сграда 2" },
                   ...buildingOptions,

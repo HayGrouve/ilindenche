@@ -4,7 +4,7 @@ import { UpcomingParentMeetings } from "@/components/editorial/UpcomingParentMee
 import { selectEventsForLiveSplit } from "@/components/editorial/event-schedule";
 import { toEventSummary } from "@/components/editorial/event-summary";
 import { StaticPageTemplate } from "@/components/pages/StaticPageTemplate";
-import { getSofiaTodayInfo } from "@/components/pages/format-bg";
+import { getSofiaDateIso } from "@/lib/sofia-date";
 import { SideLinks, SidePanel } from "@/components/pages/page-parts";
 import { getAllEvents, getStaticPageBySlug } from "@/lib/content";
 
@@ -27,7 +27,7 @@ export default function RoditelskiSreshtiPage() {
 
   // Parent meetings on or after the build day; the browser drops the ones that
   // have passed since. None at build time means none can appear later.
-  const buildTodayIso = getSofiaTodayInfo().isoDate;
+  const buildTodayIso = getSofiaDateIso();
   const meetings = selectEventsForLiveSplit(
     getAllEvents().filter((event) => event.isParentMeeting),
     buildTodayIso,

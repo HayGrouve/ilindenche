@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getAnnouncementDismissKey,
+  getPreHydrationHideScript,
   isAnnouncementCurrent,
 } from "@/components/layout/announcement-helpers";
 import {
@@ -11,19 +12,38 @@ import {
   formatClosureRange,
   getNextClosure,
   getUpcomingClosures,
+  isClosureOngoing,
 } from "@/components/pages/closures";
+import { isMedicalStaffRole } from "@/components/pages/medical-staff";
 import { splitPhoneNumbers } from "@/components/pages/phone-text";
 import {
   getAnnouncementBanner,
   getSiteSettings,
   getStaticPageBySlug,
 } from "@/lib/content";
+import { getSofiaDateIso, toSofiaCalendarDate } from "@/lib/sofia-date";
 import {
+  ANNOUNCEMENT_KINDS,
   announcementConfigSchema,
   closureSchema,
-  toSofiaCalendarDate,
+  specialistSchema,
   type Closure,
 } from "@/lib/types";
+
+describe("getSofiaDateIso", () => {
+  it("gives the Sofia calendar day of an instant", () => {
+    expect(getSofiaDateIso(new Date("2026-12-23T21:59:00.000Z"))).toBe(
+      "2026-12-23"
+    );
+    expect(getSofiaDateIso(new Date("2026-12-23T22:00:00.000Z"))).toBe(
+      "2026-12-24"
+    );
+    // Summer time (UTC+3)
+    expect(getSofiaDateIso(new Date("2026-07-14T21:00:00.000Z"))).toBe(
+      "2026-07-15"
+    );
+  });
+});
 
 describe("toSofiaCalendarDate", () => {
   it("keeps a plain ISO date as written", () => {
@@ -72,6 +92,19 @@ describe("closureSchema", () => {
     expect(closure.dutyKindergarten).toBeUndefined();
   });
 
+  it("reads a building cleared in the CMS (\"\" or null) as both buildings", () => {
+    for (const building of ["", null, undefined]) {
+      expect(
+        closureSchema.parse({ from: "2026-12-24", reason: "Х", building })
+          .building
+      ).toBe("both");
+    }
+    expect(
+      closureSchema.safeParse({ from: "2026-12-24", reason: "Х", building: "x" })
+        .success
+    ).toBe(false);
+  });
+
   it("rejects a closure without a start date or reason", () => {
     expect(closureSchema.safeParse({ from: "", reason: "Х" }).success).toBe(
       false
@@ -79,6 +112,28 @@ describe("closureSchema", () => {
     expect(
       closureSchema.safeParse({ from: "2026-12-24", reason: "" }).success
     ).toBe(false);
+  });
+});
+
+describe("specialistSchema", () => {
+  it("reads a building cleared in the CMS as no building", () => {
+    for (const building of ["", null, undefined]) {
+      expect(
+        specialistSchema.parse({ name: "А", role: "Логопед", building }).building
+      ).toBeUndefined();
+    }
+    expect(
+      specialistSchema.parse({ name: "А", role: "Логопед", building: "building-1" })
+        .building
+    ).toBe("building-1");
+  });
+
+  it("recognises the medical contact by role", () => {
+    expect(isMedicalStaffRole("Медицинска сестра")).toBe(true);
+    expect(isMedicalStaffRole("Старша медицинска сестра")).toBe(true);
+    expect(isMedicalStaffRole("Мед. сестра")).toBe(true);
+    expect(isMedicalStaffRole("мед.сестра")).toBe(true);
+    expect(isMedicalStaffRole("Логопед")).toBe(false);
   });
 });
 
@@ -105,6 +160,14 @@ describe("closure selection", () => {
     expect(getNextClosure(closures, "2027-01-03")?.reason).toBe(
       "Национален празник"
     );
+  });
+
+  it("knows when a period is under way", () => {
+    const christmas = closures[1];
+    expect(isClosureOngoing(christmas, "2026-12-23")).toBe(false);
+    expect(isClosureOngoing(christmas, "2026-12-24")).toBe(true);
+    expect(isClosureOngoing(christmas, "2027-01-02")).toBe(true);
+    expect(isClosureOngoing(christmas, "2027-01-03")).toBe(false);
   });
 
   it("returns null when nothing is ahead", () => {
@@ -164,32 +227,89 @@ describe("announcement banner", () => {
     );
   });
 
-  it("seeds the Open Day notice as information, switched off", () => {
+  describe("pre-hydration hide script", () => {
+    const KEY = "ilindenche:announcement-dismissed:abcd1234";
+
+    /** Runs the inline script against a fake banner, storage and clock. */
+    function run(
+      showUntil: string | undefined,
+      { dismissed = false, now = "2026-12-14T10:00:00.000Z", storageThrows = false } = {}
+    ): boolean {
+      const banner = { hidden: false };
+      const document = { currentScript: { previousElementSibling: banner } };
+      const window = {
+        sessionStorage: {
+          getItem: (key: string) => {
+            if (storageThrows) throw new Error("blocked");
+            return dismissed && key === KEY ? "1" : null;
+          },
+        },
+      };
+      vi.setSystemTime(new Date(now));
+      try {
+        new Function("document", "window", getPreHydrationHideScript(KEY, showUntil))(
+          document,
+          window
+        );
+      } finally {
+        vi.useRealTimers();
+      }
+      return banner.hidden;
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    it("keeps a current banner visible", () => {
+      expect(run(undefined)).toBe(false);
+      expect(run("2026-12-14")).toBe(false);
+    });
+
+    it("hides a banner closed in this tab", () => {
+      expect(run(undefined, { dismissed: true })).toBe(true);
+    });
+
+    it("hides a banner whose last day (Sofia time) has passed", () => {
+      expect(run("2026-12-13")).toBe(true);
+      // 23:30Z on the 13th is already the 14th in Sofia.
+      expect(run("2026-12-13", { now: "2026-12-13T23:30:00.000Z" })).toBe(true);
+      expect(run("2026-12-13", { now: "2026-12-13T21:30:00.000Z" })).toBe(false);
+    });
+
+    it("leaves the banner visible when storage is blocked", () => {
+      expect(run(undefined, { storageThrows: true })).toBe(false);
+    });
+  });
+
+  it("parses the published banner settings (structure only)", () => {
     const banner = getAnnouncementBanner();
-    expect(banner.kind).toBe("info");
-    expect(banner.active).toBe(false);
+    expect(ANNOUNCEMENT_KINDS).toContain(banner.kind);
+    expect(typeof banner.active).toBe("boolean");
   });
 });
 
 describe("site settings for parents", () => {
   const settings = getSiteSettings();
 
-  it("loads the optional parent links and empty lists", () => {
-    expect(settings.eDiaryUrl).toBe("https://kids.onebook.bg/");
-    expect(settings.admissionsRegulationUrl).toBe(
-      "https://sofia.obshtini.bg/doc/5247734"
-    );
-    // Not verified yet: kg.sofia.bg blocks automated checks.
-    expect(settings.freePlacesUrl).toBeUndefined();
-    expect(settings.specialists).toEqual([]);
-    expect(settings.closures).toEqual([]);
+  it("parses the optional parent links and lists (structure only)", () => {
+    for (const url of [
+      settings.eDiaryUrl,
+      settings.admissionsRegulationUrl,
+      settings.freePlacesUrl,
+    ]) {
+      if (url !== undefined) expect(url).toMatch(/^https?:\/\//);
+    }
+    expect(Array.isArray(settings.specialists)).toBe(true);
+    expect(Array.isArray(settings.closures)).toBe(true);
   });
 
   it("adds the e-diary as an external link only when the address is set", () => {
-    const withDiary = withEDiaryLink(PARENTS_DROPDOWN.items, settings.eDiaryUrl);
+    const eDiaryUrl = "https://kids.onebook.bg/";
+    const withDiary = withEDiaryLink(PARENTS_DROPDOWN.items, eDiaryUrl);
     expect(withDiary.at(-1)).toMatchObject({
       label: "Електронен дневник",
-      href: "https://kids.onebook.bg/",
+      href: eDiaryUrl,
       external: true,
       description: "Външен сайт: kids.onebook.bg",
     });

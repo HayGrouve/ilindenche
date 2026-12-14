@@ -16,11 +16,7 @@ import { Reveal } from "@/components/home/Reveal";
 import { BuildingMapFigure } from "@/components/pages/BuildingMapFigure";
 import { NextClosureLine } from "@/components/pages/NextClosureLine";
 import { TodayMenuHomeCard } from "@/components/pages/TodayMenuHomeCard";
-import {
-  getSofiaTodayInfo,
-  keepNumeroTogether,
-  toTelHref,
-} from "@/components/pages/format-bg";
+import { keepNumeroTogether, toTelHref } from "@/components/pages/format-bg";
 import {
   BAND_PADDING,
   CONTACT_LINK,
@@ -33,6 +29,7 @@ import {
   getRecentWeeklyMenus,
   getSiteSettings,
 } from "@/lib/content";
+import { getSofiaDateIso } from "@/lib/sofia-date";
 import type { BuildingId } from "@/lib/types";
 
 const BUILDING_PHOTOS: Readonly<
@@ -72,9 +69,9 @@ const LINK_TILES = [
     fill: "bg-brand text-white hover:bg-brand-hover focus-visible:outline-white focus-visible:outline-offset-[-7px]",
   },
   {
-    title: "Бланки за отсъствие",
+    title: "Отсъствия и болест",
     description:
-      "Заявления за отсъствие по семейни причини за Ясла и I-IV група и какво да направите при болест.",
+      "Заявления за отсъствие по семейни причини за Ясла и I–IV група и какво да направите при болест.",
     href: "/za-roditelite/otsastviya",
     fill: "bg-tint-apricot text-foreground hover:bg-tint-apricot-hover",
   },
@@ -102,7 +99,7 @@ export default function HomePage() {
   const groups = getAllGroups();
 
   // The week itself is picked in the browser (Sofia time), not at build time.
-  const initialTodayIso = getSofiaTodayInfo().isoDate;
+  const initialTodayIso = getSofiaDateIso();
   const recentMenus = getRecentWeeklyMenus(initialTodayIso);
 
   const buildings = [settings.building1, settings.building2];
@@ -204,7 +201,7 @@ export default function HomePage() {
         </dl>
         <NextClosureLine
           closures={settings.closures}
-          initialTodayIso={getSofiaTodayInfo().isoDate}
+          initialTodayIso={initialTodayIso}
           className="mt-4 px-1 text-foreground sm:px-2"
         />
       </div>
