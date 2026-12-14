@@ -182,7 +182,6 @@ describe("Wave 3A Migration & Redirect-Destination Parity", () => {
       ),
     ];
 
-    expect(albumDestinations.length).toBeGreaterThanOrEqual(1);
     const albumSlugs = new Set(albums.map((a) => a.slug));
 
     for (const dest of albumDestinations) {
@@ -337,7 +336,8 @@ describe("Wave 3A Migration & Redirect-Destination Parity", () => {
     const albumPhotosCount = albums.reduce((sum, a) => sum + a.photos.length, 0);
     expect(eventPhotosCount).toBe(45);
     expect(projectPhotosCount).toBe(20);
-    expect(albumPhotosCount).toBe(5);
+    // The only legacy album duplicated an event and was merged into it (#38).
+    expect(albumPhotosCount).toBe(0);
 
     for (const event of events) {
       if (event.coverImage) {

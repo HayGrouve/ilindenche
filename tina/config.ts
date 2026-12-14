@@ -657,10 +657,34 @@ export default defineConfig({
             type: "datetime",
             name: "date",
             label: "Дата на събитието",
+            description:
+              "Може да е и бъдеща дата: до този ден събитието се показва в „Предстоящи събития“, а след това – в „Последни събития“.",
             required: true,
             ui: {
               dateFormat: "DD.MM.YYYY",
             },
+          },
+          {
+            type: "string",
+            name: "time",
+            label: "Начален час (по избор)",
+            description:
+              "Напр. „17:00“. Попълнете за предстоящо събитие; оставете празно, ако часът не е важен.",
+          },
+          {
+            type: "string",
+            name: "building",
+            label: "Сграда (по избор)",
+            description:
+              "Изберете, ако събитието е само в едната сграда. Оставете празно, ако е в двете или не е важно.",
+            options: buildingOptions,
+          },
+          {
+            type: "boolean",
+            name: "isParentMeeting",
+            label: "Това е родителска среща",
+            description:
+              "Отметнете, за да се покаже събитието и на страница „Родителски срещи“, докато датата му не мине.",
           },
           {
             type: "string",
@@ -674,11 +698,37 @@ export default defineConfig({
           {
             type: "image",
             name: "coverImage",
-            label: "Водеща снимка",
-            description: GDPR_PHOTO_CONSENT_NOTE,
+            label: "Водеща снимка (по избор)",
+            description: `${GDPR_PHOTO_CONSENT_NOTE} За предстоящо събитие може да остане празна.`,
             uploadDir: () => "events",
           },
           createGalleryField("events", "Снимки към събитието"),
+          {
+            type: "object",
+            name: "projects",
+            label: "Свързани проекти (по избор)",
+            description:
+              "Ако събитието е част от проект, изберете го тук. Събитието ще се покаже на страницата на проекта в „Свързани събития“.",
+            list: true,
+            ui: {
+              itemProps: (item) => ({
+                label:
+                  typeof item?.project === "string" && item.project
+                    ? item.project
+                        .replace(/^.*\//, "")
+                        .replace(/\.mdx?$/, "")
+                    : "Проект",
+              }),
+            },
+            fields: [
+              {
+                type: "reference",
+                name: "project",
+                label: "Проект",
+                collections: ["project"],
+              },
+            ],
+          },
           {
             type: "rich-text",
             name: "body",

@@ -269,20 +269,46 @@ export type WeeklyMenu = z.infer<typeof weeklyMenuSchema>;
 // 3. EventPost (content/events/YYYY-MM-DD-latin-slug.mdx)
 // ---------------------------------------------------------------------------
 
+/** An optional select left blank in TinaCMS may arrive as "" or null. */
+const optionalBuildingSchema = z.preprocess(
+  (value) => (value === "" || value === null ? undefined : value),
+  z.enum(BUILDINGS).optional()
+);
+
+/**
+ * Tina stores a list of references as objects (`- project: content/projects/bdp.mdx`),
+ * because reference fields cannot be lists themselves.
+ */
+const eventProjectRefSchema = z.object({
+  project: z
+    .string()
+    .nullish()
+    .transform((value) => value?.trim() || undefined),
+});
+
 export const eventFrontmatterSchema = z.object({
   title: z.string().min(1),
   date: dateStringSchema,
   summary: z.string().min(1),
   coverImage: optionalNonEmptyString,
   gallery: z.array(mediaPhotoSchema).default([]),
+  /** Free-text start time for upcoming events, e.g. "17:00". */
+  time: optionalNonEmptyString,
+  building: optionalBuildingSchema,
+  isParentMeeting: z.boolean().nullish().transform((value) => value === true),
+  projects: z.array(eventProjectRefSchema.nullable()).nullish(),
 });
 
-export const eventPostSchema = eventFrontmatterSchema.extend({
-  coverAlt: z.string().min(1),
-  gallery: z.array(resolvedMediaPhotoSchema).default([]),
-  slug: z.string().min(1),
-  body: z.string(),
-});
+export const eventPostSchema = eventFrontmatterSchema
+  .omit({ projects: true })
+  .extend({
+    coverAlt: z.string().min(1),
+    gallery: z.array(resolvedMediaPhotoSchema).default([]),
+    /** Slugs of the related Проекти (from the `projects` references). */
+    projectSlugs: z.array(z.string().min(1)).default([]),
+    slug: z.string().min(1),
+    body: z.string(),
+  });
 
 export type EventPost = z.infer<typeof eventPostSchema>;
 

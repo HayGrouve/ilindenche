@@ -63,7 +63,7 @@ export default function DnevenRezhimPage() {
       title={page.title}
       subtitle={page.subtitle}
       breadcrumbs={[
-        { label: "За родителите", href: "/za-roditelite/priem" },
+        { label: "За родителите" },
         { label: page.title },
       ]}
       updatedAt={page.updatedAt}

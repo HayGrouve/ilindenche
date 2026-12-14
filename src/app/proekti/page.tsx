@@ -110,7 +110,7 @@ export default function ProjectsPage() {
     <div>
       <InnerPageBand>
         <PageHeader
-          breadcrumbs={[{ label: "Проекти" }]}
+          breadcrumbs={[{ label: "За нас" }, { label: "Проекти" }]}
           title="Проекти"
           lead="Общински, национални и европейски образователни проекти, чрез които обогатяваме средата, подкрепата за децата и партньорството с родителите в ДГ № 52 „Илинденче“."
         />

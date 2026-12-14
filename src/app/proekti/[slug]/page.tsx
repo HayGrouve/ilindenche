@@ -10,14 +10,16 @@ import {
   PageHeader,
 } from "@/components/pages/page-parts";
 import { EditorialProse } from "@/components/editorial/EditorialProse";
+import { EventCard } from "@/components/editorial/EventCard";
 import { PhotoGallery } from "@/components/editorial/PhotoGallery";
+import { toEventSummary } from "@/components/editorial/event-summary";
+import { formatEventCountBg } from "@/components/editorial/format-bg-date";
 import {
   getAllProjects,
+  getEventsForProject,
   getProjectBySlug,
   resolveImageAlt,
 } from "@/lib/content";
-
-
 
 export const dynamicParams = false;
 
@@ -62,6 +64,7 @@ export default async function ProjectDetailPage({
 
   const isActive = project.status === "active";
   const coverAlt = resolveImageAlt(project.coverAlt, project.title);
+  const relatedEvents = getEventsForProject(project.slug).map(toEventSummary);
 
   return (
     <article>
@@ -69,6 +72,7 @@ export default async function ProjectDetailPage({
         <PageHeader
           className="max-w-4xl"
           breadcrumbs={[
+            { label: "За нас" },
             { label: "Проекти", href: "/proekti" },
             { label: project.title },
           ]}
@@ -119,9 +123,6 @@ export default async function ProjectDetailPage({
                 priority
               />
             </div>
-            <figcaption className="mt-2.5 type-meta text-muted-foreground">
-              {coverAlt}
-            </figcaption>
           </figure>
         ) : null}
 
@@ -143,6 +144,29 @@ export default async function ProjectDetailPage({
               heading="Снимки по проекта"
             />
           </div>
+        ) : null}
+
+        {relatedEvents.length > 0 ? (
+          <section
+            aria-labelledby="related-events-heading"
+            className="mt-14 lg:mt-20"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-border pb-4">
+              <h2 id="related-events-heading" className="section-heading">
+                Свързани събития
+              </h2>
+              <span className="rounded-pill bg-tint-honey px-3 py-0.5 type-meta font-semibold text-foreground tabular-nums">
+                {formatEventCountBg(relatedEvents.length)}
+              </span>
+            </div>
+            <ul className="card-dvor mt-5 divide-y divide-border px-5 sm:px-8">
+              {relatedEvents.map((event) => (
+                <li key={event.slug}>
+                  <EventCard event={event} />
+                </li>
+              ))}
+            </ul>
+          </section>
         ) : null}
 
         <nav

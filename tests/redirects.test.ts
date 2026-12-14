@@ -94,8 +94,11 @@ describe("4-Tier 301 Legacy Redirects (ilindenche.net)", () => {
 
   it("covers all 69 crawled legacy URLs (exact redirects + canonical passthroughs)", () => {
     // 12 canonical passthroughs + 57 distinct crawled paths in Tier 1 (excluding the literal-space duplicate of sedmicno menu)
+    // The merged album URL (#38) is a new-site path, not a crawled legacy URL.
     const distinctTier1Crawled = TIER_1_PAGE_REDIRECT_MAP.filter(
-      ([source]) => source !== "/za-roditelite/sedmicno menu.html"
+      ([source]) =>
+        source !== "/za-roditelite/sedmicno menu.html" &&
+        source !== "/galeriya/decata-ot-chetvarta-grupa-zdravec"
     );
     expect(
       CANONICAL_PASSTHROUGH_LEGACY_URLS.length + distinctTier1Crawled.length
