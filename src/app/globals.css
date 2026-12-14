@@ -943,3 +943,35 @@
     page-break-inside: avoid !important;
   }
 }
+
+/* ==========================================================================
+   Print: content pages (#52)
+   Events, Галерия, Проекти and the static pages print as plain documents.
+   The menu print sheet above keeps its own rules; nothing here targets it.
+   ========================================================================== */
+@media print {
+  /* Scroll reveals: print every item, whether or not it was scrolled into view. */
+  [data-reveal] .reveal-item,
+  [data-reveal].reveal-item,
+  [data-reveal] .reveal-pop {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  /* Site chrome (skip link, Извънредно съобщение, header with nav, footer) is for the screen. */
+  body > .skip-link,
+  body > [aria-label="Извънредно съобщение"],
+  body > header,
+  body > footer {
+    display: none !important;
+  }
+
+  /* On paper a link cannot be followed: print the address of external
+     links in running text after the link text. */
+  body:not(:has(.menu-print-sheet)) main .link-inline[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+}
