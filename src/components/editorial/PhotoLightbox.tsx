@@ -5,6 +5,7 @@ import Image from "next/image";
 import { CaretLeftIcon, CaretRightIcon, XIcon } from "@phosphor-icons/react";
 import { Dialog } from "radix-ui";
 import { cn } from "@/lib/utils";
+import { useSwipeDownToClose } from "./swipe-down";
 
 export interface LightboxPhoto {
   src: string;
@@ -16,7 +17,11 @@ export interface LightboxPhoto {
 
 /** Round control that stays readable on the dark stage and on any photo. */
 const CONTROL_CLASS =
-  "absolute z-10 grid size-12 place-items-center rounded-pill bg-brand-deep/75 text-white ring-1 ring-white/25 backdrop-blur-sm transition-[background-color,color,transform] hover:bg-white hover:text-foreground motion-safe:active:scale-[0.95] focus-visible:outline-white";
+  "absolute z-10 grid size-12 place-items-center rounded-pill bg-brand-deep/75 text-white ring-1 ring-white/25 backdrop-blur-sm transition-[background-color,color,transform,opacity] hover:bg-white hover:text-foreground motion-safe:active:scale-[0.95] group-data-swiping/stage:opacity-0 focus-visible:outline-white";
+
+/** Everything around the photo steps aside while it is being swiped away. */
+const HIDE_ON_SWIPE_CLASS =
+  "transition-opacity duration-200 group-data-swiping/stage:opacity-0";
 
 /** Is the point on the visible photo, not on the empty stage around it? */
 function isPointOnPhoto(img: HTMLImageElement, x: number, y: number): boolean {
@@ -40,16 +45,23 @@ function isPointOnPhoto(img: HTMLImageElement, x: number, y: number): boolean {
 function LightboxStage({
   photos,
   startIndex,
+  backdropRef,
   onClose,
 }: {
   photos: readonly LightboxPhoto[];
   startIndex: number;
+  backdropRef: React.RefObject<HTMLDivElement | null>;
   onClose: () => void;
 }) {
   const [activeIndex, setActiveIndex] = React.useState(startIndex);
   const trackRef = React.useRef<HTMLDivElement>(null);
   /** Slide a button or key is scrolling to; slides passed on the way are ignored. */
   const targetIndexRef = React.useRef<number | null>(null);
+  const { isSwiping, isZoomed, swipeHandlers } = useSwipeDownToClose({
+    targetRef: trackRef,
+    backdropRef,
+    onClose,
+  });
 
   const count = photos.length;
   const hasMany = count > 1;
@@ -114,7 +126,11 @@ function LightboxStage({
   };
 
   return (
-    <div className="absolute inset-0" onKeyDown={handleKeyDown}>
+    <div
+      className="group/stage absolute inset-0"
+      data-swiping={isSwiping || undefined}
+      onKeyDown={handleKeyDown}
+    >
       <Dialog.Close
         aria-label="Затворете прегледа на снимката"
         className={cn(CONTROL_CLASS, "top-4 right-4 sm:top-5 sm:right-5")}
@@ -125,9 +141,17 @@ function LightboxStage({
       <div
         ref={trackRef}
         tabIndex={-1}
-        onPointerDown={releaseTarget}
+        {...swipeHandlers}
+        onPointerDown={(event) => {
+          releaseTarget();
+          swipeHandlers.onPointerDown(event);
+        }}
         onWheel={releaseTarget}
-        className="flex size-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-contain outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className={cn(
+          "flex size-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-contain outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          // Sideways swipes scroll the track, downward ones close the viewer.
+          !isZoomed && "touch-pan-x touch-pinch-zoom"
+        )}
       >
         {photos.map((photo, index) => {
           const distance = Math.abs(index - activeIndex);
@@ -161,6 +185,7 @@ function LightboxStage({
       {caption ? (
         <p
           className={cn(
+            HIDE_ON_SWIPE_CLASS,
             "pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-photo-stage via-photo-stage/75 to-transparent px-5 pt-16 text-center text-white sm:px-24 sm:pb-6",
             hasMany ? "pb-22" : "pb-6"
           )}
@@ -199,7 +224,10 @@ function LightboxStage({
           </button>
           <p
             aria-live="polite"
-            className="pointer-events-none absolute bottom-7 left-1/2 z-10 -translate-x-1/2 rounded-pill bg-brand-deep/75 px-3.5 py-1 type-meta font-semibold whitespace-nowrap text-white tabular-nums sm:top-7 sm:bottom-auto sm:left-5 sm:translate-x-0"
+            className={cn(
+              HIDE_ON_SWIPE_CLASS,
+              "pointer-events-none absolute bottom-7 left-1/2 z-10 -translate-x-1/2 rounded-pill bg-brand-deep/75 px-3.5 py-1 type-meta font-semibold whitespace-nowrap text-white tabular-nums sm:top-7 sm:bottom-auto sm:left-5 sm:translate-x-0"
+            )}
           >
             <span className="sr-only">Снимка </span>
             {activeIndex + 1} от {count}
@@ -212,7 +240,8 @@ function LightboxStage({
 
 /**
  * Full-screen photo viewer. The photo gets the whole screen and the controls
- * float over it. Closes with ✕, Escape, or a click anywhere off the photo.
+ * float over it. Closes with ✕, Escape, a click anywhere off the photo, or a
+ * swipe down.
  */
 export function PhotoLightbox({
   photos,
@@ -229,6 +258,8 @@ export function PhotoLightbox({
   onClose: () => void;
   onReturnFocus: () => void;
 }) {
+  const backdropRef = React.useRef<HTMLDivElement>(null);
+
   return (
     <Dialog.Root
       open={open}
@@ -237,7 +268,10 @@ export function PhotoLightbox({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-photo-stage duration-200 motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0" />
+        <Dialog.Overlay
+          ref={backdropRef}
+          className="fixed inset-0 z-50 bg-photo-stage duration-200 motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0"
+        />
         <Dialog.Content
           aria-describedby={undefined}
           onCloseAutoFocus={(event) => {
@@ -250,6 +284,7 @@ export function PhotoLightbox({
           <LightboxStage
             photos={photos}
             startIndex={startIndex}
+            backdropRef={backdropRef}
             onClose={onClose}
           />
         </Dialog.Content>

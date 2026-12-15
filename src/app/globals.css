@@ -78,6 +78,8 @@
  *     group name tags pop in one by one (`.reveal-pop`);
  *   - the mobile menu slides in from the right, follows the finger and is
  *     swiped away to the right (Vaul, via `ui/drawer.tsx`);
+ *   - the full-screen photo follows the finger down and is swiped away
+ *     (`editorial/swipe-down.ts`);
  *   - „Днес в чинията“: the day marker slides, the meals re-plate
  *     (`.day-marker`, `.meal-row`).
  *   Nothing listens to scroll events; reveals use IntersectionObserver.
