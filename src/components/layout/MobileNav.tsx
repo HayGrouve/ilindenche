@@ -6,14 +6,14 @@ import { usePathname } from "next/navigation";
 import { ArrowSquareOutIcon, XIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "./LogoMark";
 import {
@@ -23,7 +23,7 @@ import {
   type NavDropdownItem,
 } from "./nav-data";
 
-/** Sheet row. The current page is a soft leaf block with bold green text,
+/** Drawer row. The current page is a soft leaf block with bold green text,
     the same "you are here" language as the desktop nav pill. */
 const ROW_CLASS =
   "flex min-h-12 items-center rounded-md px-4 py-2.5 leading-snug text-foreground transition-colors hover:bg-secondary hover:text-brand focus-visible:outline-offset-[-3px]";
@@ -50,6 +50,24 @@ function MenuGlyph() {
   );
 }
 
+/**
+ * Pull tab on the open menu's left edge: a hint that the menu can be swiped
+ * away to the right. The swipe works anywhere on the menu, and the labelled
+ * close button does the same job for keyboards and screen readers.
+ */
+function DrawerGrip() {
+  return (
+    <DrawerClose asChild>
+      <div
+        aria-hidden="true"
+        className="absolute top-1/2 right-full grid h-16 w-5 -translate-y-1/2 place-items-center rounded-l-md bg-white"
+      >
+        <span className="h-8 w-1 rounded-pill bg-input/70" />
+      </div>
+    </DrawerClose>
+  );
+}
+
 export interface MobileNavProps {
   /** „За родителите“ with any optional links from site settings. */
   parentsDropdown?: NavDropdownItem;
@@ -72,8 +90,19 @@ export function MobileNav({
   ];
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
+    <Drawer
+      open={open}
+      onOpenChange={setOpen}
+      direction="right"
+      autoFocus
+      // A relaxed thumb swipe should be enough (Vaul's default is 0.25).
+      closeThreshold={0.2}
+      // Radix already locks the page scroll. Vaul's own iOS workarounds pin
+      // the body and can restore the old scroll position after a menu link.
+      noBodyStyles
+      repositionInputs={false}
+    >
+      <DrawerTrigger asChild>
         <Button
           type="button"
           variant="secondary"
@@ -83,24 +112,21 @@ export function MobileNav({
         >
           <MenuGlyph />
         </Button>
-      </SheetTrigger>
-      <SheetContent
-        side="right"
-        showCloseButton={false}
-        className="gap-0 overflow-y-auto bg-white p-0"
-      >
-        <SheetHeader className="flex h-16 shrink-0 justify-center border-b border-border py-0 pr-20 pl-5 text-left">
-          <SheetTitle className="flex items-center gap-3">
+      </DrawerTrigger>
+      <DrawerContent className="bg-white">
+        <DrawerGrip />
+        <DrawerHeader className="flex h-16 shrink-0 justify-center border-b border-border py-0 pr-20 pl-5 text-left">
+          <DrawerTitle className="flex items-center gap-3">
             <LogoMark size={36} />
             <span className="type-body leading-tight font-bold text-foreground">
-              ДГ № 52 „Илинденче“
+              ДГ&nbsp;№&nbsp;52 „Илинденче“
             </span>
-          </SheetTitle>
-          <SheetDescription className="sr-only">
+          </DrawerTitle>
+          <DrawerDescription className="sr-only">
             Основна навигация на сайта на ДГ № 52 „Илинденче“, София
-          </SheetDescription>
+          </DrawerDescription>
           {/* Same circle, same spot as the menu button it replaces */}
-          <SheetClose asChild>
+          <DrawerClose asChild>
             <Button
               type="button"
               variant="secondary"
@@ -110,10 +136,14 @@ export function MobileNav({
             >
               <XIcon aria-hidden="true" />
             </Button>
-          </SheetClose>
-        </SheetHeader>
+          </DrawerClose>
+        </DrawerHeader>
 
-        <nav aria-label="Мобилна навигация" className="flex flex-col pb-10">
+        {/* Scrolls up and down by itself; sideways swipes go to the drawer. */}
+        <nav
+          aria-label="Мобилна навигация"
+          className="flex min-h-0 flex-1 touch-pan-y touch-pinch-zoom flex-col overflow-y-auto overscroll-contain pb-10"
+        >
           {/* Primary 1-tap parent highlight */}
           <div className="border-b border-border p-5">
             <Link
@@ -193,7 +223,7 @@ export function MobileNav({
             </div>
           ))}
         </nav>
-      </SheetContent>
-    </Sheet>
+      </DrawerContent>
+    </Drawer>
   );
 }
