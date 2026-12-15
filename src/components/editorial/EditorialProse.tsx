@@ -1,6 +1,10 @@
 import * as React from "react";
-import Link from "next/link";
-import { PROSE_LINK } from "@/components/pages/page-parts";
+import {
+  extractMarkdownLinks,
+  joinParagraphLines,
+  readListItems,
+  renderInlineMarkdown,
+} from "@/components/shared/inline-markdown";
 import { classifySafeHref } from "@/components/shared/url-safety";
 import { cn } from "@/lib/utils";
 
@@ -16,14 +20,10 @@ export interface AttachedPdfLink {
 export function extractAttachedPdfs(markdown: string): AttachedPdfLink[] {
   const results: AttachedPdfLink[] = [];
   const seen = new Set<string>();
-  const linkRegex = /\[([^\]]+)\]\(([^)\s]+)\)/g;
 
-  let match: RegExpExecArray | null;
-  while ((match = linkRegex.exec(markdown)) !== null) {
-    const label = match[1]?.trim();
-    const rawHref = match[2]?.trim();
-    if (!label || !rawHref) continue;
-    const classified = classifySafeHref(rawHref);
+  for (const { label, href } of extractMarkdownLinks(markdown)) {
+    if (!label || !href) continue;
+    const classified = classifySafeHref(href);
     if (classified.kind !== "internal" && classified.kind !== "external") {
       continue;
     }
@@ -37,94 +37,17 @@ export function extractAttachedPdfs(markdown: string): AttachedPdfLink[] {
 }
 
 
-
 function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
-  const nodes: React.ReactNode[] = [];
-  // Matches: [label](href), **bold**, *italic*, or `code`
-  const tokenRegex =
-    /\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`/g;
-
-  let lastIndex = 0;
-  let tokenIndex = 0;
-  let match: RegExpExecArray | null;
-
-  while ((match = tokenRegex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      nodes.push(text.slice(lastIndex, match.index));
-    }
-
-    const key = `${keyPrefix}-${tokenIndex++}`;
-
-    if (match[1] !== undefined && match[2] !== undefined) {
-      const label = match[1];
-      const classified = classifySafeHref(match[2]);
-      if (classified.kind === "external") {
-        nodes.push(
-          <a
-            key={key}
-            href={classified.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={PROSE_LINK}
-          >
-            {label}
-            <span className="sr-only"> (отваря се в нов прозорец)</span>
-          </a>
-        );
-      } else if (classified.kind === "contact" || classified.kind === "hash") {
-        nodes.push(
-          <a
-            key={key}
-            href={classified.href}
-            className={PROSE_LINK}
-          >
-            {label}
-          </a>
-        );
-      } else if (classified.kind === "internal") {
-        nodes.push(
-          <Link
-            key={key}
-            href={classified.href}
-            className={PROSE_LINK}
-          >
-            {label}
-          </Link>
-        );
-      } else {
-        nodes.push(<span key={key}>{label}</span>);
-      }
-    } else if (match[3] !== undefined) {
-      nodes.push(
-        <strong key={key} className="font-bold text-foreground">
-          {renderInline(match[3], `${key}-b`)}
-        </strong>
-      );
-    } else if (match[4] !== undefined) {
-      nodes.push(
-        <em key={key} className="italic">
-          {renderInline(match[4], `${key}-i`)}
-        </em>
-      );
-    } else if (match[5] !== undefined) {
-      nodes.push(
-        <code
-          key={key}
-          className="rounded-md bg-band-warm px-2 py-0.5 font-medium text-foreground"
-        >
-          {match[5]}
-        </code>
-      );
-    }
-
-    lastIndex = match.index + match[0].length;
-  }
-
-  if (lastIndex < text.length) {
-    nodes.push(text.slice(lastIndex));
-  }
-
-  return nodes;
+  return renderInlineMarkdown(text, keyPrefix, {
+    renderCode: (code, key) => (
+      <code
+        key={key}
+        className="rounded-md bg-band-warm px-2 py-0.5 font-medium text-foreground"
+      >
+        {code}
+      </code>
+    ),
+  });
 }
 
 type MarkdownBlock =
@@ -176,22 +99,16 @@ function parseMarkdownBlocks(markdown: string): MarkdownBlock[] {
     }
 
     if (/^[-*+]\s+/.test(trimmed)) {
-      const items: string[] = [];
-      while (i < lines.length && /^[-*+]\s+/.test((lines[i] ?? "").trim())) {
-        items.push((lines[i] ?? "").trim().replace(/^[-*+]\s+/, ""));
-        i += 1;
-      }
+      const { items, next } = readListItems(lines, i, /^[-*+]\s+/);
       blocks.push({ type: "ul", items });
+      i = next;
       continue;
     }
 
     if (/^\d+\.\s+/.test(trimmed)) {
-      const items: string[] = [];
-      while (i < lines.length && /^\d+\.\s+/.test((lines[i] ?? "").trim())) {
-        items.push((lines[i] ?? "").trim().replace(/^\d+\.\s+/, ""));
-        i += 1;
-      }
+      const { items, next } = readListItems(lines, i, /^\d+\.\s+/);
       blocks.push({ type: "ol", items });
+      i = next;
       continue;
     }
 
@@ -208,12 +125,12 @@ function parseMarkdownBlocks(markdown: string): MarkdownBlock[] {
       ) {
         break;
       }
-      paragraphLines.push(current);
+      paragraphLines.push(lines[i] ?? "");
       i += 1;
     }
 
     if (paragraphLines.length > 0) {
-      blocks.push({ type: "paragraph", text: paragraphLines.join(" ") });
+      blocks.push({ type: "paragraph", text: joinParagraphLines(paragraphLines) });
     }
   }
 
