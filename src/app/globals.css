@@ -76,6 +76,8 @@
  *     slowly and three linden leaves sway (`.hero-sun`, `.hero-leaf`);
  *   - sections fade up once as they scroll in (`<Reveal>` + `.reveal-item`),
  *     group name tags pop in one by one (`.reveal-pop`);
+ *   - the mobile menu slides in from the right, follows the finger and is
+ *     swiped away to the right (Vaul, via `ui/drawer.tsx`);
  *   - „Днес в чинията“: the day marker slides, the meals re-plate
  *     (`.day-marker`, `.meal-row`).
  *   Nothing listens to scroll events; reveals use IntersectionObserver.
