@@ -51,6 +51,10 @@
     "vitest": "^4.0.0"
   },
   "pnpm": {
+    "overrides": {
+      "next>postcss": "^8.5.23",
+      "@tailwindcss/typography>postcss-selector-parser": "^6.1.5"
+    },
     "onlyBuiltDependencies": [
       "better-sqlite3",
       "esbuild",
