@@ -18,11 +18,13 @@ type PasteMode = "kindergarten" | "nursery";
  * Lets kindergarten staff copy a 5×6 weekly menu table directly from Microsoft
  * Word and paste it here, automatically filling the week dates/period,
  * structured days, 10:00 snacks, allergens, and optional Ясла overrides.
+ * Allergen warnings never block the paste and stay visible after it.
  */
 const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
   const [rawText, setRawText] = React.useState<string>("");
   const [mode, setMode] = React.useState<PasteMode>("kindergarten");
   const [errors, setErrors] = React.useState<string[]>([]);
+  const [warnings, setWarnings] = React.useState<string[]>([]);
   const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
 
   const handleModeChange = (nextMode: PasteMode) => {
@@ -36,14 +38,17 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
 
     if (!nextValue.trim()) {
       setErrors([]);
+      setWarnings([]);
       return;
     }
 
     const parsed = parseWordMenuTable(nextValue);
     if (!parsed.ok) {
       setErrors(parsed.errors);
+      setWarnings([]);
     } else {
       setErrors([]);
+      setWarnings(parsed.warnings);
     }
   };
 
@@ -116,6 +121,7 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
   const handleClear = () => {
     setRawText("");
     setErrors([]);
+    setWarnings([]);
     setStatusMessage(null);
   };
 
@@ -287,6 +293,40 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
           }}
         >
           {statusMessage}
+        </div>
+      ) : null}
+
+      {warnings.length > 0 ? (
+        <div
+          role="status"
+          style={{
+            width: "100%",
+            maxWidth: "100%",
+            boxSizing: "border-box",
+            borderRadius: "8px",
+            border: "1px solid #FCD34D",
+            backgroundColor: "#FFFBEB",
+            padding: "8px 10px",
+            color: "#78350F",
+            fontSize: "12.5px",
+            lineHeight: 1.45,
+            whiteSpace: "normal",
+            overflowWrap: "anywhere",
+          }}
+        >
+          <strong style={{ display: "block", marginBottom: "4px" }}>
+            Проверете алергените ({warnings.length}):
+          </strong>
+          <ul style={{ margin: 0, paddingLeft: "18px", listStyle: "disc" }}>
+            {warnings.map((warning, idx) => (
+              <li key={`${idx}-${warning}`}>{warning}</li>
+            ))}
+          </ul>
+          <p style={{ margin: "6px 0 0" }}>
+            Поправете таблицата в Word и я поставете отново или отбележете
+            алергените ръчно в „Дни от седмицата“ по-долу. Ако в ястието няма
+            алергени, не е нужно да правите нищо.
+          </p>
         </div>
       ) : null}
 
