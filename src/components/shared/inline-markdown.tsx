@@ -14,7 +14,7 @@ import { classifySafeHref } from "./url-safety";
 
 const ESCAPED_PUNCTUATION_RE = /\\([!-/:-@[-`{-~])/g;
 const PLACEHOLDER_BASE = 0xe000;
-const PLACEHOLDER_RE = /[-]/g;
+const PLACEHOLDER_RE = /[\ue000-\ue07f]/g;
 
 /**
  * Swaps every `\x` for one private-use character, so escaped punctuation is
