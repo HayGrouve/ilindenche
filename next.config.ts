@@ -1,22 +1,32 @@
 import type { NextConfig } from "next";
+import {
+  readGroupSlugs,
+  redirectMissingGroupsToTeam,
+} from "./src/lib/group-redirects";
+import { getImageRemotePatterns } from "./src/lib/media-url";
 import { getLegacyRedirects } from "./src/lib/redirects";
+
+const RESPONSE_HEADERS = [
+  // Same-origin framing stays allowed for the page preview in /admin.
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+];
 
 const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "media.ilindenche.net",
-      },
-      {
-        protocol: "https",
-        hostname: "**.r2.dev",
-      },
-    ],
+    remotePatterns: getImageRemotePatterns(),
+    qualities: [75],
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: RESPONSE_HEADERS }];
   },
   async redirects() {
-    return getLegacyRedirects();
+    return redirectMissingGroupsToTeam(
+      getLegacyRedirects(),
+      readGroupSlugs()
+    );
   },
   async rewrites() {
     return [
