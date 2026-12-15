@@ -208,16 +208,10 @@ describe("project ↔ events", () => {
     expect(toProjectSlugs(undefined)).toEqual([]);
   });
 
-  it("links published events only to existing Проекти (structure only)", () => {
-    const projectSlugs = new Set(getAllProjects().map((p) => p.slug));
-    for (const project of projectSlugs) {
+  it("finds the published events of every Проект (structure only)", () => {
+    for (const { slug: project } of getAllProjects()) {
       for (const event of getEventsForProject(project)) {
         expect(event.projectSlugs).toContain(project);
-      }
-    }
-    for (const event of getAllEvents()) {
-      for (const slug of event.projectSlugs) {
-        expect(projectSlugs.has(slug), `${event.slug} → ${slug}`).toBe(true);
       }
     }
   });

@@ -53,7 +53,8 @@ pnpm tina:dev
 | `pnpm start` | Start production Next.js server |
 | `pnpm typecheck` | Run TypeScript (`tsc --noEmit`) |
 | `pnpm lint` | Run ESLint |
-| `pnpm test` | Run Vitest unit & parity test suite |
+| `pnpm test` | Run the Vitest code tests (also run by CI on pull requests) |
+| `pnpm test:content` | Check the migrated content itself; a normal CMS edit may fail it, so it never blocks publishing |
 | `pnpm migrate:content` | Re-run live content migration scraper from `ilindenche.net` |
 | `pnpm r2:upload` | Upload staged media in `scripts/media-manifest.json` to Cloudflare R2 (`--dry-run` / `--patch-content`) |
 
@@ -88,7 +89,7 @@ Copy `.env.example` to `.env.local` and populate when enabling TinaCloud and Clo
 │   ├── components/          # Layout, menu, documents, editorial, page & shadcn/ui components
 │   ├── lib/                 # Content loaders, Zod schemas, redirects, BG slugifier, menu parser
 │   └── pages/api/s3/        # Hybrid Pages Router media handler for next-tinacms-s3
-├── tests/                   # Vitest unit & migration-parity tests
+├── tests/                   # Vitest code tests; `tests/content/` checks the migrated content
 ├── tina/                    # TinaCMS config, Word paste field & EXIF-stripping R2 media store
 └── GLOSSARY.md              # Canonical Bulgarian & code domain vocabulary (formal „Вие“)
 ```

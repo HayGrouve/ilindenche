@@ -9,7 +9,7 @@ Global stack, CLI, and git workflow rules come from `~/projects/agent-home/rules
 ## Commands
 - Dev: `pnpm dev`
 - Typecheck / lint: `pnpm typecheck` / `pnpm lint`
-- Test: `pnpm test`
+- Test: `pnpm test` (code), `pnpm test:content` (migrated content, by hand)
 
 ## Project-Specific Conventions
-- _(Add only rules that differ from or extend global instructions.)_
+- **Tests in `tests/` must pass whatever staff publish.** Checks that pin published content go in `tests/content/`. CI runs on pull requests only, because the CMS saves straight to `main`.

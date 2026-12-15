@@ -11,7 +11,8 @@
     "tina:build": "tinacms build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "vitest run --exclude 'tests/content/**'",
+    "test:content": "vitest run tests/content/",
     "migrate:content": "tsx scripts/migrate-ilindenche.ts",
     "r2:upload": "tsx scripts/upload-to-r2.ts",
     "og:image": "tsx scripts/render-og-image.tsx"
