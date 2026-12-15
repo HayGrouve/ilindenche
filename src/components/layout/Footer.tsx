@@ -24,7 +24,7 @@ export function Footer() {
             href="/"
             className="inline-flex items-center gap-3 rounded-2xl focus-visible:outline-brand-accent"
           >
-            <LogoMark size={44} />
+            <LogoMark size={44} surface="dark" />
             <span className="flex flex-col leading-tight">
               <span className="type-lead font-bold text-white">
                 ДГ № 52 „Илинденче“
