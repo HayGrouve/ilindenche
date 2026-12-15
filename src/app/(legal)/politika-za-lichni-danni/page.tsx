@@ -17,6 +17,8 @@ import {
 } from "@/components/pages/page-parts";
 import { getSiteSettings, getStaticPageBySlug } from "@/lib/content";
 
+const DPO_TITLE = "Длъжностно лице по защита на данните";
+
 export function generateMetadata(): Metadata {
   const page = getStaticPageBySlug("politika-za-lichni-danni");
   return {
@@ -49,8 +51,11 @@ export default function PolitikaZaLichniDanniPage() {
 
   const aside = (
     <>
-      <SidePanel title="Длъжностно лице по защита на данните">
-        <p className="font-bold">{settings.dpo.name}</p>
+      <SidePanel title={DPO_TITLE}>
+        {/* Until a name is entered, the settings hold only the title. */}
+        {settings.dpo.name !== DPO_TITLE ? (
+          <p className="font-bold">{settings.dpo.name}</p>
+        ) : null}
         <ul className="space-y-1.5">
           <li>
             <a href={`mailto:${settings.dpo.email}`} className={CONTACT_LINK}>
