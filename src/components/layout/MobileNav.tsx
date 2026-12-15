@@ -3,10 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowSquareOutIcon, ListIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, XIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -27,6 +28,27 @@ import {
 const ROW_CLASS =
   "flex min-h-12 items-center rounded-md px-4 py-2.5 leading-snug text-foreground transition-colors hover:bg-secondary hover:text-brand focus-visible:outline-offset-[-3px]";
 const ROW_ACTIVE_CLASS = "bg-mint-strong font-bold text-brand hover:bg-mint-strong";
+
+/** Two staggered lines; the short one draws out to full length on hover. */
+function MenuGlyph() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      className="size-5.5"
+      aria-hidden="true"
+    >
+      <path d="M4 8.5h16" />
+      <path
+        d="M10 15.5h10"
+        className="origin-right [transform-box:fill-box] motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/menu:scale-x-160"
+      />
+    </svg>
+  );
+}
 
 export interface MobileNavProps {
   /** „За родителите“ with any optional links from site settings. */
@@ -54,20 +76,20 @@ export function MobileNav({
       <SheetTrigger asChild>
         <Button
           type="button"
-          variant="outline"
-          className="h-11 shrink-0 px-3 min-[380px]:px-3.5 lg:hidden"
+          variant="secondary"
+          size="icon"
+          className={"group/menu text-primary lg:hidden"}
           aria-label="Отворете менюто за навигация"
         >
-          <ListIcon aria-hidden="true" />
-          {/* Icon-only on the narrowest phones so the wordmark keeps its room */}
-          <span className="hidden min-[380px]:inline">Меню</span>
+          <MenuGlyph />
         </Button>
       </SheetTrigger>
       <SheetContent
         side="right"
+        showCloseButton={false}
         className="gap-0 overflow-y-auto bg-white p-0"
       >
-        <SheetHeader className="flex h-16 shrink-0 justify-center border-b border-border py-0 pr-16 pl-5 text-left">
+        <SheetHeader className="flex h-16 shrink-0 justify-center border-b border-border py-0 pr-20 pl-5 text-left">
           <SheetTitle className="flex items-center gap-3">
             <LogoMark size={36} />
             <span className="type-body leading-tight font-bold text-foreground">
@@ -77,6 +99,18 @@ export function MobileNav({
           <SheetDescription className="sr-only">
             Основна навигация на сайта на ДГ № 52 „Илинденче“, София
           </SheetDescription>
+          {/* Same circle, same spot as the menu button it replaces */}
+          <SheetClose asChild>
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              className={"absolute top-2.5 right-5 text-primary"}
+              aria-label="Затворете менюто"
+            >
+              <XIcon aria-hidden="true" />
+            </Button>
+          </SheetClose>
         </SheetHeader>
 
         <nav aria-label="Мобилна навигация" className="flex flex-col pb-10">

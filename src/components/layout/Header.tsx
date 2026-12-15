@@ -205,7 +205,7 @@ export function Header({ eDiaryUrl }: HeaderProps = {}) {
 
   return (
     <header className="header-surface sticky top-0 z-30 border-b border-border/85 bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 lg:h-18 lg:gap-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-5 lg:h-18 lg:gap-6 lg:px-8">
         <Link
           href="/"
           className="group inline-flex min-w-0 items-center gap-3 rounded-pill py-1 pr-2"

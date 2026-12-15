@@ -91,13 +91,15 @@
  *   A selected toggle is never marked by colour alone.
  *
  * Icons: Phosphor only. `regular` weight for functional icons (phone,
- *   external link, PDF/download, print, menu, close, chevron); `fill` for the
- *   few warm ones (meal discs, group name tags, hero sun and leaves).
+ *   external link, PDF/download, print, close, chevron); `fill` for the
+ *   few warm ones (meal discs, group name tags, hero sun and leaves). The one
+ *   exception is the two-line mobile menu glyph, drawn in MobileNav.tsx.
  */
 :root {
   /* 4 Swappable Brand Tokens */
   --brand: #1A6340;        /* Linden green, 7.23:1 with #FFFFFF */
   --brand-deep: #0F3027;   /* Dark forest footer */
+  --photo-stage: color-mix(in oklch, var(--brand-deep), black 30%); /* Full-screen photo viewer backdrop */
   --brand-soft: #F7F8EF;   /* Warm daylight page surface (linden blossom) */
   --brand-accent: #F3B53F; /* Marigold highlight, 7.98:1 with #132E20 */
   --brand-hover: #145033;  /* Pressed / hover state of the linden green */
@@ -175,6 +177,7 @@
   /* Brand & Semantic Colors */
   --color-brand: var(--brand);
   --color-brand-deep: var(--brand-deep);
+  --color-photo-stage: var(--photo-stage);
   --color-brand-soft: var(--brand-soft);
   --color-brand-accent: var(--brand-accent);
   --color-brand-hover: var(--brand-hover);
