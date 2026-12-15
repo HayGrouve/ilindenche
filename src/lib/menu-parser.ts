@@ -147,11 +147,49 @@ const PLANT_MILK_RE =
   /((?:соев|фъстъчен|бадемов|кокосов|овесен|оризов|сусамов|слънчогледов|растителн)\p{L}*)\s+(?:мляко|масло)/giu;
 const OAT_FLAKES_RE = /(овесен\p{L}*)\s+ядк\p{L}*/giu;
 
-/** „без мляко“, „безглутенов“: the dish names what it does not contain. */
-const WITHOUT_RE = /(?<!\p{L})без(?:\s+\p{L}+|\p{L}+)/giu;
+/** „без мляко“, „без кисело мляко“, „безглутенов“: named as not contained. */
+const WITHOUT_RE =
+  /(?<!\p{L})без(?:(?:\s+(?:добавен|кисел|прясн|крав|заквасен|топен)\p{L}*)*\s+\p{L}+|\p{L}+)/giu;
+
+/**
+ * Everyday words that name an allergen in a dish („сметана“, „меденки“), on
+ * top of `ALLERGEN_MATCHERS`. They only lead to a warning: in the list between
+ * the slashes they are still reported as not recognized, never marked.
+ */
+const DISH_NAME_MATCHERS: ReadonlyArray<{
+  key: AllergenKey;
+  pattern: RegExp;
+}> = [
+  {
+    key: "gluten",
+    pattern: /пълнозърн(?!\p{L}*\s+ориз)|булгур|кускус/iu,
+  },
+  {
+    key: "dairy",
+    pattern:
+      /сметан|йогурт|сирен|извар|масълц|маслен|моцарел|пармезан|рикот|маскарпоне|котидж|айран|кефир|(?<!\p{L})фета(?!\p{L})/iu,
+  },
+  { key: "egg", pattern: /омлет/i },
+  {
+    key: "fish",
+    pattern:
+      /сьомг|скумри|пъстърв|(?<!\p{L})(?:треска|хек|тон|цаца)(?!\p{L})/iu,
+  },
+  { key: "honey", pattern: /(?<!\p{L})мед(?:ен|ов|ец|а(?!\p{L}))/iu },
+];
+
+/** Plant versions of dairy in a dish name: „соев йогурт“, „кокосова сметана“. */
+const PLANT_DAIRY_RE =
+  /((?<!\p{L})(?:соев|фъстъчен|бадемов|кокосов|овесен|оризов|сусамов|слънчогледов|растителн|веган)\p{L}*)\s+(?:(?:кисел|прясн|заквасен)\p{L}*\s+)?(?:мляко|мас(?:ло|лен|ълц)|сметан|йогурт|сирен|кашкавал|извар|моцарел|кефир|айр[ая]н)\p{L}*/giu;
+
+/** Words that only look like an allergen: mushrooms („гриби“), cocoa butter. */
+const LOOKALIKE_RE = /(?<!\p{L})гриб\p{L}*|какаово\s+масло/giu;
 
 /** Connecting words in an allergen list that name nothing themselves. */
 const ALLERGEN_FILLER_RE = /^(?:техни|производни|продукти)(?:$|[^\p{L}])/iu;
+
+/** A cell the kitchen filled with a dash instead of a dish. */
+const DASH_ONLY_RE = /^[-–—]+$/;
 
 /** A dish made only of these words has no allergens to mark. */
 const PLAIN_FRUIT_RE =
@@ -236,6 +274,19 @@ function matchAllergenWords(text: string): AllergenKey[] {
   ).map(({ key }) => key);
 }
 
+/** Allergens the name of a dish mentions; used for warnings only. */
+function findAllergensInDishName(dish: string): AllergenKey[] {
+  const comparable = dish
+    .replace(WITHOUT_RE, " ")
+    .replace(PLANT_DAIRY_RE, "$1")
+    .replace(LOOKALIKE_RE, " ");
+  const named = new Set(matchAllergenWords(comparable));
+  for (const { key, pattern } of DISH_NAME_MATCHERS) {
+    if (pattern.test(comparable)) named.add(key);
+  }
+  return ALLERGEN_KEYS.filter((key) => named.has(key));
+}
+
 function matchAllergensInPhrase(phrase: string): {
   matched: AllergenKey[];
   unrecognized: string[];
@@ -282,12 +333,17 @@ function getAllergenWarnings(
         ]
       : [];
   }
+  if (unit === "nursery" && DASH_ONLY_RE.test(cleanText)) {
+    return [
+      `${place}: в клетката за Ясла има само тире. За Ясла ще се покаже „${cleanText}“ без алергени. Ако ястието е същото като за Детска градина, оставете клетката празна.`,
+    ];
+  }
 
   const warnings = unrecognized.map(
     (word) =>
       `${place}: не разпознахме „${word}“ като алерген. Проверете правописа и наклонените черти.`
   );
-  const unmarked = matchAllergenWords(cleanText.replace(WITHOUT_RE, " "))
+  const unmarked = findAllergensInDishName(cleanText)
     .filter((key) => !allergens.includes(key))
     .map((key) => ALLERGEN_LABELS[key]);
 
