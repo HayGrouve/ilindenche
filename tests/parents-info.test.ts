@@ -16,20 +16,15 @@ import {
 } from "@/components/pages/closures";
 import { isMedicalStaffRole } from "@/components/pages/medical-staff";
 import { splitPhoneNumbers } from "@/components/pages/phone-text";
-import {
-  getAnnouncementBanner,
-  getSiteSettings,
-  getStaticPageBySlug,
-} from "@/lib/content";
 import { getSofiaDateIso, toSofiaCalendarDate } from "@/lib/sofia-date";
 import {
-  ANNOUNCEMENT_KINDS,
   announcementConfigSchema,
   closureSchema,
   siteSettingsSchema,
   specialistSchema,
   type Closure,
 } from "@/lib/types";
+import { SITE_SETTINGS_FIXTURE } from "./fixtures/site-settings";
 
 describe("getSofiaDateIso", () => {
   it("gives the Sofia calendar day of an instant", () => {
@@ -64,6 +59,8 @@ describe("toSofiaCalendarDate", () => {
     expect(toSofiaCalendarDate(null)).toBeUndefined();
     expect(toSofiaCalendarDate("  ")).toBeUndefined();
     expect(toSofiaCalendarDate("not a date")).toBeUndefined();
+    // Not 12 September: the page then fails with a clear message.
+    expect(toSofiaCalendarDate("09.12.2026")).toBeUndefined();
   });
 });
 
@@ -301,28 +298,14 @@ describe("announcement banner", () => {
     });
   });
 
-  it("parses the published banner settings (structure only)", () => {
-    const banner = getAnnouncementBanner();
-    expect(ANNOUNCEMENT_KINDS).toContain(banner.kind);
-    expect(typeof banner.active).toBe("boolean");
-  });
 });
 
 describe("site settings for parents", () => {
-  const settings = getSiteSettings();
-  /** The published settings as raw input, without the optional addresses. */
-  const settingsFixture = {
-    ...settings,
-    freePlacesUrl: undefined,
-    admissionsRegulationUrl: undefined,
-    eDiaryUrl: undefined,
-  };
-
   it("drops an optional address without https:// instead of failing the build", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const parsed = siteSettingsSchema.parse({
-        ...settingsFixture,
+        ...SITE_SETTINGS_FIXTURE,
         freePlacesUrl: "kg.sofia.bg/dg-52",
         admissionsRegulationUrl: "www.sofia.bg/naredba",
         eDiaryUrl: "https://kids.onebook.bg/",
@@ -335,20 +318,8 @@ describe("site settings for parents", () => {
     } finally {
       warn.mockRestore();
     }
-    const blank = siteSettingsSchema.parse({ ...settingsFixture, eDiaryUrl: "  " });
+    const blank = siteSettingsSchema.parse({ ...SITE_SETTINGS_FIXTURE, eDiaryUrl: "  " });
     expect(blank.eDiaryUrl).toBeUndefined();
-  });
-
-  it("parses the optional parent links and lists (structure only)", () => {
-    for (const url of [
-      settings.eDiaryUrl,
-      settings.admissionsRegulationUrl,
-      settings.freePlacesUrl,
-    ]) {
-      if (url !== undefined) expect(url).toMatch(/^https?:\/\//);
-    }
-    expect(Array.isArray(settings.specialists)).toBe(true);
-    expect(Array.isArray(settings.closures)).toBe(true);
   });
 
   it("adds the e-diary as an external link only when the address is set", () => {
@@ -366,19 +337,6 @@ describe("site settings for parents", () => {
     expect(withEDiaryLink(PARENTS_DROPDOWN.items, "not a url")).toBe(
       PARENTS_DROPDOWN.items
     );
-  });
-
-  it("publishes the absences and extra-activities pages (structure only)", () => {
-    for (const slug of [
-      "otsastviya",
-      "dopalnitelni-deynosti",
-      "dokumenti-pri-postapvane",
-    ]) {
-      const page = getStaticPageBySlug(slug);
-      expect(page, slug).not.toBeNull();
-      expect(page!.title.length).toBeGreaterThan(0);
-      expect(page!.body.trim().length).toBeGreaterThan(0);
-    }
   });
 
 });

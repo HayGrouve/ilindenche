@@ -6,7 +6,6 @@ import {
   stemBg,
   tokenizeBg,
 } from "@/components/documents/document-search";
-import { getAllDocuments } from "@/lib/content";
 import type { DocumentCategory, DocumentRecord } from "@/lib/types";
 
 describe("Bulgarian search helpers", () => {
@@ -128,29 +127,5 @@ describe("Document search rules (fixture library)", () => {
   it("matches the category label, descriptions and partial words", () => {
     expect(search("обществен съвет")).toEqual(["savet-sastav"]);
     expect(search("правил")).toEqual(["pravila-za-priem", "pravilnik"]);
-  });
-});
-
-describe("Document search against the published library (structure only)", () => {
-  const all = getAllDocuments({ includeArchived: true });
-
-  it("finds every published Document by its own title", () => {
-    for (const document of all) {
-      expect(
-        documentMatchesQuery(document, parseSearchQuery(document.title)),
-        document.slug
-      ).toBe(true);
-    }
-  });
-
-  it("„ДОД“ finds every Document in that category", () => {
-    const hits = all.filter((d) =>
-      documentMatchesQuery(d, parseSearchQuery("ДОД"))
-    );
-    for (const document of all) {
-      if (document.category === "dopalnitelni-obrazovatelni-deynosti") {
-        expect(hits).toContain(document);
-      }
-    }
   });
 });

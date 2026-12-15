@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { describe, expect, it } from "vitest";
 import {
@@ -434,6 +437,11 @@ describe("redirectMissingGroupsToTeam", () => {
 
   it("changes nothing when the groups cannot be read", () => {
     expect(readGroupSlugs("/no/such/folder")).toBeUndefined();
+    // Every Група deleted: git drops the empty folder.
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "groups-"));
+    fs.mkdirSync(path.join(root, "content"));
+    expect(readGroupSlugs(root)).toEqual(new Set());
+    fs.rmSync(root, { recursive: true });
     expect(
       redirectMissingGroupsToTeam(getLegacyRedirects(), undefined)
     ).toEqual(getLegacyRedirects());

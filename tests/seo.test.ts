@@ -1,7 +1,7 @@
 import { isUpcomingOn } from "@/components/editorial/event-schedule";
 import { describe, expect, it } from "vitest";
 import { serializeJsonLd } from "@/components/seo/JsonLd";
-import { getAllEvents, getSiteSettings, resolveImageAlt } from "@/lib/content";
+import { resolveImageAlt } from "@/lib/content";
 import {
   DEFAULT_OG_IMAGE,
   SITE_NAME,
@@ -16,6 +16,7 @@ import {
   parseWorkingHours,
   pickShareImage,
 } from "@/lib/seo";
+import { SITE_SETTINGS_FIXTURE } from "./fixtures/site-settings";
 
 describe("contentTitle", () => {
   it("drops the site suffix when the title already names the kindergarten", () => {
@@ -28,14 +29,6 @@ describe("contentTitle", () => {
     expect(contentTitle("Ден на детето")).toBe("Ден на детето");
   });
 
-  it("never produces a doubled name for any Събитие", () => {
-    for (const event of getAllEvents()) {
-      const value = contentTitle(event.title);
-      const full =
-        typeof value === "string" ? `${value} – ${SITE_NAME}` : JSON.stringify(value);
-      expect(full.split("Илинденче").length - 1).toBeLessThanOrEqual(1);
-    }
-  });
 });
 
 describe("absoluteUrl", () => {
@@ -124,7 +117,7 @@ describe("parseBgAddress", () => {
 
 describe("buildPreschoolJsonLd", () => {
   it("uses only facts from site settings, with both buildings", () => {
-    const settings = getSiteSettings();
+    const settings = SITE_SETTINGS_FIXTURE;
     const data = buildPreschoolJsonLd(settings);
     expect(data["@type"]).toBe("Preschool");
     expect(data.name).toBe(settings.kindergartenName);
@@ -139,6 +132,17 @@ describe("buildPreschoolJsonLd", () => {
       expect(place.openingHoursSpecification).toBeDefined();
     }
   });
+
+  it("leaves the opening hours out when staff write them in another form", () => {
+    const workingHours = "Понеделник – Петък: 7:00 – 18:30";
+    const data = buildPreschoolJsonLd({
+      ...SITE_SETTINGS_FIXTURE,
+      workingHours,
+      building1: { ...SITE_SETTINGS_FIXTURE.building1, workingHours },
+      building2: { ...SITE_SETTINGS_FIXTURE.building2, workingHours },
+    });
+    expect(JSON.stringify(data)).not.toContain("openingHoursSpecification");
+  });
 });
 
 describe("buildArticleJsonLd / serializeJsonLd", () => {
@@ -147,7 +151,7 @@ describe("buildArticleJsonLd / serializeJsonLd", () => {
       path: "/sabitiya/x",
       title: "Заглавие </script><script>alert(1)</script>",
       datePublished: "2026-06-01",
-      settings: getSiteSettings(),
+      settings: SITE_SETTINGS_FIXTURE,
     });
     expect(data).toMatchObject({
       "@type": "Article",
@@ -171,11 +175,6 @@ describe("resolveImageAlt (share image alt)", () => {
     expect(alt.split("Илинденче").length - 1).toBe(1);
   });
 
-  it("names the kindergarten once for every Събитие cover", () => {
-    for (const event of getAllEvents()) {
-      expect(event.coverAlt.split("Илинденче").length - 1).toBeLessThanOrEqual(1);
-    }
-  });
 });
 
 describe("Event JSON-LD for upcoming Събития", () => {
@@ -193,7 +192,7 @@ describe("Event JSON-LD for upcoming Събития", () => {
   });
 
   it("uses the chosen Сграда as location and leaves it out otherwise", () => {
-    const settings = getSiteSettings();
+    const settings = SITE_SETTINGS_FIXTURE;
     const withBuilding = buildEventJsonLd({
       path: "/sabitiya/koleden-praznik",
       title: "Коледен празник",

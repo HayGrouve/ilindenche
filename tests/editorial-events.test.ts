@@ -11,13 +11,7 @@ import {
 } from "@/components/editorial/event-schedule";
 import { toEventSummary } from "@/components/editorial/event-summary";
 import { buildGalleryEntries } from "@/components/editorial/gallery-entries";
-import {
-  getAllAlbums,
-  getAllEvents,
-  getAllProjects,
-  getEventsForProject,
-  toProjectSlugs,
-} from "@/lib/content";
+import { toProjectSlugs } from "@/lib/content";
 import { getLegacyRedirects } from "@/lib/redirects";
 import {
   eventFrontmatterSchema,
@@ -109,13 +103,6 @@ describe("getAdjacentEvents", () => {
     expect(getAdjacentEvents(events, "missing")).toEqual({ newer: null, older: null });
   });
 
-  it("links every real event to at least one neighbour", () => {
-    const all = getAllEvents();
-    for (const event of all) {
-      const { newer, older } = getAdjacentEvents(all, event.slug);
-      expect(newer ?? older, event.slug).not.toBeNull();
-    }
-  });
 });
 
 describe("getEventPhotoSet", () => {
@@ -126,12 +113,6 @@ describe("getEventPhotoSet", () => {
     expect(getEventPhotoSet(gallery, undefined)).toEqual(gallery);
   });
 
-  it("never repeats the cover in a real event's photo set", () => {
-    for (const event of getAllEvents()) {
-      const photos = getEventPhotoSet(event.gallery, event.coverImage);
-      expect(photos.some((p) => p.src === event.coverImage), event.slug).toBe(false);
-    }
-  });
 });
 
 describe("parseYearParam", () => {
@@ -208,13 +189,6 @@ describe("project ↔ events", () => {
     expect(toProjectSlugs(undefined)).toEqual([]);
   });
 
-  it("finds the published events of every Проект (structure only)", () => {
-    for (const { slug: project } of getAllProjects()) {
-      for (const event of getEventsForProject(project)) {
-        expect(event.projectSlugs).toContain(project);
-      }
-    }
-  });
 });
 
 describe("home events band selection", () => {
@@ -295,33 +269,6 @@ describe("Галерия (#38)", () => {
       photoCount: 1,
       coverSrc: "/p/1.jpg",
     });
-  });
-
-  it("covers every published photo set once (structure only)", () => {
-    const events = getAllEvents();
-    const projects = getAllProjects();
-    const entries = buildGalleryEntries(events, getAllAlbums(), projects);
-
-    const eventsWithPhotos = events.filter(
-      (e) => getEventPhotoSet(e.gallery, e.coverImage).length > 0
-    );
-    const projectsWithPhotos = projects.filter(
-      (p) => getEventPhotoSet(p.gallery, p.coverImage).length > 0
-    );
-    const slugsOf = (kind: string) =>
-      entries.filter((e) => e.kind === kind).map((e) => e.slug).sort();
-    expect(slugsOf("event")).toEqual(eventsWithPhotos.map((e) => e.slug).sort());
-    expect(slugsOf("project")).toEqual(
-      projectsWithPhotos.map((p) => p.slug).sort()
-    );
-    for (const entry of entries) {
-      expect(entry.photoCount).toBeGreaterThan(0);
-    }
-
-    const keys = entries.map((e) => `${e.kind}:${e.slug}`);
-    expect(new Set(keys).size).toBe(keys.length);
-    const dates = entries.flatMap((e) => (e.date ? [e.date] : []));
-    expect(dates).toEqual([...dates].sort((a, b) => b.localeCompare(a)));
   });
 
   it("301s the merged album straight to its event's photos", () => {

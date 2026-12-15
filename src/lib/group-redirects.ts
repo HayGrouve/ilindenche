@@ -15,7 +15,8 @@ export function readGroupSlugs(
         .map((name) => name.slice(0, -".json".length))
     );
   } catch {
-    return undefined;
+    // Git keeps no empty folders: without any Група the folder itself is gone.
+    return fs.existsSync(path.join(root, "content")) ? new Set() : undefined;
   }
 }
 
