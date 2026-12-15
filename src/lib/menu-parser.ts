@@ -16,7 +16,7 @@ import {
 export { ALLERGEN_KEYS, ALLERGEN_LABELS, type AllergenKey };
 
 export type ParseWordMenuResult =
-  | { ok: true; days: WeeklyMenuDay[] }
+  | { ok: true; days: WeeklyMenuDay[]; warnings: string[] }
   | { ok: false; errors: string[] };
 
 export interface ResolvedMealSlot {
@@ -103,11 +103,14 @@ const ALLERGEN_MATCHERS: ReadonlyArray<{
   key: AllergenKey;
   pattern: RegExp;
 }> = [
-  { key: "gluten", pattern: /глутен|gluten|пшениц|ръж|ечемик|овес/i },
+  {
+    key: "gluten",
+    pattern: /глутен|gluten|зърнен|пшениц|пшеничн|ръж|ечемик|овес|лимец|спелта/i,
+  },
   {
     key: "dairy",
     pattern:
-      /мл\.?\s*продукт|млечн|мляко|сирене|кашкавал|извара|масло|айрян|лактоз|dairy|milk/i,
+      /мл\.?\s*прод|мле[чк]|мляко|сирене|кашкавал|извара|масло|айрян|лактоз|dairy|milk/i,
   },
   { key: "egg", pattern: /яйц|яйч|egg/i },
   { key: "fish", pattern: /риб|fish/i },
@@ -115,57 +118,160 @@ const ALLERGEN_MATCHERS: ReadonlyArray<{
     key: "honey",
     pattern: /(?:^|[^\p{L}])мед(?:$|[^\p{L}])|пчелен\s+мед|honey/iu,
   },
-  { key: "nuts", pattern: /ядк|орех|бадем|лешник|фъстъ|сусам|nut/i },
+  {
+    key: "nuts",
+    pattern: /ядк|орех|бадем|лешник|кашу|шамфъстъ|(?:^|[^a-z])nut/i,
+  },
+  { key: "peanuts", pattern: /(?<!шам)фъстъ|peanut/i },
+  { key: "soy", pattern: /(?:^|[^\p{L}])со(?:я|ев|ен)|soy/iu },
+  { key: "sesame", pattern: /сусам|тахан|sesame/i },
+  { key: "celery", pattern: /целина|керевиз|celery/i },
+  { key: "mustard", pattern: /синап|горчиц|mustard/i },
+  {
+    key: "crustaceans",
+    pattern: /ракообразн|скарид|морски\s+дарове|crustacean/i,
+  },
+  {
+    key: "molluscs",
+    pattern: /мекотел|(?:^|[^\p{L}])миди|калмар|октопод|морски\s+дарове|mollus[ck]/iu,
+  },
+  { key: "lupin", pattern: /лупин|lupin/i },
+  { key: "sulphites", pattern: /сулфит|серен\s+диоксид|sul(?:ph|f)ite/i },
 ];
 
-const ALLERGEN_SLASH_RE = /\/([^/\n]+)\//g;
+/**
+ * Words that would match the wrong allergen: plant „мляко“ / „масло“ is not
+ * dairy, and „овесени ядки“ are oats, not nuts.
+ */
+const PLANT_MILK_RE =
+  /((?:соев|фъстъчен|бадемов|кокосов|овесен|оризов|сусамов|слънчогледов|растителн)\p{L}*)\s+(?:мляко|масло)/giu;
+const OAT_FLAKES_RE = /(овесен\p{L}*)\s+ядк\p{L}*/giu;
+
+/** Connecting words in an allergen list that name nothing themselves. */
+const ALLERGEN_FILLER_RE = /^(?:техни|производни|продукти)(?:$|[^\p{L}])/iu;
+
+/** A dish made only of these words has no allergens to mark. */
+const PLAIN_FRUIT_RE =
+  /^(?:плод(?:ове)?|био|пресни|пресен|сезон(?:ен|ни)|и|или|ябълк[аи]|банани?|мандарин[аи]?|портокали?|круш[аи]|праскова|праскови|кайси[яи]|слив[аи]|грозде|диня|пъпеш|ягод[аи]|череш[аи]|киви|нектарин[аи]?|ананас|лимон|райска)$/iu;
+
 const SNACK_10_RE = /(?:[;,]\s*|\s+)10\s*(?:ч\.?|:00|\.00)\s*/i;
 
 /**
  * Extracts structured allergen keys from inline `/глутен, мл. продукти, яйце/`
- * annotations and returns the cleaned Bulgarian dish text.
+ * annotations and returns the cleaned Bulgarian dish text. `unrecognized`
+ * lists what stood between the slashes (or after an unclosed one) but names no
+ * allergen we know, so the editor can be told instead of losing it silently.
+ *
+ * The kitchen also writes ingredients between slashes and sometimes forgets a
+ * slash, so a block that reads like a dish is left in the text, and with an odd
+ * number of slashes its closing slash may open the real allergen list.
  */
 export function extractAllergens(raw: string): {
   cleanText: string;
   allergens: AllergenKey[];
+  unrecognized: string[];
 } {
   const found = new Set<AllergenKey>();
+  const unrecognized: string[] = [];
 
-  const cleanText = raw
-    .replace(ALLERGEN_SLASH_RE, (fullMatch, inner: string) => {
-      const matchedInBlock = matchAllergensInPhrase(inner);
-      if (matchedInBlock.length === 0) {
-        // Keep non-allergen slashes (e.g. dates or "и/или") intact
-        return fullMatch;
+  const segments = raw.split("/");
+  const last = segments.length - 1;
+  const slashesArePaired = last % 2 === 0;
+  let text = segments[0];
+  let i = 1;
+
+  while (i <= last) {
+    const segment = segments[i];
+    const block = matchAllergensInPhrase(segment);
+    const readsLikeDish =
+      /^\s*или\s/i.test(segment) ||
+      block.unrecognized.some((token) => token.split(/\s+/).length > 3);
+    // „и/или“, „1/2“: the slash belongs to the word before it
+    const opensInsideWord = /[\p{L}\d]$/u.test(segments[i - 1]);
+
+    if (i < last && block.matched.length > 0 && !readsLikeDish) {
+      block.matched.forEach((key) => found.add(key));
+      unrecognized.push(...block.unrecognized);
+      text += ` ${segments[i + 1]}`;
+      i += 2;
+      continue;
+    }
+
+    if (!readsLikeDish && !opensInsideWord) {
+      if (i < last) {
+        unrecognized.push(
+          ...block.unrecognized.filter((token) => /\p{L}/u.test(token))
+        );
+      } else if (!slashesArePaired && block.matched.length > 0) {
+        unrecognized.push(`/${segment.trim()}`);
       }
-      for (const key of matchedInBlock) {
-        found.add(key);
-      }
-      return " ";
-    })
+    }
+
+    text += `/${segment}`;
+    i += 1;
+    if (slashesArePaired && i <= last) {
+      text += `/${segments[i]}`;
+      i += 1;
+    }
+  }
+
+  const cleanText = text
     .replace(/\s+/g, " ")
     .replace(/\s+([,;:.])/g, "$1")
     .trim();
 
   const allergens = ALLERGEN_KEYS.filter((key) => found.has(key));
-  return { cleanText, allergens };
+  return { cleanText, allergens, unrecognized };
 }
 
-function matchAllergensInPhrase(phrase: string): AllergenKey[] {
+function matchAllergensInPhrase(phrase: string): {
+  matched: AllergenKey[];
+  unrecognized: string[];
+} {
   const tokens = phrase
-    .split(/[,;]+/)
+    .split(/[,;+]+|\s+и\s+/)
     .map((token) => token.trim())
     .filter(Boolean);
 
   const matched: AllergenKey[] = [];
+  const unrecognized: string[] = [];
   for (const token of tokens) {
-    for (const { key, pattern } of ALLERGEN_MATCHERS) {
-      if (pattern.test(token)) {
-        matched.push(key);
-      }
+    const comparable = token
+      .replace(PLANT_MILK_RE, "$1")
+      .replace(OAT_FLAKES_RE, "$1");
+    const keys = ALLERGEN_MATCHERS.filter(({ pattern }) =>
+      pattern.test(comparable)
+    ).map(({ key }) => key);
+
+    if (keys.length > 0) {
+      matched.push(...keys);
+    } else if (!ALLERGEN_FILLER_RE.test(token)) {
+      unrecognized.push(token);
     }
   }
-  return matched;
+  return { matched, unrecognized };
+}
+
+function isPlainFruit(text: string): boolean {
+  const words = text.match(/\p{L}+/gu) ?? [];
+  return words.every((word) => PLAIN_FRUIT_RE.test(word));
+}
+
+/** Bulgarian warnings for one pasted cell; `place` is „Понеделник, Закуска“. */
+function getAllergenWarnings(rawCell: string, place: string): string[] {
+  const { cleanText, allergens, unrecognized } = extractAllergens(rawCell);
+  const warnings = unrecognized.map(
+    (word) =>
+      `${place}: не разпознахме „${word}“ като алерген. Проверете правописа и наклонените черти.`
+  );
+  if (
+    allergens.length === 0 &&
+    unrecognized.length === 0 &&
+    !isPlainFruit(cleanText)
+  ) {
+    warnings.push(`${place}: няма отбелязани алергени за „${cleanText}“.`);
+  }
+  return warnings;
 }
 
 /**
@@ -297,11 +403,22 @@ function parseBreakfastCell(rawCell: string): BreakfastEntry {
   return snack10 ? { text, snack10, allergens } : { text, allergens };
 }
 
+/** Meal columns of the pasted table, in order after the day column. */
+const PASTED_MEAL_LABELS = [
+  "Закуска",
+  "Обяд I",
+  "Обяд II",
+  "Обяд III",
+  "Следобедна закуска",
+] as const;
+
 /**
  * Parses a pasted 5×6 Word weekly menu table (Mon–Fri × Day + Закуска +
  * Обяд I + Обяд II + Обяд III + Сл. закуска) into structured `WeeklyMenuDay[]`.
  *
  * Returns clear Bulgarian validation errors when row/column counts are invalid.
+ * `warnings` never block the paste: they name dishes whose allergens the editor
+ * should check (unknown words, or none marked at all).
  */
 export function parseWordMenuTable(tsv: string): ParseWordMenuResult {
   const allRows = parseTsvRows(tsv);
@@ -345,7 +462,16 @@ export function parseWordMenuTable(tsv: string): ParseWordMenuResult {
     };
   });
 
-  return { ok: true, days };
+  const warnings = dataRows.flatMap((row, rowIdx) =>
+    PASTED_MEAL_LABELS.flatMap((mealLabel, mealIdx) =>
+      getAllergenWarnings(
+        row[mealIdx + 1],
+        `${days[rowIdx].dayLabel}, ${mealLabel}`
+      )
+    )
+  );
+
+  return { ok: true, days, warnings };
 }
 
 /**

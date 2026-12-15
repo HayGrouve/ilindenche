@@ -20,7 +20,7 @@ See [`docs/adr/0001-vercel-pro-tina-r2-stack.md`](./docs/adr/0001-vercel-pro-tin
 - **„Двор“ visual system & 6-item parent-first navigation:** `За нас`, `За родителите`, `Седмично меню`, `Документи`, `Събития`, `Контакти`, plus a 4-column municipal compliance footer.
 - **Hybrid `Седмично меню` (`/sedmichno-menyu`):**
   - Mobile-first „Днес“ day cards and desktop full-week table with `Детска градина` / `Ясла` switcher and automatic „Различно в Ясла“ callouts.
-  - Interactive 6-allergen highlighter (`глутен`, `млечни`, `яйце`, `риба`, `мед`, `ядки`).
+  - Interactive allergen highlighter: the 14 EU allergens (Regulation 1169/2011) plus `мед`.
   - Client-side „Поставете от Word“ clipboard table parser in TinaCMS + 30-second kitchen PDF fallback + 1-page `@media print` noticeboard sheet with official signature lines.
 - **„Табло“ Document Library (`/dokumenti`):** Searchable, filterable rows across all 8 municipal categories (*Административни*, *Бланки*, *Бюджет и отчети*, *Обществен съвет*, *ДОД*, *Документи при постъпване*, *Профил на купувача*, *Достъп до информация / ЗДОИ*) with an archive toggle.
 - **Bulgarian Municipal & WCAG 2.1 AA Compliance:** Semantic HTML, zero tracking cookies, click-to-load maps on `/kontakti`, *Декларация за достъпност* citing **МИДТ** (`midt.gov.bg`), *ЗДОИ*, and *Профил на купувача* (ЦАИС ЕОП).

@@ -35,7 +35,7 @@ const REAL_DEC_2026_NU_ROWS = REAL_DEC_2026_KG_ROWS.map((row, idx) =>
 );
 
 describe("ALLERGEN_KEYS and ALLERGEN_LABELS", () => {
-  it("exposes the 6 canonical allergen keys with Bulgarian labels", () => {
+  it("exposes the 14 EU allergens plus honey with Bulgarian labels", () => {
     expect(ALLERGEN_KEYS).toEqual([
       "gluten",
       "dairy",
@@ -43,6 +43,15 @@ describe("ALLERGEN_KEYS and ALLERGEN_LABELS", () => {
       "fish",
       "honey",
       "nuts",
+      "peanuts",
+      "soy",
+      "sesame",
+      "celery",
+      "mustard",
+      "crustaceans",
+      "molluscs",
+      "lupin",
+      "sulphites",
     ]);
     expect(ALLERGEN_LABELS).toEqual({
       gluten: "глутен",
@@ -51,6 +60,15 @@ describe("ALLERGEN_KEYS and ALLERGEN_LABELS", () => {
       fish: "риба",
       honey: "мед",
       nuts: "ядки",
+      peanuts: "фъстъци",
+      soy: "соя",
+      sesame: "сусам",
+      celery: "целина",
+      mustard: "синап",
+      crustaceans: "ракообразни",
+      molluscs: "мекотели",
+      lupin: "лупина",
+      sulphites: "сулфити",
     });
   });
 });
@@ -96,6 +114,136 @@ describe("extractAllergens & splitBreakfastSnack", () => {
     expect(splitBreakfastSnack("Попара със сирене")).toEqual({
       text: "Попара със сирене",
     });
+  });
+});
+
+describe("extractAllergens — 14 EU allergens and unknown words", () => {
+  it.each([
+    ["глутен", ["gluten"]],
+    ["зърнени култури, съдържащи глутен", ["gluten"]],
+    ["мл.продукти", ["dairy"]],
+    ["млечен продукт", ["dairy"]],
+    ["яйца и яйчни продукти", ["egg"]],
+    ["мед", ["honey"]],
+    ["ядки", ["nuts"]],
+    ["шамфъстък", ["nuts"]],
+    ["фъстъци", ["peanuts"]],
+    ["фъстъчено масло", ["peanuts"]],
+    ["соя", ["soy"]],
+    ["соево мляко", ["soy"]],
+    ["сусам", ["sesame"]],
+    ["тахан", ["sesame"]],
+    ["целина", ["celery"]],
+    ["керевиз", ["celery"]],
+    ["синап", ["mustard"]],
+    ["горчица", ["mustard"]],
+    ["ракообразни", ["crustaceans"]],
+    ["скариди", ["crustaceans"]],
+    ["мекотели", ["molluscs"]],
+    ["миди", ["molluscs"]],
+    ["лупина", ["lupin"]],
+    ["сулфити", ["sulphites"]],
+    ["серен диоксид и сулфити", ["sulphites"]],
+    ["овесени ядки", ["gluten"]],
+  ])("reads /%s/", (phrase, expected) => {
+    const result = extractAllergens(`Ястие /${phrase}/`);
+    expect(result.allergens).toEqual(expected);
+    expect(result.cleanText).toBe("Ястие");
+    expect(result.unrecognized).toEqual([]);
+  });
+
+  it("reports words it does not know and keeps the ones it does", () => {
+    expect(extractAllergens("Кифла /глутн, яйца/")).toEqual({
+      cleanText: "Кифла",
+      allergens: ["egg"],
+      unrecognized: ["глутн"],
+    });
+    expect(extractAllergens("Супа /целнина/")).toEqual({
+      cleanText: "Супа /целнина/",
+      allergens: [],
+      unrecognized: ["целнина"],
+    });
+  });
+
+  it("reports an allergen list with a missing closing slash", () => {
+    expect(
+      extractAllergens("Сандвич /глутен/; 10ч. Сирене /мл. продукти")
+    ).toMatchObject({
+      allergens: ["gluten"],
+      unrecognized: ["/мл. продукти"],
+    });
+  });
+
+  it("leaves ordinary slashes alone", () => {
+    expect(extractAllergens("Сирене и/или извара /мл. продукти/")).toEqual({
+      cleanText: "Сирене и/или извара",
+      allergens: ["dairy"],
+      unrecognized: [],
+    });
+    expect(extractAllergens("1/2 филия с 1/2 яйце /глутен, яйце/")).toEqual({
+      cleanText: "1/2 филия с 1/2 яйце",
+      allergens: ["gluten", "egg"],
+      unrecognized: [],
+    });
+  });
+
+  it("keeps ingredients between slashes in the dish (real 14.12.2026 cells)", () => {
+    expect(
+      extractAllergens(
+        "Сандвич с „Рудолф“ /масло, шунка,маслини,краст. Чай с Лимон /глутен, мл.продукти/ 10ч.Плод Мандарина"
+      )
+    ).toEqual({
+      cleanText:
+        "Сандвич с „Рудолф“ /масло, шунка,маслини,краст. Чай с Лимон 10ч.Плод Мандарина",
+      allergens: ["gluten", "dairy"],
+      unrecognized: [],
+    });
+    expect(
+      extractAllergens(
+        "„Коледна магия в чиния“ / Кюфтета на Фурна Картофено Пюре и Краставица/ /глутен,яйце,мл.продукти/"
+      )
+    ).toEqual({
+      cleanText:
+        "„Коледна магия в чиния“ / Кюфтета на Фурна Картофено Пюре и Краставица/",
+      allergens: ["gluten", "dairy", "egg"],
+      unrecognized: [],
+    });
+  });
+});
+
+describe("parseWordMenuTable — allergen warnings", () => {
+  const warningsFor = (rows: string[]) => {
+    const result = parseWordMenuTable(rows.join("\n"));
+    if (!result.ok) throw new Error(result.errors.join("; "));
+    return result.warnings;
+  };
+
+  it("has nothing to say about a clean menu, plain fruit included", () => {
+    expect(warningsFor(REAL_DEC_2026_KG_ROWS)).toEqual([]);
+    expect(warningsFor(REAL_DEC_2026_NU_ROWS)).toEqual([]);
+  });
+
+  it("finds both mistakes in the kitchen's real 14.12–18.12.2026 table", () => {
+    expect(
+      warningsFor([
+        "Понеделник 14.12.2026\tСандвич с „Рудолф“ /масло, шунка,маслини,краст. Чай с Лимон /глутен, мл.продукти/ 10ч.Плод Мандарина\tТаратор /глутен,кисело мляко/\t„Коледна магия в чиния“ / Кюфтета на Фурна Картофено Пюре и Краставица/ /глутен,яйце,мл.продукти/\tПлод\tБисквитена Торта Натурален Сок /глутен, млецни продукти/",
+        "Вторник 15.12.2026\tМакарони с Масло и Сирене 10ч Био Прясно Мляко /глутен, мл.продукти/\tЗеленчукова Супа /глутен,яйце,мл.продукти/\tПуешко Фрикасе Кисели краставички /глутен,яйце,мл.продукти/\tПлод- Банани\tСандвич с Масло и Шипков Мармалад Чай /глутен, млечни продукти/",
+        "Сряда 16.12.2026г.\tКорнфлейкс с Прясно Мляко 10ч. Плод-Ябълка /глутен, прясно мляко/\tСупа от Риба /глутен,яйце,мл.продукти/\tЗелен Фасул Яхния Кисело Мляко /глутен, кисело мляко/\tПлод\tСандвич с Млечен Пастет Чай /глутен, млечни продукти/",
+        "Четвъртък 17.12.2026\tСолен Кекс 10ч.Плод-Кисело Мляко /глутен,млечни продукти/\tСупа Борш /глутен,яйце,мл.продукти/\tМусака от Мляно Месо и Картофи /глутен/\tПлод- Банани\tМляко с Ориз /глутен, прясно мляко/",
+        "Петък 18.12.2026\tСандвич с Шопски Пастет Чай с Лимон 10ч.Плод-Сирене /глутен,мл.продукти, яйца/\tДоматена Супа /глутен,яйце,мл.продукти/\tСпагети с Доматен Сос,Сирене и Кашкавал глутен/\tПлод- Мандарини\tКозунак Айрян /глутен, мл.продукти, яйца/",
+      ])
+    ).toEqual([
+      "Понеделник, Следобедна закуска: не разпознахме „млецни продукти“ като алерген. Проверете правописа и наклонените черти.",
+      "Петък, Обяд II: няма отбелязани алергени за „Спагети с Доматен Сос,Сирене и Кашкавал глутен/“.",
+    ]);
+  });
+
+  it("warns about fruit served with something else, but not about empty cells", () => {
+    const rows = [...REAL_DEC_2026_KG_ROWS];
+    rows[0] = "Пон 07.12\t—\t\tРизото /глутен/\tПлод – кисело мляко\tПлод";
+    expect(warningsFor(rows)).toEqual([
+      "Понеделник, Обяд III: няма отбелязани алергени за „Плод – кисело мляко“.",
+    ]);
   });
 });
 

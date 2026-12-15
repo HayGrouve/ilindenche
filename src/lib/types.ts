@@ -5,6 +5,10 @@ import { toSofiaCalendarDate } from "./sofia-date";
 // Shared Domain Enums & Labels (aligned with GLOSSARY.md)
 // ---------------------------------------------------------------------------
 
+/**
+ * The 14 allergens of Regulation (EU) 1169/2011, Annex II, plus honey, which
+ * is not on the EU list but which the kitchen marks in its Word menu.
+ */
 export const ALLERGEN_KEYS = [
   "gluten",
   "dairy",
@@ -12,6 +16,15 @@ export const ALLERGEN_KEYS = [
   "fish",
   "honey",
   "nuts",
+  "peanuts",
+  "soy",
+  "sesame",
+  "celery",
+  "mustard",
+  "crustaceans",
+  "molluscs",
+  "lupin",
+  "sulphites",
 ] as const;
 
 export type AllergenKey = (typeof ALLERGEN_KEYS)[number];
@@ -23,6 +36,15 @@ export const ALLERGEN_LABELS: Readonly<Record<AllergenKey, string>> = {
   fish: "риба",
   honey: "мед",
   nuts: "ядки",
+  peanuts: "фъстъци",
+  soy: "соя",
+  sesame: "сусам",
+  celery: "целина",
+  mustard: "синап",
+  crustaceans: "ракообразни",
+  molluscs: "мекотели",
+  lupin: "лупина",
+  sulphites: "сулфити",
 };
 
 export const AGE_UNITS = ["kindergarten", "nursery"] as const;
