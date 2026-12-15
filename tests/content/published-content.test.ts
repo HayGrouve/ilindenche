@@ -15,6 +15,7 @@ import {
   getAllProjects,
   getAnnouncementBanner,
   getEventsForProject,
+  getRecentWeeklyMenus,
   getSiteSettings,
   getStaticPageBySlug,
 } from "@/lib/content";
@@ -143,6 +144,15 @@ describe("Document search against the published library (structure only)", () =>
       if (document.category === "dopalnitelni-obrazovatelni-deynosti") {
         expect(hits).toContain(document);
       }
+    }
+  });
+});
+
+describe("published weekly menus", () => {
+  it("reads the published menus (structure only)", () => {
+    const recent = getRecentWeeklyMenus("2026-12-14");
+    for (const menu of recent) {
+      expect(menu.weekStart <= menu.weekEnd).toBe(true);
     }
   });
 });
