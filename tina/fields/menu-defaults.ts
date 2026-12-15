@@ -1,11 +1,6 @@
 import { CANONICAL_DAY_META } from "../../src/lib/menu-parser";
 import type { DayKey } from "../../src/lib/types";
 
-export const DEFAULT_BREAD_NOTE_KINDERGARTEN =
-  "Пон. и Сряда – Пълнозърнест хляб; Вт., Четв. и Петък – Добруджа хляб";
-
-export const DEFAULT_BREAD_NOTE_NURSERY = "Пон.–Петък – Добруджа хляб";
-
 function pad2(value: number): string {
   return String(value).padStart(2, "0");
 }
@@ -88,15 +83,14 @@ function isCanonicalDayKey(value: string | undefined): value is DayKey {
 
 /**
  * Returns sensible defaults for a new WeeklyMenu document in TinaCMS:
- * Monday–Friday of the current work week (or the upcoming week on Sat/Sun)
- * plus the standard Bulgarian bread notes for Детска градина and Ясла.
+ * Monday–Friday of the current work week (or the upcoming week on Sat/Sun).
+ * The bread notes stay empty: they differ from week to week and would be
+ * published unchecked.
  */
 export function getDefaultWeeklyMenuItem(now: Date = new Date()): {
   weekStart: string;
   weekEnd: string;
   weekLabel: string;
-  breadNoteKindergarten: string;
-  breadNoteNursery: string;
 } {
   const safeNow = Number.isNaN(now.getTime()) ? new Date() : now;
   const year = safeNow.getFullYear();
@@ -114,8 +108,6 @@ export function getDefaultWeeklyMenuItem(now: Date = new Date()): {
     weekStart: formatLocalIsoDate(monday),
     weekEnd: formatLocalIsoDate(friday),
     weekLabel: formatWeekLabel(monday, friday),
-    breadNoteKindergarten: DEFAULT_BREAD_NOTE_KINDERGARTEN,
-    breadNoteNursery: DEFAULT_BREAD_NOTE_NURSERY,
   };
 }
 
