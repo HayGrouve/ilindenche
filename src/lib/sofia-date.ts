@@ -23,7 +23,8 @@ export function getSofiaDateIso(date: Date = new Date()): string {
 /**
  * Calendar date (`YYYY-MM-DD`) of a CMS date value, in Sofia time. The CMS
  * date picker stores an instant (`2026-12-23T22:00:00.000Z` is 24 December in
- * Sofia); a plain `YYYY-MM-DD` is kept as written. Empty values give undefined.
+ * Sofia); a date without a time zone is kept as written. Empty values give
+ * undefined.
  */
 export function toSofiaCalendarDate(
   value: string | Date | null | undefined
@@ -32,7 +33,9 @@ export function toSofiaCalendarDate(
   if (typeof value === "string") {
     const trimmed = value.trim();
     if (!trimmed) return undefined;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+    if (/^\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+)?$/.test(trimmed)) {
+      return trimmed.slice(0, 10);
+    }
   }
   const instant = value instanceof Date ? value : new Date(value.trim());
   if (Number.isNaN(instant.getTime())) return undefined;

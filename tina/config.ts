@@ -18,9 +18,14 @@ import {
   DOCUMENT_CATEGORY_LABELS,
   isHttpUrl,
 } from "../src/lib/types";
+import {
+  cleanSettingsEmails,
+  validateEmail,
+} from "./fields/email-validation";
 import { HiddenField } from "./fields/HiddenField";
 import {
   getDefaultWeeklyMenuItem,
+  normalizeWeekDates,
   normalizeWeeklyMenuDays,
 } from "./fields/menu-defaults";
 import { WordMenuPasteField } from "./fields/WordMenuPasteField";
@@ -137,26 +142,6 @@ function currentSchoolYear(now: Date = new Date()): string {
   const year = now.getFullYear();
   const month = now.getMonth();
   return month >= 8 ? `${year}/${year + 1}` : `${year - 1}/${year}`;
-}
-
-function extractIsoDate(value: unknown): string | undefined {
-  if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    return value.toISOString().slice(0, 10);
-  }
-  if (typeof value !== "string") return undefined;
-  const match = /^(\d{4}-\d{2}-\d{2})/.exec(value.trim());
-  return match ? match[1] : undefined;
-}
-
-function addDaysToIsoDate(isoDate: string, daysToAdd: number): string {
-  const [y, m, d] = isoDate.split("-").map((part) => Number.parseInt(part, 10));
-  return new Date(Date.UTC(y, m - 1, d + daysToAdd)).toISOString().slice(0, 10);
-}
-
-function formatWeekLabelBg(weekStartIso: string, weekEndIso: string): string {
-  const [, sm, sd] = weekStartIso.split("-");
-  const [ey, em, ed] = weekEndIso.split("-");
-  return `${sd}.${sm} – ${ed}.${em}.${ey}`;
 }
 
 /** CMS list label for a closure: „24.12.2026 – 02.01.2027 · Коледни празници“. */
@@ -426,35 +411,15 @@ export default defineConfig({
             readonly: true,
             description: LOCKED_FILENAME_DESCRIPTION,
             slugify: (values) => {
-              const rawStart =
-                typeof values?.weekStart === "string" ? values.weekStart : "";
-              const dateMatch = /^(\d{4}-\d{2}-\d{2})/.exec(rawStart.trim());
-              if (dateMatch) {
-                return dateMatch[1];
-              }
-              return slugifyDatedBg(undefined, "menyu");
+              const { weekStart } = normalizeWeekDates(values ?? {});
+              return weekStart ?? slugifyDatedBg(undefined, "menyu");
             },
           },
           beforeSubmit: async ({ values }) => {
-            const nextValues: Record<string, unknown> = { ...values };
-            const weekStartIso = extractIsoDate(nextValues.weekStart);
-            let weekEndIso = extractIsoDate(nextValues.weekEnd);
-
-            if (weekStartIso && !weekEndIso) {
-              weekEndIso = addDaysToIsoDate(weekStartIso, 4);
-              nextValues.weekEnd = weekEndIso;
-            }
-
-            const existingWeekLabel =
-              typeof nextValues.weekLabel === "string"
-                ? nextValues.weekLabel.trim()
-                : "";
-            if (!existingWeekLabel && weekStartIso && weekEndIso) {
-              nextValues.weekLabel = formatWeekLabelBg(
-                weekStartIso,
-                weekEndIso
-              );
-            }
+            const nextValues: Record<string, unknown> = {
+              ...values,
+              ...normalizeWeekDates(values),
+            };
 
             if (Array.isArray(nextValues.days)) {
               nextValues.days = normalizeWeeklyMenuDays(
@@ -1269,8 +1234,16 @@ export default defineConfig({
             readonly: true,
             description: LOCKED_FILENAME_DESCRIPTION,
           },
-          beforeSubmit: async ({ values }) => {
-            const nextValues: Record<string, unknown> = { ...values };
+          beforeSubmit: async ({ values, cms }) => {
+            let nextValues: Record<string, unknown>;
+            try {
+              nextValues = cleanSettingsEmails(values);
+            } catch (error) {
+              cms.alerts.error(
+                `Промените не са запазени. ${(error as Error).message}`
+              );
+              throw error;
+            }
             const email = nextValues.email;
             const workingHours = nextValues.workingHours;
 
@@ -1341,8 +1314,9 @@ export default defineConfig({
             name: "email",
             label: "Официална електронна поща",
             description:
-              "Прилага се автоматично и за двете сгради при запазване.",
+              "Прилага се автоматично и за двете сгради при запазване. Само един адрес.",
             required: true,
+            ui: { validate: validateEmail },
           },
           {
             type: "string",
@@ -1405,7 +1379,9 @@ export default defineConfig({
                 type: "string",
                 name: "email",
                 label: "Електронна поща",
+                description: "Само един адрес.",
                 required: true,
+                ui: { validate: validateEmail },
               },
               {
                 type: "string",

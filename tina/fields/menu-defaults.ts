@@ -1,4 +1,5 @@
 import { CANONICAL_DAY_META } from "../../src/lib/menu-parser";
+import { toSofiaCalendarDate } from "../../src/lib/sofia-date";
 import type { DayKey } from "../../src/lib/types";
 
 function pad2(value: number): string {
@@ -229,6 +230,45 @@ export function inferWeekRangeFromDays(
     weekStart: formatLocalIsoDate(startDate),
     weekEnd: formatLocalIsoDate(endDate),
     weekLabel: formatWeekLabel(startDate, endDate),
+  };
+}
+
+function readSofiaDate(value: unknown): string | undefined {
+  return typeof value === "string" || value instanceof Date
+    ? toSofiaCalendarDate(value)
+    : undefined;
+}
+
+/**
+ * The week of a menu as it is saved: plain Sofia dates, Friday filled in from
+ * Monday, and a period label when there is none. Fields that cannot be read
+ * are left as they are.
+ */
+export function normalizeWeekDates(values: {
+  weekStart?: unknown;
+  weekEnd?: unknown;
+  weekLabel?: unknown;
+}): { weekStart?: string; weekEnd?: string; weekLabel?: string } {
+  const weekStart = readSofiaDate(values.weekStart);
+  let weekEnd = readSofiaDate(values.weekEnd);
+  if (weekStart && !weekEnd) {
+    const [year, month, day] = weekStart.split("-").map(Number);
+    weekEnd = new Date(Date.UTC(year, month - 1, day + 4))
+      .toISOString()
+      .slice(0, 10);
+  }
+
+  let weekLabel =
+    typeof values.weekLabel === "string" ? values.weekLabel.trim() : "";
+  if (!weekLabel && weekStart && weekEnd) {
+    const toLocalNoon = (iso: string) => new Date(`${iso}T12:00:00`);
+    weekLabel = formatWeekLabel(toLocalNoon(weekStart), toLocalNoon(weekEnd));
+  }
+
+  return {
+    ...(weekStart ? { weekStart } : {}),
+    ...(weekEnd ? { weekEnd } : {}),
+    ...(weekLabel ? { weekLabel } : {}),
   };
 }
 
