@@ -34,6 +34,7 @@ import {
   type WeeklyMenu,
 } from "./types";
 import { resolveMediaCdnUrl, rewriteMediaUrlsInMarkdown } from "./media-url";
+import { selectRecentWeeklyMenus } from "./menu-week";
 
 export { resolveMediaCdnUrl, rewriteMediaUrlsInMarkdown };
 
@@ -146,27 +147,16 @@ export function getAllWeeklyMenus(): WeeklyMenu[] {
 }
 
 /**
- * Menus the browser may need to pick „this week“ from (newest first): every
- * week that had not ended by `todayIso` (build time), plus the `pastCount`
- * newest finished weeks as a fallback. The final pick happens client-side in
- * Europe/Sofia time (`selectMenuWeek`), so a static build never freezes it.
+ * Menus the browser may need to pick „this week“ from (newest first): this
+ * week's and later ones, plus the `pastCount` newest past weeks. The final
+ * pick happens in the browser in Europe/Sofia time (`selectMenuWeek`), so a
+ * cached page never freezes it.
  */
 export function getRecentWeeklyMenus(
   todayIso: string,
   pastCount = 3
 ): WeeklyMenu[] {
   return selectRecentWeeklyMenus(getAllWeeklyMenus(), todayIso, pastCount);
-}
-
-/** The pure part of `getRecentWeeklyMenus`, for menus sorted newest first. */
-export function selectRecentWeeklyMenus<
-  T extends Pick<WeeklyMenu, "weekEnd">,
->(menus: readonly T[], todayIso: string, pastCount = 3): T[] {
-  const upcoming = menus.filter((menu) => menu.weekEnd >= todayIso);
-  const past = menus
-    .filter((menu) => menu.weekEnd < todayIso)
-    .slice(0, Math.max(0, pastCount));
-  return [...upcoming, ...past];
 }
 
 export function getWeeklyMenuBySlug(slug: string): WeeklyMenu | null {

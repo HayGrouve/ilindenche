@@ -94,11 +94,14 @@ const STRIP_VALUE = "type-h3 font-bold text-foreground";
 const BAND_HEADER =
   "flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2";
 
+/** Keeps the cached menu card on this week (see `sedmichno-menyu/page.tsx`). */
+export const revalidate = 300;
+
 export default function HomePage() {
   const settings = getSiteSettings();
   const groups = getAllGroups();
 
-  // The week itself is picked in the browser (Sofia time), not at build time.
+  // The week itself is picked in the browser (Sofia time), not when the page is rendered.
   const initialTodayIso = getSofiaDateIso();
   const recentMenus = getRecentWeeklyMenus(initialTodayIso);
 

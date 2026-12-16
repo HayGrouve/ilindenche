@@ -21,7 +21,7 @@ const getServerDate = (): string | null => null;
  * „днес“ for every date-dependent component.
  *
  * During the server render and hydration it returns `initialTodayIso` (the
- * build date) with `isLive: false`, so markup is deterministic and hydration
+ * date of that render) with `isLive: false`, so markup is deterministic and hydration
  * matches; right after hydration it switches to the live date with
  * `isLive: true` and keeps it current across midnight. Anything that claims
  * „днес“ in words should wait for `isLive`.

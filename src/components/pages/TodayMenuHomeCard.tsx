@@ -9,6 +9,7 @@ import {
   OrangeSliceIcon,
 } from "@phosphor-icons/react";
 import { resolveMenuForUnit } from "@/lib/menu-parser";
+import { selectMenuWeek } from "@/lib/menu-week";
 import type { DayKey, WeeklyMenu } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ClosedDayNote } from "@/components/menu/TodayCards";
@@ -19,7 +20,6 @@ import {
   isDateWithinMenuWeek,
   menuHref,
   parseLocalIsoDate,
-  selectMenuWeek,
 } from "@/components/menu/menu-helpers";
 import { useMenuUnit } from "@/components/menu/use-menu-state";
 import { useSofiaToday } from "@/components/shared/use-sofia-today";
@@ -27,7 +27,7 @@ import { useSofiaToday } from "@/components/shared/use-sofia-today";
 export interface TodayMenuHomeCardProps {
   /** Recent and upcoming menus; the week is picked in the browser. */
   menus: WeeklyMenu[];
-  /** Build-time Sofia date: the deterministic server fallback. */
+  /** Sofia date of the server render: the fallback until hydration. */
   initialTodayIso: string;
 }
 
@@ -56,7 +56,7 @@ export function TodayMenuHomeCard({
   const { unit, setUnit } = useMenuUnit({ syncUrl: false });
   const { todayIso, isLive } = useSofiaToday(initialTodayIso);
 
-  // Pick the week by today's Sofia date (#32), in the browser.
+  // This week's menu by today's Sofia date, else the newest past one.
   const selection = React.useMemo(
     () => selectMenuWeek(menus, todayIso),
     [menus, todayIso]
@@ -106,13 +106,12 @@ export function TodayMenuHomeCard({
             id="today-plate-heading"
             className="section-heading font-extrabold text-white"
           >
-            Днес в чинията
+            Седмично меню
           </h3>
         </div>
         <div className={BODY}>
-          <p>
-            Актуалното седмично меню се публикува всяка седмица за звената
-            „Детска градина“ и „Ясла“.
+          <p className="mb-6">
+            Менюто за тази седмица все още не е публикувано.
           </p>
           <Link href={menuHref(unit)} className="btn-pill mt-auto w-full">
             Към седмичното меню
@@ -130,18 +129,9 @@ export function TodayMenuHomeCard({
     Boolean(selectedDay) && todayDayKey === selectedDay?.dayKey;
 
   // „Днес“ wording only when today is a weekday inside the shown week.
-  const heading = todayDayKey
-    ? "Днес в чинията"
-    : isLive && selection.status === "next"
-      ? "В чинията следващата седмица"
-      : "Седмично меню";
-  const showNotPublished =
-    isLive &&
-    (selection.status === "stale" || selection.status === "upcoming-only");
+  const heading = todayDayKey ? "Днес в чинията" : "Седмично меню";
+  const isStale = selection.status === "stale";
   const weekLabel = weekMenu ? formatWeekArchiveLabel(weekMenu) : "";
-  // This week is missing but a later week is already out: link straight to it.
-  const laterMenu =
-    selection.status === "stale" ? selection.laterMenu : null;
 
   const selectedDayIndex = Math.max(
     0,
@@ -189,31 +179,14 @@ export function TodayMenuHomeCard({
           ))}
         </div>
 
-        {showNotPublished ? (
-          <div role="status" className="mt-4 text-foreground">
-            <p>
-              <strong className="font-semibold">
-                Менюто за тази седмица все още не е публикувано.
-              </strong>{" "}
-              {selection.status === "stale"
-                ? "Показваме последното публикувано меню – за седмица "
-                : "Показваме менюто за седмица "}
-              <span className="tabular-nums">{weekLabel}</span>.
-            </p>
-            {laterMenu ? (
-              <p className="mt-1">
-                <Link
-                  href={menuHref(unit, { laterWeek: true })}
-                  className="link-inline font-semibold"
-                >
-                  Вижте менюто за седмица{" "}
-                  <span className="tabular-nums">
-                    {formatWeekArchiveLabel(laterMenu)}
-                  </span>
-                </Link>
-              </p>
-            ) : null}
-          </div>
+        {isStale ? (
+          <p role="status" className="mt-4 text-foreground">
+            <strong className="font-semibold">
+              Менюто за тази седмица все още не е публикувано.
+            </strong>{" "}
+            Показваме предишното меню – за седмица{" "}
+            <span className="tabular-nums">{weekLabel}</span>.
+          </p>
         ) : null}
 
         {/* Mon-Fri quick day selector: a green marker slides under the

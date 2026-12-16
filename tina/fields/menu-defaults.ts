@@ -45,7 +45,8 @@ function makeValidLocalDate(
   return date;
 }
 
-function parseDayMonthString(
+/** Reads „14.12“, „7.12“ or „14.12.2026“. */
+export function parseDayMonthString(
   raw: string | undefined
 ): { day: number; month: number; year?: number } | null {
   if (typeof raw !== "string") {

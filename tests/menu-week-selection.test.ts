@@ -1,25 +1,26 @@
 import { describe, expect, it } from "vitest";
 import {
-  addDaysIso,
   countMatchingMealsInDay,
   countMatchingMealsInMenu,
   countNurseryDiffMeals,
-  getMenuWeekRelation,
-  getWeekMondayIso,
-  getWeekTabLabel,
-  isWeekendIso,
   menuHref,
-  selectMenuWeek,
   unitFromZvenoParam,
-  wantsLaterWeek,
   zvenoParamForUnit,
 } from "@/components/menu/menu-helpers";
-import { selectRecentWeeklyMenus } from "@/lib/content";
 import {
   buildNurseryOverridesFromDays,
   carryOverClosedNotes,
   resolveMenuForUnit,
 } from "@/lib/menu-parser";
+import {
+  addDaysIso,
+  getMenuMondayIso,
+  getWeekMondayIso,
+  pickOneMenuPerWeek,
+  selectMenuWeek,
+  selectRecentWeeklyMenus,
+} from "@/lib/menu-week";
+import { getSofiaDateIso } from "@/lib/sofia-date";
 import {
   weeklyMenuDaySchema,
   type WeeklyMenu,
@@ -46,120 +47,109 @@ describe("calendar helpers", () => {
     expect(addDaysIso("2026-12-28", 7)).toBe("2027-01-04");
   });
 
-  it("detects weekends", () => {
-    expect(isWeekendIso("2026-12-19")).toBe(true);
-    expect(isWeekendIso("2026-12-20")).toBe(true);
-    expect(isWeekendIso("2026-12-18")).toBe(false);
+  it("takes the week from the first day of a menu", () => {
+    expect(getMenuMondayIso(week("2026-12-14"))).toBe("2026-12-14");
+    // Monday is a holiday: the menu starts on Tuesday.
+    expect(getMenuMondayIso(week("2026-12-15"))).toBe("2026-12-14");
+    // Picked one day early (Sunday): still the week that follows.
+    expect(getMenuMondayIso(week("2026-12-13"))).toBe("2026-12-14");
+    // A wrong last day does not stretch the menu over two weeks.
+    expect(getMenuMondayIso(week("2026-12-14", "2026-12-25"))).toBe("2026-12-14");
   });
 });
 
 describe("selectMenuWeek", () => {
-  it("mid-week: shows the week that contains today", () => {
+  const slugs = (menus: readonly { slug: string }[]) => menus.map((m) => m.slug);
+
+  it("shows the week that contains today, whatever the order", () => {
     const result = selectMenuWeek([DEC_07, DEC_14], "2026-12-16");
     expect(result.menu?.slug).toBe("2026-12-14");
     expect(result.status).toBe("current");
-    expect(result.laterMenu).toBeNull();
+    expect(slugs(result.archive)).toEqual(["2026-12-07"]);
+    expect(selectMenuWeek([DEC_14, DEC_07], "2026-12-16")).toEqual(result);
   });
 
-  it("is independent of input order (newest-first from content.ts)", () => {
-    const result = selectMenuWeek([DEC_21, DEC_14, DEC_07], "2026-12-15");
-    expect(result.menu?.slug).toBe("2026-12-14");
-    expect(result.laterMenu?.slug).toBe("2026-12-21");
+  it("keeps this week's menu until Sunday when next week's is uploaded early", () => {
+    const menus = [DEC_21, DEC_14, DEC_07];
+    for (const today of ["2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"]) {
+      const result = selectMenuWeek(menus, today);
+      expect(result.menu?.slug, today).toBe("2026-12-14");
+      expect(result.status, today).toBe("current");
+      expect(slugs(result.archive), today).toEqual(["2026-12-07"]);
+    }
+    const monday = selectMenuWeek(menus, "2026-12-21");
+    expect(monday.menu?.slug).toBe("2026-12-21");
+    expect(monday.status).toBe("current");
+    expect(slugs(monday.archive)).toEqual(["2026-12-14", "2026-12-07"]);
   });
 
-  it("mid-week with next week already published: still this week, next as a tab", () => {
-    const result = selectMenuWeek([DEC_07, DEC_14, DEC_21], "2026-12-17");
-    expect(result.menu?.slug).toBe("2026-12-14");
-    expect(result.status).toBe("current");
-    expect(result.laterMenu?.slug).toBe("2026-12-21");
-  });
-
-  it("weekend: switches to next week's menu when it is published", () => {
-    const saturday = selectMenuWeek([DEC_14, DEC_21], "2026-12-19");
-    expect(saturday.menu?.slug).toBe("2026-12-21");
-    expect(saturday.status).toBe("next");
-
-    const sunday = selectMenuWeek([DEC_14, DEC_21], "2026-12-20");
-    expect(sunday.menu?.slug).toBe("2026-12-21");
-    expect(sunday.status).toBe("next");
-  });
-
-  it("weekend: keeps the week just finished when next week is not out yet", () => {
-    const result = selectMenuWeek([DEC_07, DEC_14], "2026-12-19");
-    expect(result.menu?.slug).toBe("2026-12-14");
-    expect(result.status).toBe("current");
-    expect(result.laterMenu).toBeNull();
-  });
-
-  it("current week missing: newest past week, flagged as stale", () => {
-    const result = selectMenuWeek([DEC_07], "2026-12-14");
-    expect(result.menu?.slug).toBe("2026-12-07");
-    expect(result.status).toBe("stale");
-    expect(result.laterMenu).toBeNull();
-  });
-
-  it("current week missing but a later week exists: stale + later tab", () => {
-    const result = selectMenuWeek([DEC_07, DEC_21], "2026-12-16");
-    expect(result.menu?.slug).toBe("2026-12-07");
-    expect(result.status).toBe("stale");
-    expect(result.laterMenu?.slug).toBe("2026-12-21");
-  });
-
-  it("only future weeks: shows the nearest one as upcoming-only", () => {
-    const result = selectMenuWeek([DEC_28, DEC_21], "2026-12-15");
-    expect(result.menu?.slug).toBe("2026-12-21");
-    expect(result.status).toBe("upcoming-only");
-    expect(result.laterMenu?.slug).toBe("2026-12-28");
-  });
-
-  it("no menus at all", () => {
-    expect(selectMenuWeek([], "2026-12-15")).toEqual({
-      menu: null,
-      status: "none",
-      laterMenu: null,
-    });
-  });
-
-  describe("year boundary: week of 28.12.2026 – 01.01.2027", () => {
-    it("New Year's Eve and New Year's Day stay in the 28.12 week", () => {
-      for (const today of ["2026-12-31", "2027-01-01"]) {
-        const result = selectMenuWeek([DEC_21, DEC_28, JAN_04], today);
-        expect(result.menu?.slug).toBe("2026-12-28");
-        expect(result.status).toBe("current");
-        expect(result.laterMenu?.slug).toBe("2027-01-04");
-      }
-    });
-
-    it("the weekend of 02–03.01.2027 moves to the 04.01.2027 week", () => {
-      const result = selectMenuWeek([DEC_28, JAN_04], "2027-01-02");
-      expect(result.menu?.slug).toBe("2027-01-04");
-      expect(result.status).toBe("next");
-    });
-
-    it("Monday 04.01.2027 without its menu falls back to 28.12 as stale", () => {
-      const result = selectMenuWeek([DEC_21, DEC_28], "2027-01-04");
-      expect(result.menu?.slug).toBe("2026-12-28");
+  it("this week missing: the newest past week, marked as stale", () => {
+    for (const menus of [[DEC_07], [DEC_07, DEC_21]]) {
+      const result = selectMenuWeek(menus, "2026-12-16");
+      expect(result.menu?.slug).toBe("2026-12-07");
       expect(result.status).toBe("stale");
+      expect(result.archive).toEqual([]);
+    }
+  });
+
+  it("never returns a later week, even when there is nothing else", () => {
+    const none = { menu: null, status: "none", archive: [] };
+    expect(selectMenuWeek([DEC_28, DEC_21], "2026-12-15")).toEqual(none);
+    expect(selectMenuWeek([DEC_21], "2026-12-20")).toEqual(none);
+    expect(selectMenuWeek([], "2026-12-15")).toEqual(none);
+  });
+
+  it("keeps the week of 28.12.2026 over New Year, until 04.01.2027", () => {
+    const menus = [DEC_21, DEC_28, JAN_04];
+    for (const today of ["2026-12-28", "2026-12-31", "2027-01-01", "2027-01-03"]) {
+      expect(selectMenuWeek(menus, today).menu?.slug, today).toBe("2026-12-28");
+      expect(selectMenuWeek(menus, today).status, today).toBe("current");
+    }
+    expect(selectMenuWeek(menus, "2027-01-04").menu?.slug).toBe("2027-01-04");
+    expect(selectMenuWeek([DEC_21, DEC_28], "2027-01-04")).toMatchObject({
+      menu: { slug: "2026-12-28" },
+      status: "stale",
     });
+  });
+
+  it("switches exactly at Monday 00:00 in Sofia, in winter and in summer time", () => {
+    for (const [lastSecond, before, after] of [
+      ["2026-12-20T21:59:59Z", "2026-12-14", "2026-12-21"], // winter, UTC+2
+      ["2027-06-13T20:59:59Z", "2027-06-07", "2027-06-14"], // summer, UTC+3
+      ["2027-03-28T20:59:59Z", "2027-03-22", "2027-03-29"], // clocks go forward
+      ["2027-10-31T21:59:59Z", "2027-10-25", "2027-11-01"], // clocks go back
+      ["2027-01-03T21:59:59Z", "2026-12-28", "2027-01-04"], // over New Year
+    ]) {
+      const menus = [week(before), week(after)];
+      const sunday = new Date(lastSecond);
+      const monday = new Date(sunday.getTime() + 1000);
+      const slugAt = (now: Date) =>
+        selectMenuWeek(menus, getSofiaDateIso(now)).menu?.slug;
+      expect(slugAt(sunday), lastSecond).toBe(before);
+      expect(slugAt(monday), lastSecond).toBe(after);
+    }
   });
 });
 
-describe("week relation labels", () => {
-  it("labels this / next / past / later weeks relative to today", () => {
-    expect(getMenuWeekRelation(DEC_14, "2026-12-16")).toBe("this");
-    expect(getMenuWeekRelation(DEC_21, "2026-12-16")).toBe("next");
-    expect(getMenuWeekRelation(DEC_28, "2026-12-16")).toBe("later");
-    expect(getMenuWeekRelation(DEC_07, "2026-12-16")).toBe("past");
-    expect(getMenuWeekRelation(JAN_04, "2027-01-02")).toBe("next");
+describe("two menus for the same week", () => {
+  it("uses the one named after its Monday, else the last by name", () => {
+    const overwritten = { ...week("2026-12-14"), slug: "2026-12-07" };
+    const tuesday = week("2026-12-15");
+    for (const menus of [
+      [overwritten, DEC_14, tuesday],
+      [tuesday, DEC_14, overwritten],
+    ]) {
+      expect(pickOneMenuPerWeek(menus)).toEqual([DEC_14]);
+    }
+    expect(pickOneMenuPerWeek([overwritten, tuesday])).toEqual([tuesday]);
+    expect(pickOneMenuPerWeek([tuesday, overwritten])).toEqual([tuesday]);
+  });
 
-    expect(getWeekTabLabel(DEC_14, "2026-12-16")).toBe("Тази седмица");
-    expect(getWeekTabLabel(DEC_21, "2026-12-16")).toBe("Следваща седмица");
-    expect(getWeekTabLabel(DEC_07, "2026-12-16")).toBe(
-      "Последно публикувано"
-    );
-    expect(getWeekTabLabel(DEC_28, "2026-12-16")).toBe(
-      "Седмица 28.12.2026 – 01.01.2027"
-    );
+  it("lists the week once in the archive", () => {
+    const double = { ...week("2026-12-07"), slug: "menyu" };
+    expect(
+      selectMenuWeek([double, DEC_07, DEC_14], "2026-12-16").archive
+    ).toEqual([DEC_07]);
   });
 });
 
@@ -177,22 +167,10 @@ describe("Звено deep links", () => {
     expect(menuHref("kindergarten")).toBe("/sedmichno-menyu?zveno=gradina");
     expect(menuHref()).toBe("/sedmichno-menyu");
   });
-
-  it("links to the later published week with ?sedmitsa=sledvashta", () => {
-    expect(menuHref("nursery", { laterWeek: true })).toBe(
-      "/sedmichno-menyu?zveno=yasla&sedmitsa=sledvashta"
-    );
-    expect(menuHref(null, { laterWeek: true })).toBe(
-      "/sedmichno-menyu?sedmitsa=sledvashta"
-    );
-    expect(wantsLaterWeek("?zveno=yasla&sedmitsa=sledvashta")).toBe(true);
-    expect(wantsLaterWeek("?sedmitsa=other")).toBe(false);
-    expect(wantsLaterWeek("")).toBe(false);
-  });
 });
 
 describe("selectRecentWeeklyMenus", () => {
-  // Newest first, as `getAllWeeklyMenus` returns them.
+  // Newest first, as the content loader returns them.
   const menus = [
     week("2026-12-14"),
     week("2026-12-07"),
@@ -201,17 +179,17 @@ describe("selectRecentWeeklyMenus", () => {
     week("2026-06-15"),
   ];
 
-  it("keeps upcoming weeks plus the newest finished ones, newest first", () => {
-    expect(
-      selectRecentWeeklyMenus(menus, "2026-12-13", 2).map((m) => m.slug)
-    ).toEqual(["2026-12-14", "2026-12-07", "2026-06-29"]);
-    // Mid-week: the running week counts as upcoming.
-    expect(
-      selectRecentWeeklyMenus(menus, "2026-12-09", 1).map((m) => m.slug)
-    ).toEqual(["2026-12-14", "2026-12-07", "2026-06-29"]);
-    expect(
-      selectRecentWeeklyMenus(menus, "2027-01-10", 0).map((m) => m.slug)
-    ).toEqual([]);
+  const recent = (todayIso: string, pastCount?: number) =>
+    selectRecentWeeklyMenus(menus, todayIso, pastCount).map((m) => m.slug);
+
+  it("keeps this and later weeks plus the newest past ones, newest first", () => {
+    const expected = ["2026-12-14", "2026-12-07", "2026-06-29"];
+    // Sunday still belongs to the week of 07.12.
+    expect(recent("2026-12-13", 1)).toEqual(expected);
+    expect(recent("2026-12-09", 1)).toEqual(expected);
+    expect(recent("2026-12-14", 2)).toEqual(expected);
+    expect(recent("2027-01-10", 0)).toEqual([]);
+    expect(recent("2026-06-08", 0)).toHaveLength(5);
   });
 });
 

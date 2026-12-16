@@ -15,6 +15,11 @@ const RESPONSE_HEADERS = [
 
 const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
+  // These pages are rendered again on the server (`revalidate`) and read content.
+  outputFileTracingIncludes: {
+    "/": ["./content/**/*"],
+    "/sedmichno-menyu": ["./content/**/*"],
+  },
   images: {
     remotePatterns: getImageRemotePatterns(),
     qualities: [75],
