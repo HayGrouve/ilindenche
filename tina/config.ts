@@ -425,14 +425,13 @@ export default defineConfig({
               ...values,
               ...normalizeWeekDates(values),
             };
+            const isNew = form.crudType === "create";
             const problem = findMenuWeekProblem(
               {
                 ...nextValues,
-                slug:
-                  form.crudType === "create"
-                    ? undefined
-                    : getMenuSlug(form.path),
+                slug: isNew ? undefined : getMenuSlug(form.path),
                 savedWeekStart: form.initialValues?.weekStart,
+                savedDays: form.initialValues?.days,
               },
               // Without the list the other checks still run.
               await loadSavedMenus(cms).catch(() => [])
@@ -440,6 +439,11 @@ export default defineConfig({
             if (problem) {
               cms.alerts.error(`Менюто не е запазено. ${problem}`);
               throw new Error(problem);
+            }
+
+            // TinaCMS keeps the old name once a save has been refused.
+            if (isNew && nextValues.weekStart) {
+              nextValues.filename = nextValues.weekStart;
             }
 
             if (Array.isArray(nextValues.days)) {

@@ -6,6 +6,7 @@ import {
   selectMenuWeek,
 } from "../../src/lib/menu-week";
 import { toSofiaCalendarDate } from "../../src/lib/sofia-date";
+import { parseDayMonthString } from "./menu-defaults";
 
 /** A saved menu, as the editor needs it to say what the site shows when. */
 export interface SavedMenu {
@@ -21,8 +22,12 @@ export interface EditedMenu {
   weekStart?: unknown;
   weekEnd?: unknown;
   weekLabel?: unknown;
-  /** First day as it was saved before the edits. */
+  days?: unknown;
+  /** First day and days as they were saved before the edits. */
   savedWeekStart?: unknown;
+  savedDays?: unknown;
+  /** A new form in which nothing has been entered yet. */
+  isUntouched?: boolean;
 }
 
 /** File name without folder and extension: `2026-12-14`. */
@@ -44,6 +49,22 @@ function formatDate(iso: string): string {
 /** „21.12 – 25.12.2026“ for the week that starts on `monday`. */
 function formatWeek(monday: string): string {
   return `${formatDate(monday).slice(0, 5)} – ${formatDate(addDaysIso(monday, 4))}`;
+}
+
+/** The first date in the days (`14.12`) that is not in the week of `monday`. */
+function findDateOutsideWeek(days: unknown, monday: string): string | undefined {
+  if (!Array.isArray(days)) return undefined;
+  const week = Array.from({ length: 7 }, (_, i) =>
+    formatDate(addDaysIso(monday, i)).slice(0, 5)
+  );
+  return days
+    .map((day: { date?: string } | null) => parseDayMonthString(day?.date))
+    .flatMap((date) =>
+      date
+        ? [[date.day, date.month].map((n) => String(n).padStart(2, "0")).join(".")]
+        : []
+    )
+    .find((date) => !week.includes(date));
 }
 
 function getOthersInWeek(
@@ -94,12 +115,23 @@ export function findMenuWeekProblem(
   if (labelDate && labelDate !== formatDate(weekStart).slice(0, 5)) {
     return `Периодът „${String(menu.weekLabel).trim()}“ не отговаря на началната дата ${formatDate(weekStart)}. Поправете едното от двете.`;
   }
+
+  const wrongDate = findDateOutsideWeek(menu.days, monday);
+  // An old entry that was saved like this can still be edited.
+  const wasSaved =
+    menu.slug && findDateOutsideWeek(menu.savedDays, monday) === wrongDate;
+  if (wrongDate && !wasSaved) {
+    return `В дните от менюто има дата ${wrongDate}, а менюто е за седмица ${week}. Поставете таблицата за тази седмица или поправете датите в „Дни от седмицата“.`;
+  }
   return undefined;
 }
 
 export interface MenuSchedule {
-  /** `problem`: the menu cannot be saved, or the site ignores one of two. */
-  tone: "live" | "waiting" | "past" | "problem";
+  /**
+   * `problem`: the menu cannot be saved, or the site ignores one of two.
+   * `start`: a new form that still needs a table or other dates.
+   */
+  tone: "live" | "waiting" | "past" | "problem" | "start";
   /** What happens with the menu in the form. */
   message: string;
   /** What parents see now. */
@@ -133,6 +165,13 @@ export function describeMenuSchedule(
 
   const base = { now, waiting };
   const problem = findMenuWeekProblem(menu, saved);
+  if (problem && menu.isUntouched) {
+    return {
+      tone: "start",
+      message: `За седмица ${formatWeek(getMenuMondayIso({ weekStart }))} вече има меню. Поставете таблицата за друга седмица и датите ще се сменят сами. Ако качвате само PDF, сменете датите и периода по-долу.`,
+      ...base,
+    };
+  }
   if (problem) return { tone: "problem", message: problem, ...base };
 
   const monday = getMenuMondayIso({ weekStart });

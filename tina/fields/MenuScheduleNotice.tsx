@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useCMS, type Form } from "tinacms";
 import { getSofiaDateIso } from "../../src/lib/sofia-date";
+import { normalizeWeekDates } from "./menu-defaults";
 import {
   describeMenuSchedule,
   getMenuSlug,
@@ -14,18 +15,39 @@ const TONES: Record<MenuSchedule["tone"], React.CSSProperties> = {
   live: { borderColor: "#86EFAC", backgroundColor: "#F0FDF4", color: "#14532D" },
   waiting: { borderColor: "#93C5FD", backgroundColor: "#EFF6FF", color: "#1E3A8A" },
   past: { borderColor: "#CBD5E1", backgroundColor: "#F8FAFC", color: "#334155" },
+  start: { borderColor: "#CBD5E1", backgroundColor: "#F8FAFC", color: "#334155" },
   problem: { borderColor: "#FCA5A5", backgroundColor: "#FEF2F2", color: "#991B1B" },
 };
 
 function readEditedMenu(form: Form): EditedMenu {
   const values = (form.values ?? {}) as EditedMenu;
+  const initialValues = form.initialValues as EditedMenu | undefined;
+  const { dirtyFields } = form.finalForm.getState();
   return {
     weekStart: values.weekStart,
     weekEnd: values.weekEnd,
     weekLabel: values.weekLabel,
+    days: values.days,
     slug: form.crudType === "create" ? undefined : getMenuSlug(form.path),
-    savedWeekStart: (form.initialValues as EditedMenu | undefined)?.weekStart,
+    savedWeekStart: initialValues?.weekStart,
+    savedDays: initialValues?.days,
+    isUntouched:
+      form.crudType === "create" &&
+      Object.keys(dirtyFields).every((name) => name === "filename"),
   };
+}
+
+/**
+ * Keeps the locked file name of a new menu equal to its first day. TinaCMS
+ * stops doing so after the first press of „Save“, also when it was refused.
+ */
+function syncNewMenuFilename(form: Form): void {
+  if (form.crudType !== "create") return;
+  const values = (form.values ?? {}) as EditedMenu & { filename?: string };
+  const { weekStart } = normalizeWeekDates(values);
+  if (weekStart && values.filename !== weekStart) {
+    form.change("filename", weekStart);
+  }
 }
 
 /** Says when the site shows the menu in the form, and what it shows now. */
@@ -52,6 +74,7 @@ export function MenuScheduleNotice({ form }: { form: Form }) {
       form.subscribe(
         ({ submitSucceeded, submitting }) => {
           setMenu(readEditedMenu(form));
+          if (!submitting) syncNewMenuFilename(form);
           if (submitSucceeded && !submitting) setSavedAt(Date.now());
         },
         { values: true, initialValues: true, submitting: true, submitSucceeded: true }

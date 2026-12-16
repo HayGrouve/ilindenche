@@ -77,9 +77,68 @@ describe("findMenuWeekProblem", () => {
       )
     ).toBeUndefined();
   });
+
+  it("refuses days that are dated in another week", () => {
+    const daysFrom = (...dates: string[]) => dates.map((date) => ({ date }));
+    const week = {
+      weekStart: "2026-12-21",
+      weekEnd: "2026-12-25",
+      weekLabel: "21.12 – 25.12.2026",
+    };
+    const oldDays = daysFrom("14.12", "15.12", "16.12", "17.12", "18.12");
+    const problem = findMenuWeekProblem({ ...week, days: oldDays }, MENUS);
+    expect(problem).toContain("14.12");
+    expect(problem).toContain("21.12 – 25.12.2026");
+
+    for (const days of [
+      undefined, // A menu with only PDF files.
+      [],
+      daysFrom("21.12", "22.12", "23.12", "24.12", "25.12"),
+      daysFrom("", "няма"),
+      [null, {}],
+    ]) {
+      expect(findMenuWeekProblem({ ...week, days }, MENUS)).toBeUndefined();
+    }
+    // Over New Year, and a week that starts on Tuesday after a holiday.
+    expect(
+      findMenuWeekProblem(
+        { weekStart: "2026-12-29", days: daysFrom("28.12", "29.12", "1.1.2027") },
+        MENUS
+      )
+    ).toBeUndefined();
+  });
+
+  it("still saves an old entry whose days were already dated wrongly", () => {
+    const days = [{ date: "07.12" }];
+    const menu = {
+      slug: "2026-12-14",
+      weekStart: "2026-12-14",
+      savedWeekStart: "2026-12-14",
+      days,
+    };
+    expect(findMenuWeekProblem({ ...menu, savedDays: days }, MENUS)).toBeUndefined();
+    expect(
+      findMenuWeekProblem({ ...menu, savedDays: [{ date: "14.12" }] }, MENUS)
+    ).toContain("07.12");
+  });
 });
 
 describe("describeMenuSchedule", () => {
+  it("does not alarm before anything is entered in a new menu", () => {
+    const menu = { weekStart: "2026-12-14" };
+    const open = describeMenuSchedule({ ...menu, isUntouched: true }, MENUS, THURSDAY);
+    expect(open?.tone).toBe("start");
+    expect(open?.message).toContain("За седмица 14.12 – 18.12.2026 вече има меню.");
+    expect(describeMenuSchedule(menu, MENUS, THURSDAY)?.tone).toBe("problem");
+    expect(
+      describeMenuSchedule(
+        { weekStart: "2026-12-21", isUntouched: true },
+        MENUS,
+        THURSDAY
+      )?.tone
+    ).toBe("waiting");
+  });
+
   it("says when a future menu will show and what shows now", () => {
     expect(
       describeMenuSchedule({ weekStart: "2026-12-21" }, MENUS, THURSDAY)
