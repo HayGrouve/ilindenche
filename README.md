@@ -19,6 +19,7 @@ See [`docs/adr/0001-vercel-pro-tina-r2-stack.md`](./docs/adr/0001-vercel-pro-tin
 
 - **„Двор“ visual system & 6-item parent-first navigation:** `За нас`, `За родителите`, `Седмично меню`, `Документи`, `Събития`, `Контакти`, plus a 4-column municipal compliance footer.
 - **Hybrid `Седмично меню` (`/sedmichno-menyu`):**
+  - Always the menu of the current Mon–Sun week in Europe/Sofia (`src/lib/menu-week.ts`); a menu saved early waits for its Monday, 00:00.
   - Mobile-first „Днес“ day cards and desktop full-week table with `Детска градина` / `Ясла` switcher and automatic „Различно в Ясла“ callouts.
   - Interactive allergen highlighter: the 14 EU allergens (Regulation 1169/2011) plus `мед`.
   - Client-side „Поставете от Word“ clipboard table parser in TinaCMS + 30-second kitchen PDF fallback + 1-page `@media print` noticeboard sheet with official signature lines.

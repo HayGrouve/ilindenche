@@ -37,7 +37,7 @@ Goal of the meeting: show the new site and the TinaCMS dashboard, answer her que
 ## What's new since the review (PR #55)
 
 Worth showing on the live site:
-- **Седмично меню:** the week is chosen by today's date (Sofia time). Next week can be published early and gets a „Следваща седмица“ tab. A day can be marked closed („Неучебен ден…“). Ясла group pages open the Ясла menu.
+- **Седмично меню:** the week is chosen by today's date (Sofia time). Next week's menu can be saved early: it waits and shows by itself on Monday at 00:00, and the editor says so. A day can be marked closed („Неучебен ден…“). Ясла group pages open the Ясла menu.
 - **New parent pages:** „Отсъствия и болест“ (`/za-roditelite/otsastviya`) and „Допълнителни дейности“ (`/za-roditelite/dopalnitelni-deynosti`). Both are in the „За родителите“ menu and footer.
 - **Прием:** a „Свободни места“ block at the top, which the home „Прием“ tile links to.
 - **Документи:** multi-word search (e.g. „заявление отсъствие“). Обществен съвет no longer links to itself. Профил на купувача links to the kindergarten's own ЦАИС ЕОП page.
