@@ -154,6 +154,11 @@ describe("Routes, redirects and bundled files", () => {
 
     const r2KeySet = new Set(manifest.assets.map((a) => `/${a.r2Key}`));
 
+    // Copies of event photos: the upload script must not store them again.
+    expect(
+      manifest.assets.filter((a) => a.r2Key.startsWith("albums/"))
+    ).toEqual([]);
+
     // Every working TIER_2_DOWNLOAD_MAP target must appear in the manifest
     for (const [downloadId, r2Path] of TIER_2_DOWNLOAD_MAP) {
       expect(

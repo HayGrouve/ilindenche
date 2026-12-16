@@ -1036,15 +1036,7 @@ async function migrateGroups(): Promise<number> {
 // 6. Migrate Gallery Album (content/albums/decata-ot-chetvarta-grupa-zdravec.json)
 // ---------------------------------------------------------------------------
 
-async function migrateAlbums(
-  manifestAssets: MediaAssetEntry[]
-): Promise<number> {
-  const html = await fetchText(
-    "/gallery/decata-ot-chetvarta-grupa-zdravec.html"
-  );
-  const chunk = extractMainChunk(html);
-  const imgs = extractImagesFromChunk(chunk);
-
+async function migrateAlbums(): Promise<number> {
   writeJsonValidated(
     path.join(CONTENT_DIR, "albums", "decata-ot-chetvarta-grupa-zdravec.json"),
     {
@@ -1057,29 +1049,8 @@ async function migrateAlbums(
     galleryAlbumFileSchema
   );
 
-  // Deduplication note: g-1..g-5.jpg on the legacy site are exact duplicates of
-  // 29_1..4,6.jpg from 2025-04-02-uchihme-igrahme-i-se-zabavlyavahme; record them
-  // in manifest pointing cleanly to canonical album R2 keys for upload-to-r2.ts.
-  const orderedImgs = [...imgs].reverse();
-  orderedImgs.forEach((url, idx) => {
-    const ext = extFromUrl(url);
-    const r2Key = `albums/decata-ot-chetvarta-grupa-zdravec/${String(idx + 1).padStart(2, "0")}${ext}`;
-    manifestAssets.push({
-      id: `album-zdravec-${String(idx + 1).padStart(2, "0")}`,
-      kind: "album-photo",
-      sourceUrl: url,
-      r2Key,
-      cdnUrl: `${MEDIA_CDN}/${r2Key}`,
-      contentType: mimeFromUrl(url),
-      sourcePage: "/gallery/decata-ot-chetvarta-grupa-zdravec.html",
-      contentFile: "content/albums/decata-ot-chetvarta-grupa-zdravec.json",
-      role: idx === 0 ? "cover" : "gallery",
-      alt: `Децата от четвърта група „Здравец“ – снимка ${idx + 1}`,
-      notes:
-        "Legacy duplicate of 29_*.jpg from 2025-04-02-uchihme-igrahme-i-se-zabavlyavahme",
-    });
-  });
-
+  // The five photos of the old page are copies of photos in the event
+  // 2025-04-02-uchihme-igrahme-i-se-zabavlyavahme, so they are not uploaded.
   return 1;
 }
 
@@ -2072,7 +2043,7 @@ async function main(): Promise<void> {
   const groupsCount = await migrateGroups();
 
   console.log("6/7 Migrating gallery album...");
-  const albumsCount = await migrateAlbums(manifestAssets);
+  const albumsCount = await migrateAlbums();
 
   console.log("7/7 Migrating all documents & evergreen static pages...");
   const documentsCount = await migrateDocuments(manifestAssets);

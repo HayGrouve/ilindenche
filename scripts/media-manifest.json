@@ -3,14 +3,14 @@
   "sourceOrigin": "https://ilindenche.net",
   "mediaCdnUrl": "https://media.ilindenche.net",
   "summary": {
-    "totalAssets": 108,
+    "totalAssets": 103,
     "legacyDownloads": 34,
     "legacyUploads": 2,
     "googleDrivePdfs": 2,
     "menuPdfs": 9,
     "eventPhotos": 45,
     "projectPhotos": 20,
-    "albumPhotos": 5
+    "albumPhotos": 0
   },
   "assets": [
     {
@@ -792,71 +792,6 @@
       "contentFile": "content/projects/bdp.mdx",
       "role": "gallery",
       "alt": "Занимание по проект БДП в ДГ № 52 „Илинденче“ – снимка 4"
-    },
-    {
-      "id": "album-zdravec-01",
-      "kind": "album-photo",
-      "sourceUrl": "https://ilindenche.net/images/g-1.jpg",
-      "r2Key": "albums/decata-ot-chetvarta-grupa-zdravec/01.jpg",
-      "cdnUrl": "https://media.ilindenche.net/albums/decata-ot-chetvarta-grupa-zdravec/01.jpg",
-      "contentType": "image/jpeg",
-      "sourcePage": "/gallery/decata-ot-chetvarta-grupa-zdravec.html",
-      "contentFile": "content/albums/decata-ot-chetvarta-grupa-zdravec.json",
-      "role": "cover",
-      "alt": "Децата от четвърта група „Здравец“ – снимка 1",
-      "notes": "Legacy duplicate of 29_*.jpg from 2025-04-02-uchihme-igrahme-i-se-zabavlyavahme"
-    },
-    {
-      "id": "album-zdravec-02",
-      "kind": "album-photo",
-      "sourceUrl": "https://ilindenche.net/images/g-2.jpg",
-      "r2Key": "albums/decata-ot-chetvarta-grupa-zdravec/02.jpg",
-      "cdnUrl": "https://media.ilindenche.net/albums/decata-ot-chetvarta-grupa-zdravec/02.jpg",
-      "contentType": "image/jpeg",
-      "sourcePage": "/gallery/decata-ot-chetvarta-grupa-zdravec.html",
-      "contentFile": "content/albums/decata-ot-chetvarta-grupa-zdravec.json",
-      "role": "gallery",
-      "alt": "Децата от четвърта група „Здравец“ – снимка 2",
-      "notes": "Legacy duplicate of 29_*.jpg from 2025-04-02-uchihme-igrahme-i-se-zabavlyavahme"
-    },
-    {
-      "id": "album-zdravec-03",
-      "kind": "album-photo",
-      "sourceUrl": "https://ilindenche.net/images/g-3.jpg",
-      "r2Key": "albums/decata-ot-chetvarta-grupa-zdravec/03.jpg",
-      "cdnUrl": "https://media.ilindenche.net/albums/decata-ot-chetvarta-grupa-zdravec/03.jpg",
-      "contentType": "image/jpeg",
-      "sourcePage": "/gallery/decata-ot-chetvarta-grupa-zdravec.html",
-      "contentFile": "content/albums/decata-ot-chetvarta-grupa-zdravec.json",
-      "role": "gallery",
-      "alt": "Децата от четвърта група „Здравец“ – снимка 3",
-      "notes": "Legacy duplicate of 29_*.jpg from 2025-04-02-uchihme-igrahme-i-se-zabavlyavahme"
-    },
-    {
-      "id": "album-zdravec-04",
-      "kind": "album-photo",
-      "sourceUrl": "https://ilindenche.net/images/g-4.jpg",
-      "r2Key": "albums/decata-ot-chetvarta-grupa-zdravec/04.jpg",
-      "cdnUrl": "https://media.ilindenche.net/albums/decata-ot-chetvarta-grupa-zdravec/04.jpg",
-      "contentType": "image/jpeg",
-      "sourcePage": "/gallery/decata-ot-chetvarta-grupa-zdravec.html",
-      "contentFile": "content/albums/decata-ot-chetvarta-grupa-zdravec.json",
-      "role": "gallery",
-      "alt": "Децата от четвърта група „Здравец“ – снимка 4",
-      "notes": "Legacy duplicate of 29_*.jpg from 2025-04-02-uchihme-igrahme-i-se-zabavlyavahme"
-    },
-    {
-      "id": "album-zdravec-05",
-      "kind": "album-photo",
-      "sourceUrl": "https://ilindenche.net/images/g-5.jpg",
-      "r2Key": "albums/decata-ot-chetvarta-grupa-zdravec/05.jpg",
-      "cdnUrl": "https://media.ilindenche.net/albums/decata-ot-chetvarta-grupa-zdravec/05.jpg",
-      "contentType": "image/jpeg",
-      "sourcePage": "/gallery/decata-ot-chetvarta-grupa-zdravec.html",
-      "contentFile": "content/albums/decata-ot-chetvarta-grupa-zdravec.json",
-      "role": "gallery",
-      "alt": "Децата от четвърта група „Здравец“ – снимка 5",
-      "notes": "Legacy duplicate of 29_*.jpg from 2025-04-02-uchihme-igrahme-i-se-zabavlyavahme"
     },
     {
       "id": "doc-strategiya-2026-2029",
