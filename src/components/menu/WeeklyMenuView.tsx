@@ -16,6 +16,7 @@ import {
   PageHeader,
 } from "@/components/pages/page-parts";
 import { resolveMenuForUnit } from "@/lib/menu-parser";
+import { selectMenuWeek } from "@/lib/menu-week";
 import type {
   AgeUnit,
   AllergenKey,
@@ -35,25 +36,20 @@ import {
   formatWeekArchiveLabel,
   getPdfLinksForMenu,
   getTodayIndexInMenu,
-  getWeekTabLabel,
   hasBreadNoteDiff,
   isPdfOnlyMenu,
   parseLocalIsoDate,
-  selectMenuWeek,
-  wantsLaterWeek,
 } from "./menu-helpers";
 import { useSofiaToday } from "@/components/shared/use-sofia-today";
 import { useMenuUnit } from "./use-menu-state";
 
 export interface WeeklyMenuViewProps {
-  /** All published menus; the week to show is picked in the browser. */
+  /** Published menus; the week to show is picked in the browser. */
   menus: WeeklyMenu[];
   siteSettings: SiteSettings;
-  /** Build-time Sofia date: the deterministic server fallback. */
+  /** Sofia date of the server render: the fallback until hydration. */
   initialTodayIso: string;
 }
-
-type WeekChoice = "primary" | "later";
 
 type DesktopViewMode = "auto" | "day";
 
@@ -66,7 +62,6 @@ export function WeeklyMenuView({
 }: WeeklyMenuViewProps) {
   const { unit, setUnit } = useMenuUnit({ syncUrl: true });
   const { todayIso, isLive } = useSofiaToday(initialTodayIso);
-  const [weekChoice, setWeekChoice] = React.useState<WeekChoice>("primary");
   const [selectedAllergens, setSelectedAllergens] = React.useState<
     AllergenKey[]
   >([]);
@@ -82,61 +77,20 @@ export function WeeklyMenuView({
     [todayIso]
   );
 
-  // Pick the week by today's Sofia date (#32): this week, next week on the
-  // weekend, else the newest past week flagged as stale.
+  // This week's menu by today's Sofia date, else the newest past one (`stale`).
+  // A later week is never shown before its Monday.
   const selection = React.useMemo(
     () => selectMenuWeek(menus, todayIso),
     [menus, todayIso]
   );
   const activeMenu = selection.menu;
-  const laterMenu = selection.laterMenu;
-  // `?sedmitsa=sledvashta` only switches when a later week is published;
-  // otherwise the page stays on the primary week (and its notice).
-  const effectiveWeekChoice: WeekChoice =
-    weekChoice === "later" && laterMenu ? "later" : "primary";
+  const archivedMenus = selection.archive;
 
-  // Only weeks that have ended belong in the archive.
-  const archivedMenus = React.useMemo(
-    () =>
-      menus.filter(
-        (item) =>
-          item.weekEnd < todayIso &&
-          item.slug !== activeMenu?.slug &&
-          item.slug !== laterMenu?.slug
-      ),
-    [menus, activeMenu, laterMenu, todayIso]
-  );
+  const displayedMenu =
+    archivedMenus.find((item) => item.slug === selectedArchiveSlug) ??
+    activeMenu;
 
-  // `?sedmitsa=sledvashta` (the home page card's link) opens the later week.
-  React.useEffect(() => {
-    if (wantsLaterWeek(window.location.search)) {
-      setWeekChoice("later");
-    }
-  }, []);
-
-  const displayedMenu = React.useMemo(() => {
-    if (selectedArchiveSlug) {
-      const found = archivedMenus.find(
-        (item) => item.slug === selectedArchiveSlug
-      );
-      if (found) return found;
-    }
-    if (effectiveWeekChoice === "later" && laterMenu) return laterMenu;
-    return activeMenu;
-  }, [
-    activeMenu,
-    laterMenu,
-    archivedMenus,
-    selectedArchiveSlug,
-    effectiveWeekChoice,
-  ]);
-
-  const isViewingArchive = Boolean(
-    selectedArchiveSlug &&
-      activeMenu &&
-      displayedMenu?.slug !== activeMenu.slug &&
-      displayedMenu?.slug !== laterMenu?.slug
-  );
+  const isViewingArchive = displayedMenu !== activeMenu;
 
   // „Днес“ only once the live date is known and today is a weekday inside
   // the shown week; never from the build date.
@@ -162,13 +116,6 @@ export function WeeklyMenuView({
   const handleSelectArchiveWeek = React.useCallback((slug: string | null) => {
     hasUserSelectedDayRef.current = false;
     setSelectedArchiveSlug(slug);
-    if (slug === null) setWeekChoice("primary");
-  }, []);
-
-  const handleSelectWeek = React.useCallback((choice: WeekChoice) => {
-    hasUserSelectedDayRef.current = false;
-    setSelectedArchiveSlug(null);
-    setWeekChoice(choice);
   }, []);
 
   const tabRefs = React.useRef<Record<AgeUnit, HTMLButtonElement | null>>({
@@ -216,7 +163,7 @@ export function WeeklyMenuView({
     window.print();
   }, []);
 
-  // Graceful empty state when no menus exist at all
+  // Nothing for this week and no past menu either
   if (!displayedMenu) {
     return (
       <div className="print:hidden">
@@ -226,8 +173,8 @@ export function WeeklyMenuView({
             title="Седмично меню"
             lead={
               <>
-                В момента няма публикувано седмично меню. При въпроси относно
-                храненето на децата можете да се свържете с администрацията на{" "}
+                Менюто за тази седмица все още не е публикувано. При въпроси
+                относно храненето на децата можете да се свържете с администрацията на{" "}
                 <a
                   href={`tel:${siteSettings.building1.phone.replace(/\s+/g, "")}`}
                   className="link-inline tabular-nums"
@@ -252,22 +199,8 @@ export function WeeklyMenuView({
   const weekLabel = formatWeekArchiveLabel(displayedMenu);
   const pdfLinks = getPdfLinksForMenu(displayedMenu);
   const todayIndex = liveTodayIndex;
-  const showWeekSwitch = Boolean(laterMenu && activeMenu && !isViewingArchive);
-  const weekOptions: readonly { choice: WeekChoice; menu: WeeklyMenu }[] =
-    activeMenu && laterMenu
-      ? [
-          { choice: "primary", menu: activeMenu },
-          { choice: "later", menu: laterMenu },
-        ]
-      : [];
-  // This week has no menu yet: say so, and describe the week on screen
-  // (not the one a `?sedmitsa=` link asked for).
-  const isFallbackSelection =
-    selection.status === "stale" || selection.status === "upcoming-only";
-  const showNotPublishedNotice =
-    isLive && !isViewingArchive && isFallbackSelection;
-  const showsLastPublishedMenu =
-    selection.status === "stale" && displayedMenu.slug === activeMenu?.slug;
+  const isStale = selection.status === "stale";
+  const showNotPublishedNotice = isStale && !isViewingArchive;
 
   const printActions = !pdfOnly ? (
     <>
@@ -332,9 +265,7 @@ export function WeeklyMenuView({
                 <strong className="font-bold">
                   Менюто за тази седмица все още не е публикувано.
                 </strong>{" "}
-                {showsLastPublishedMenu
-                  ? "По-долу е последното публикувано меню – за седмица "
-                  : "По-долу е менюто за седмица "}
+                По-долу е предишното меню – за седмица{" "}
                 <span className="tabular-nums">{weekLabel}</span>.
               </p>
             </div>
@@ -363,8 +294,8 @@ export function WeeklyMenuView({
                 onClick={() => handleSelectArchiveWeek(null)}
                 className="btn-pill"
               >
-                {isFallbackSelection
-                  ? "Към последното меню"
+                {isStale
+                  ? "Към предишното меню"
                   : "Към актуалната седмица"}
               </button>
             </div>
@@ -436,32 +367,6 @@ export function WeeklyMenuView({
               </div>
             ) : null}
           </div>
-
-          {/* This week / next week, once the kitchen has sent the next menu */}
-          {showWeekSwitch ? (
-            <div
-              role="group"
-              aria-label="Изберете седмица"
-              className="mt-3 grid w-full grid-cols-2 sm:w-[28rem]"
-            >
-              {weekOptions.map(({ choice, menu }) => (
-                <button
-                  key={choice}
-                  type="button"
-                  aria-pressed={effectiveWeekChoice === choice}
-                  onClick={() => handleSelectWeek(choice)}
-                  className="segment flex flex-col items-center justify-center leading-tight"
-                >
-                  <span className="whitespace-nowrap">
-                    {getWeekTabLabel(menu, todayIso)}
-                  </span>
-                  <span className="type-fine font-medium whitespace-nowrap tabular-nums">
-                    {formatWeekArchiveLabel(menu)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : null}
 
           {/* Helpful note when Ясла is active */}
           {!pdfOnly && unit === "nursery" ? (
