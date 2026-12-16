@@ -1,4 +1,6 @@
-import { z } from "zod";
+// Not plain "zod": the local editor bundles one copy for each import name, and
+// TinaCMS already asks for "zod" in version 3.
+import { z } from "zod/v4";
 import { toSofiaCalendarDate } from "./sofia-date";
 
 // ---------------------------------------------------------------------------
