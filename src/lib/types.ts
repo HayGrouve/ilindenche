@@ -1,4 +1,6 @@
-import { z } from "zod";
+// Not plain "zod": the local editor bundles one copy for each import name, and
+// TinaCMS already asks for "zod" in version 3.
+import { z } from "zod/v4";
 import { toSofiaCalendarDate } from "./sofia-date";
 
 // ---------------------------------------------------------------------------
@@ -101,15 +103,10 @@ export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
 const optionalNonEmptyString = z
   .string()
-  .optional()
-  .transform((value) => {
-    if (value === undefined) return undefined;
-    const trimmed = value.trim();
-    return trimmed.length > 0 ? trimmed : undefined;
-  });
+  .transform((value) => value.trim() || undefined)
+  .optional();
 
 const safeHttpUrlSchema = z
-  .string()
   .url()
   .refine((value) => /^https?:\/\//i.test(value.trim()), {
     message: "Адресът трябва да започва с https:// или http://",
@@ -166,7 +163,7 @@ export function cleanEmail(value: string): string {
   return value.replace(/[\u200b-\u200d\u2060\ufeff]/g, "").trim();
 }
 
-const emailSchema = z.string().transform(cleanEmail).pipe(z.string().email());
+const emailSchema = z.string().transform(cleanEmail).pipe(z.email());
 
 /** True for exactly one valid address, ignoring spaces around it. */
 export function isEmail(value: string): boolean {
@@ -267,7 +264,7 @@ export const closureSchema = z
     const from = toSofiaCalendarDate(closure.from);
     if (!from) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Началната дата на неработния период е задължителна",
       });
       return z.NEVER;
@@ -375,11 +372,11 @@ export const weeklyMenuDaySchema = z.object({
   shortLabel: z.string().min(1),
   date: z.string().min(1),
   // Meals may be left empty on a closed day (`closedNote`).
-  breakfast: breakfastEntrySchema.default({}),
-  lunchFirst: mealEntrySchema.default({}),
-  lunchSecond: mealEntrySchema.default({}),
-  lunchThird: mealEntrySchema.default({}),
-  afternoonSnack: mealEntrySchema.default({}),
+  breakfast: breakfastEntrySchema.prefault({}),
+  lunchFirst: mealEntrySchema.prefault({}),
+  lunchSecond: mealEntrySchema.prefault({}),
+  lunchThird: mealEntrySchema.prefault({}),
+  afternoonSnack: mealEntrySchema.prefault({}),
   nurseryOverride: nurseryOverrideSchema.optional(),
   /** Optional „Неучебен ден – Коледа“: the kindergarten is closed that day. */
   closedNote: optionalNonEmptyString,
