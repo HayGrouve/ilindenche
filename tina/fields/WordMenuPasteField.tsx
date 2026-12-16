@@ -1,5 +1,6 @@
 import * as React from "react";
 import { wrapFieldsWithMeta } from "tinacms";
+import { MenuScheduleNotice } from "./MenuScheduleNotice";
 import {
   buildNurseryOverridesFromDays,
   carryOverClosedNotes,
@@ -38,7 +39,7 @@ const NOTICE_STYLE: React.CSSProperties = {
  * Детска градина again removes the Ясла differences, so a notice asks for the
  * Ясла table until it is applied.
  */
-const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
+const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form, tinaForm }) => {
   const [rawText, setRawText] = React.useState<string>("");
   const [mode, setMode] = React.useState<PasteMode>("kindergarten");
   const [errors, setErrors] = React.useState<string[]>([]);
@@ -164,6 +165,8 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
         gap: "10px",
       }}
     >
+      <MenuScheduleNotice form={tinaForm} />
+
       <p
         style={{
           margin: 0,

@@ -28,6 +28,11 @@ import {
   normalizeWeekDates,
   normalizeWeeklyMenuDays,
 } from "./fields/menu-defaults";
+import {
+  findMenuWeekProblem,
+  getMenuSlug,
+  loadSavedMenus,
+} from "./fields/menu-schedule";
 import { WordMenuPasteField } from "./fields/WordMenuPasteField";
 
 const GDPR_PHOTO_CONSENT_NOTE =
@@ -415,11 +420,27 @@ export default defineConfig({
               return weekStart ?? slugifyDatedBg(undefined, "menyu");
             },
           },
-          beforeSubmit: async ({ values }) => {
+          beforeSubmit: async ({ values, cms, form }) => {
             const nextValues: Record<string, unknown> = {
               ...values,
               ...normalizeWeekDates(values),
             };
+            const problem = findMenuWeekProblem(
+              {
+                ...nextValues,
+                slug:
+                  form.crudType === "create"
+                    ? undefined
+                    : getMenuSlug(form.path),
+                savedWeekStart: form.initialValues?.weekStart,
+              },
+              // Without the list the other checks still run.
+              await loadSavedMenus(cms).catch(() => [])
+            );
+            if (problem) {
+              cms.alerts.error(`Менюто не е запазено. ${problem}`);
+              throw new Error(problem);
+            }
 
             if (Array.isArray(nextValues.days)) {
               nextValues.days = normalizeWeeklyMenuDays(
