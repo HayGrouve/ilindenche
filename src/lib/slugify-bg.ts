@@ -1,3 +1,5 @@
+import { getSofiaDateIso, toSofiaCalendarDate } from "./sofia-date";
+
 /**
  * Official Bulgarian Cyrillic → Latin transliteration (Закон за транслитерацията)
  * for deterministic, ASCII-safe URL and TinaCMS filenames.
@@ -35,8 +37,6 @@ const BG_TO_LATIN_MAP: Readonly<Record<string, string>> = {
   я: "ya",
 };
 
-const ISO_DATE_PREFIX_RE = /^(\d{4}-\d{2}-\d{2})/;
-
 /**
  * Transliterates Bulgarian Cyrillic text into a lowercase, ASCII hyphenated slug.
  * Strips Bulgarian/smart quotes, punctuation, and leading/trailing hyphens.
@@ -62,30 +62,14 @@ export function slugifyBg(input: string): string {
 
 /**
  * Builds a dated slug (`YYYY-MM-DD-latin-slug`) suitable for EventPost filenames.
- * Falls back to today's UTC ISO date when `dateIso` is missing or invalid.
+ * A CMS date-picker instant counts as its day in Sofia. Falls back to today
+ * when `dateIso` is missing or invalid.
  */
 export function slugifyDatedBg(
   dateIso: string | undefined,
   title: string
 ): string {
-  const datePart = extractIsoDate(dateIso);
+  const datePart = toSofiaCalendarDate(dateIso) ?? getSofiaDateIso();
   const titleSlug = slugifyBg(title);
   return titleSlug ? `${datePart}-${titleSlug}` : datePart;
-}
-
-function extractIsoDate(dateIso: string | undefined): string {
-  if (dateIso) {
-    const trimmed = dateIso.trim();
-    const directMatch = ISO_DATE_PREFIX_RE.exec(trimmed);
-    if (directMatch) {
-      return directMatch[1];
-    }
-
-    const parsed = new Date(trimmed);
-    if (!Number.isNaN(parsed.getTime())) {
-      return parsed.toISOString().slice(0, 10);
-    }
-  }
-
-  return new Date().toISOString().slice(0, 10);
 }

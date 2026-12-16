@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   CANONICAL_MEDIA_ORIGIN,
   canonicalizeMediaUrls,
+  getImageRemotePatterns,
   resolveMediaCdnUrl,
   rewriteMediaUrlsInMarkdown,
   toCanonicalMediaUrls,
@@ -21,6 +22,21 @@ describe("media-url — canonical storage of R2 staging uploads", () => {
       delete process.env.NEXT_PUBLIC_S3_CDN_URL;
     } else {
       process.env.NEXT_PUBLIC_S3_CDN_URL = prevCdn;
+    }
+  });
+
+  it("lets the image optimizer read only this project's own addresses", () => {
+    process.env.NEXT_PUBLIC_S3_CDN_URL = `${STAGING}/`;
+    expect(getImageRemotePatterns()).toEqual([
+      { protocol: "https", hostname: "media.ilindenche.net" },
+      { protocol: "https", hostname: new URL(STAGING).hostname },
+    ]);
+    // After launch the variable holds the canonical address.
+    for (const value of [CANONICAL_MEDIA_ORIGIN, "", "не е адрес"]) {
+      process.env.NEXT_PUBLIC_S3_CDN_URL = value;
+      expect(getImageRemotePatterns()).toEqual([
+        { protocol: "https", hostname: "media.ilindenche.net" },
+      ]);
     }
   });
 

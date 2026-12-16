@@ -1,5 +1,12 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { describe, expect, it } from "vitest";
+import {
+  readGroupSlugs,
+  redirectMissingGroupsToTeam,
+} from "@/lib/group-redirects";
 import {
   CANONICAL_PASSTHROUGH_LEGACY_URLS,
   CURRENT_MENU_DOWNLOAD_IDS,
@@ -408,5 +415,35 @@ describe("Old-site pages added after the audit (#33)", () => {
   it("keeps the generic trailing-slash fallback for other paths", () => {
     expect(resolveRedirect(redirects, "/sedmichno-menyu/")).toBe("/:path+");
     expect(resolveRedirect(redirects, "/za-roditelite/priem")).toBeNull();
+  });
+});
+
+describe("redirectMissingGroupsToTeam", () => {
+  const oldAddresses = (redirects: { source: string; destination: string }[]) =>
+    redirects.filter((r) => r.source.startsWith("/ekip/grupa-"));
+
+  it("sends the old address of a deleted group to /ekip", () => {
+    const redirects = redirectMissingGroupsToTeam(
+      getLegacyRedirects(),
+      new Set(["grupa-delfin"])
+    );
+    const bySource = new Map(
+      oldAddresses(redirects).map((r) => [r.source, r.destination])
+    );
+    expect(bySource.get("/ekip/grupa-delfin.html")).toBe("/ekip/grupa-delfin");
+    expect(bySource.get("/ekip/grupa-cvete.html")).toBe("/ekip");
+    expect(redirects).toHaveLength(getLegacyRedirects().length);
+  });
+
+  it("changes nothing when the groups cannot be read", () => {
+    expect(readGroupSlugs("/no/such/folder")).toBeUndefined();
+    // Every Група deleted: git drops the empty folder.
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "groups-"));
+    fs.mkdirSync(path.join(root, "content"));
+    expect(readGroupSlugs(root)).toEqual(new Set());
+    fs.rmSync(root, { recursive: true });
+    expect(
+      redirectMissingGroupsToTeam(getLegacyRedirects(), undefined)
+    ).toEqual(getLegacyRedirects());
   });
 });

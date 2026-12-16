@@ -67,3 +67,21 @@ export function rewriteMediaUrlsInMarkdown(markdown: string): string {
     ? canonical.replaceAll(`${CANONICAL_MEDIA_ORIGIN}/`, `${override}/`)
     : canonical;
 }
+
+/**
+ * Remote hosts the image optimizer may read: the canonical media address and,
+ * until launch, the temporary one in `NEXT_PUBLIC_S3_CDN_URL`. Once that
+ * variable holds the canonical address, nothing else is allowed.
+ */
+export function getImageRemotePatterns(): {
+  protocol: "http" | "https";
+  hostname: string;
+}[] {
+  return [CANONICAL_MEDIA_ORIGIN, getCdnOverride()].flatMap((origin) => {
+    if (!origin || !URL.canParse(origin)) return [];
+    const { protocol, hostname } = new URL(origin);
+    return [
+      { protocol: protocol === "http:" ? "http" : "https", hostname } as const,
+    ];
+  });
+}

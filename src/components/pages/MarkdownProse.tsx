@@ -1,21 +1,25 @@
 import * as React from "react";
-import Link from "next/link";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr";
-import { classifySafeHref } from "@/components/shared/url-safety";
+import {
+  joinParagraphLines,
+  readListItems,
+  renderInlineMarkdown,
+} from "@/components/shared/inline-markdown";
 import { cn } from "@/lib/utils";
 import { PROSE_LINK } from "./page-parts";
 
 type MarkdownBlock =
   | { type: "heading"; level: number; text: string }
-  | { type: "paragraph"; lines: string[] }
+  | { type: "paragraph"; text: string }
   | { type: "list"; ordered: boolean; items: string[] }
   | { type: "table"; headers: string[]; rows: string[][] }
   | { type: "blockquote"; lines: string[] }
   | { type: "hr" };
 
 function splitTableRow(line: string): string[] {
-  const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
-  return trimmed.split("|").map((cell) => cell.trim());
+  // `\|` is a literal bar inside a cell, not a border.
+  const trimmed = line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "");
+  return trimmed.split(/(?<!\\)\|/).map((cell) => cell.trim());
 }
 
 function isTableSeparator(line: string): boolean {
@@ -115,34 +119,28 @@ function parseMarkdownBlocks(source: string): MarkdownBlock[] {
 
     // Unordered list
     if (/^[-*+]\s+/.test(trimmed)) {
-      const items: string[] = [];
-      while (i < lines.length && /^[-*+]\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^[-*+]\s+/, ""));
-        i += 1;
-      }
+      const { items, next } = readListItems(lines, i, /^[-*+]\s+/);
       blocks.push({ type: "list", ordered: false, items });
+      i = next;
       continue;
     }
 
     // Ordered list
     if (/^\d+\.\s+/.test(trimmed)) {
-      const items: string[] = [];
-      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^\d+\.\s+/, ""));
-        i += 1;
-      }
+      const { items, next } = readListItems(lines, i, /^\d+\.\s+/);
       blocks.push({ type: "list", ordered: true, items });
+      i = next;
       continue;
     }
 
-    // Paragraph (preserve trailing-space hard line breaks)
+    // Paragraph (hard line breaks are kept)
     const paraLines: string[] = [rawLine];
     i += 1;
     while (i < lines.length && !isBlockStart(lines, i)) {
       paraLines.push(lines[i]);
       i += 1;
     }
-    blocks.push({ type: "paragraph", lines: paraLines });
+    blocks.push({ type: "paragraph", text: joinParagraphLines(paraLines) });
   }
 
   return blocks;
@@ -152,122 +150,57 @@ function parseMarkdownBlocks(source: string): MarkdownBlock[] {
 const MEASURE = "max-w-[68ch]";
 
 
+/** The icon never wraps away from the last word of the label. */
+function renderExternalLabel(label: string): React.ReactNode {
+  const lastSpace = label.lastIndexOf(" ");
+  const labelHead = label.slice(0, lastSpace + 1);
+  const labelTail = label.slice(lastSpace + 1);
+  return (
+    <>
+      {labelHead}
+      <span className={labelTail.length <= 24 ? "whitespace-nowrap" : undefined}>
+        {labelTail}
+        <ArrowSquareOutIcon
+          className="ml-1 inline size-4 align-text-bottom"
+          aria-hidden="true"
+        />
+      </span>
+    </>
+  );
+}
 
-const INLINE_TOKEN_SOURCE =
-  String.raw`\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|` +
-  "`([^`]+)`" +
-  String.raw`|\*([^*]+)\*`;
+function renderCode(code: string, key: string): React.ReactNode {
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(code)) {
+    return (
+      <a key={key} href={`mailto:${code}`} className={PROSE_LINK}>
+        {code}
+      </a>
+    );
+  }
+  if (/^\+359[\d\s-]+$/.test(code)) {
+    return (
+      <a
+        key={key}
+        href={`tel:${code.replace(/[^\d+]/g, "")}`}
+        className={`${PROSE_LINK} whitespace-nowrap tabular-nums`}
+      >
+        {code}
+      </a>
+    );
+  }
+  // Identifiers and domains (ЕИК, kg.sofia.bg): same face, a step bolder.
+  return (
+    <code key={key} className="font-sans font-semibold tabular-nums">
+      {code}
+    </code>
+  );
+}
 
 function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
-  const nodes: React.ReactNode[] = [];
-  let lastIndex = 0;
-  let tokenIndex = 0;
-
-  const tokenRe = new RegExp(INLINE_TOKEN_SOURCE, "g");
-  let match: RegExpExecArray | null;
-
-  while ((match = tokenRe.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      nodes.push(text.slice(lastIndex, match.index));
-    }
-
-    const key = `${keyPrefix}-${tokenIndex}`;
-    tokenIndex += 1;
-
-    if (match[1] !== undefined && match[2] !== undefined) {
-      const label = match[1];
-      const classified = classifySafeHref(match[2]);
-
-      if (classified.kind === "external") {
-        const lastSpace = label.lastIndexOf(" ");
-        const labelHead = label.slice(0, lastSpace + 1);
-        const labelTail = label.slice(lastSpace + 1);
-        nodes.push(
-          <a
-            key={key}
-            href={classified.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={PROSE_LINK}
-          >
-            {labelHead}
-            {/* The icon never wraps away from the last word of the label */}
-            <span className={labelTail.length <= 24 ? "whitespace-nowrap" : undefined}>
-              {labelTail}
-              <ArrowSquareOutIcon
-                className="ml-1 inline size-4 align-text-bottom"
-                aria-hidden="true"
-              />
-            </span>
-            <span className="sr-only"> (отваря се в нов прозорец)</span>
-          </a>
-        );
-      } else if (classified.kind === "contact" || classified.kind === "hash") {
-        nodes.push(
-          <a key={key} href={classified.href} className={PROSE_LINK}>
-            {label}
-          </a>
-        );
-      } else if (classified.kind === "internal") {
-        nodes.push(
-          <Link key={key} href={classified.href} className={PROSE_LINK}>
-            {label}
-          </Link>
-        );
-      } else {
-        nodes.push(<span key={key}>{label}</span>);
-      }
-    } else if (match[3] !== undefined) {
-      nodes.push(
-        <strong key={key} className="font-bold text-foreground">
-          {renderInline(match[3], `${key}-b`)}
-        </strong>
-      );
-    } else if (match[4] !== undefined) {
-      const codeText = match[4];
-      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(codeText);
-      const isPhone = /^\+359[\d\s-]+$/.test(codeText);
-
-      if (isEmail) {
-        nodes.push(
-          <a key={key} href={`mailto:${codeText}`} className={PROSE_LINK}>
-            {codeText}
-          </a>
-        );
-      } else if (isPhone) {
-        nodes.push(
-          <a
-            key={key}
-            href={`tel:${codeText.replace(/[^\d+]/g, "")}`}
-            className={`${PROSE_LINK} whitespace-nowrap tabular-nums`}
-          >
-            {codeText}
-          </a>
-        );
-      } else {
-        // Identifiers and domains (ЕИК, kg.sofia.bg): same face, a step bolder.
-        nodes.push(
-          <code key={key} className="font-sans font-semibold tabular-nums">
-            {codeText}
-          </code>
-        );
-      }
-    } else if (match[5] !== undefined) {
-      nodes.push(
-        <em key={key} className="italic">
-          {renderInline(match[5], `${key}-i`)}
-        </em>
-      );
-    }
-
-    lastIndex = match.index + match[0].length;
-  }
-
-  if (lastIndex < text.length) {
-    nodes.push(text.slice(lastIndex));
-  }
-
-  return nodes;
+  return renderInlineMarkdown(text, keyPrefix, {
+    renderExternalLabel,
+    renderCode,
+  });
 }
 
 export interface MarkdownProseProps {
@@ -351,17 +284,7 @@ export function MarkdownProse({
         if (block.type === "paragraph") {
           return (
             <p key={key} className={MEASURE}>
-              {block.lines.map((line, lineIdx) => {
-                const hasHardBreak = /\s{2}$/.test(line);
-                const cleanLine = line.trim();
-                const isLast = lineIdx === block.lines.length - 1;
-                return (
-                  <React.Fragment key={`${key}-l-${lineIdx}`}>
-                    {renderInline(cleanLine, `${key}-l-${lineIdx}`)}
-                    {!isLast ? (hasHardBreak ? <br /> : " ") : null}
-                  </React.Fragment>
-                );
-              })}
+              {renderInline(block.text, key)}
             </p>
           );
         }

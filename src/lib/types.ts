@@ -158,16 +158,25 @@ function lenientOptionalHttpUrlSchema(field: string) {
   });
 }
 
+/**
+ * Removes spaces and invisible characters around a pasted address; one at the
+ * end is enough to make an address invalid and stop the build.
+ */
+export function cleanEmail(value: string): string {
+  return value.replace(/[\u200b-\u200d\u2060\ufeff]/g, "").trim();
+}
+
+const emailSchema = z.string().transform(cleanEmail).pipe(z.string().email());
+
+/** True for exactly one valid address, ignoring spaces around it. */
+export function isEmail(value: string): boolean {
+  return emailSchema.safeParse(value).success;
+}
+
+/** A CMS date as the calendar day in Sofia (see `toSofiaCalendarDate`). */
 const dateStringSchema = z
   .union([z.string(), z.date()])
-  .transform((value) => {
-    if (value instanceof Date) {
-      return value.toISOString().slice(0, 10);
-    }
-    const trimmed = value.trim();
-    const match = /^(\d{4}-\d{2}-\d{2})/.exec(trimmed);
-    return match ? match[1] : trimmed;
-  })
+  .transform((value) => toSofiaCalendarDate(value) ?? "")
   .refine((value) => /^\d{4}-\d{2}-\d{2}$/.test(value), {
     message: "Датата трябва да е във формат YYYY-MM-DD",
   });
@@ -195,7 +204,7 @@ export const buildingContactSchema = z.object({
   address: z.string().min(1),
   district: z.string().min(1),
   phone: z.string().min(1),
-  email: z.string().email(),
+  email: emailSchema,
   workingHours: z.string().min(1),
   visitingHours: optionalNonEmptyString,
   mapsUrl: safeHttpUrlSchema,
@@ -291,7 +300,7 @@ export const siteSettingsSchema = z.object({
   eik: z.string().min(1),
   municipality: z.string().min(1),
   workingHours: z.string().min(1),
-  email: z.string().email(),
+  email: emailSchema,
   admissionsPortalUrl: safeHttpUrlSchema,
   caisEopUrl: safeHttpUrlSchema,
   freePlacesUrl: lenientOptionalHttpUrlSchema("freePlacesUrl"),
@@ -309,7 +318,7 @@ export const siteSettingsSchema = z.object({
   }),
   dpo: z.object({
     name: z.string().min(1),
-    email: z.string().email(),
+    email: emailSchema,
     phone: optionalNonEmptyString,
   }),
   specialists: z.array(specialistSchema).nullish().transform((v) => v ?? []),

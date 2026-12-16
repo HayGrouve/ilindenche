@@ -1,10 +1,6 @@
 import { CANONICAL_DAY_META } from "../../src/lib/menu-parser";
+import { toSofiaCalendarDate } from "../../src/lib/sofia-date";
 import type { DayKey } from "../../src/lib/types";
-
-export const DEFAULT_BREAD_NOTE_KINDERGARTEN =
-  "Пон. и Сряда – Пълнозърнест хляб; Вт., Четв. и Петък – Добруджа хляб";
-
-export const DEFAULT_BREAD_NOTE_NURSERY = "Пон.–Петък – Добруджа хляб";
 
 function pad2(value: number): string {
   return String(value).padStart(2, "0");
@@ -88,15 +84,14 @@ function isCanonicalDayKey(value: string | undefined): value is DayKey {
 
 /**
  * Returns sensible defaults for a new WeeklyMenu document in TinaCMS:
- * Monday–Friday of the current work week (or the upcoming week on Sat/Sun)
- * plus the standard Bulgarian bread notes for Детска градина and Ясла.
+ * Monday–Friday of the current work week (or the upcoming week on Sat/Sun).
+ * The bread notes stay empty: they differ from week to week and would be
+ * published unchecked.
  */
 export function getDefaultWeeklyMenuItem(now: Date = new Date()): {
   weekStart: string;
   weekEnd: string;
   weekLabel: string;
-  breadNoteKindergarten: string;
-  breadNoteNursery: string;
 } {
   const safeNow = Number.isNaN(now.getTime()) ? new Date() : now;
   const year = safeNow.getFullYear();
@@ -114,8 +109,6 @@ export function getDefaultWeeklyMenuItem(now: Date = new Date()): {
     weekStart: formatLocalIsoDate(monday),
     weekEnd: formatLocalIsoDate(friday),
     weekLabel: formatWeekLabel(monday, friday),
-    breadNoteKindergarten: DEFAULT_BREAD_NOTE_KINDERGARTEN,
-    breadNoteNursery: DEFAULT_BREAD_NOTE_NURSERY,
   };
 }
 
@@ -237,6 +230,45 @@ export function inferWeekRangeFromDays(
     weekStart: formatLocalIsoDate(startDate),
     weekEnd: formatLocalIsoDate(endDate),
     weekLabel: formatWeekLabel(startDate, endDate),
+  };
+}
+
+function readSofiaDate(value: unknown): string | undefined {
+  return typeof value === "string" || value instanceof Date
+    ? toSofiaCalendarDate(value)
+    : undefined;
+}
+
+/**
+ * The week of a menu as it is saved: plain Sofia dates, Friday filled in from
+ * Monday, and a period label when there is none. Fields that cannot be read
+ * are left as they are.
+ */
+export function normalizeWeekDates(values: {
+  weekStart?: unknown;
+  weekEnd?: unknown;
+  weekLabel?: unknown;
+}): { weekStart?: string; weekEnd?: string; weekLabel?: string } {
+  const weekStart = readSofiaDate(values.weekStart);
+  let weekEnd = readSofiaDate(values.weekEnd);
+  if (weekStart && !weekEnd) {
+    const [year, month, day] = weekStart.split("-").map(Number);
+    weekEnd = new Date(Date.UTC(year, month - 1, day + 4))
+      .toISOString()
+      .slice(0, 10);
+  }
+
+  let weekLabel =
+    typeof values.weekLabel === "string" ? values.weekLabel.trim() : "";
+  if (!weekLabel && weekStart && weekEnd) {
+    const toLocalNoon = (iso: string) => new Date(`${iso}T12:00:00`);
+    weekLabel = formatWeekLabel(toLocalNoon(weekStart), toLocalNoon(weekEnd));
+  }
+
+  return {
+    ...(weekStart ? { weekStart } : {}),
+    ...(weekEnd ? { weekEnd } : {}),
+    ...(weekLabel ? { weekLabel } : {}),
   };
 }
 

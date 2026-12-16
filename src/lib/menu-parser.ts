@@ -105,7 +105,7 @@ const ALLERGEN_MATCHERS: ReadonlyArray<{
 }> = [
   {
     key: "gluten",
-    pattern: /глутен|gluten|зърнен|пшениц|пшеничн|ръж|ечемик|овес|лимец|спелта/i,
+    pattern: /глутен|gluten|зърнен|пшениц|пшеничн|(?:^|[^\p{L}])ръж|ечемик|овес|лимец|спелта/iu,
   },
   {
     key: "dairy",
@@ -147,8 +147,49 @@ const PLANT_MILK_RE =
   /((?:соев|фъстъчен|бадемов|кокосов|овесен|оризов|сусамов|слънчогледов|растителн)\p{L}*)\s+(?:мляко|масло)/giu;
 const OAT_FLAKES_RE = /(овесен\p{L}*)\s+ядк\p{L}*/giu;
 
+/** „без мляко“, „без кисело мляко“, „безглутенов“: named as not contained. */
+const WITHOUT_RE =
+  /(?<!\p{L})без(?:(?:\s+(?:добавен|кисел|прясн|крав|заквасен|топен)\p{L}*)*\s+\p{L}+|\p{L}+)/giu;
+
+/**
+ * Everyday words that name an allergen in a dish („сметана“, „меденки“), on
+ * top of `ALLERGEN_MATCHERS`. They only lead to a warning: in the list between
+ * the slashes they are still reported as not recognized, never marked.
+ */
+const DISH_NAME_MATCHERS: ReadonlyArray<{
+  key: AllergenKey;
+  pattern: RegExp;
+}> = [
+  {
+    key: "gluten",
+    pattern: /пълнозърн(?!\p{L}*\s+ориз)|булгур|кускус/iu,
+  },
+  {
+    key: "dairy",
+    pattern:
+      /сметан|йогурт|сирен|извара|масълц|(?<!\p{L})маслен|моцарел|пармезан|рикот|маскарпоне|котидж|айран|кефир|бешамел|чийзкейк|(?<!\p{L})фета(?!\p{L})/iu,
+  },
+  { key: "egg", pattern: /омлет|майонез/iu },
+  {
+    key: "fish",
+    pattern:
+      /сьомг|скумри|пъстърв|паламуд|ципур|(?<!\p{L})(?:треска|хек|тон|цаца)(?!\p{L})/iu,
+  },
+  { key: "honey", pattern: /(?<!\p{L})мед(?:ен|ов|ец|а(?!\p{L}))/iu },
+];
+
+/** Plant versions of dairy in a dish name: „соев йогурт“, „кокосова сметана“. */
+const PLANT_DAIRY_RE =
+  /((?<!\p{L})(?:соев|фъстъчен|бадемов|кокосов|овесен|оризов|сусамов|слънчогледов|растителн|веган)\p{L}*)\s+(?:(?:кисел|прясн|заквасен)\p{L}*\s+)?(?:мляко|мас(?:ло|лен|ълц)|сметан|йогурт|сирен|кашкавал|извар|моцарел|кефир|айр[ая]н)\p{L}*/giu;
+
+/** Words that only look like an allergen: mushrooms („гриби“), cocoa butter. */
+const LOOKALIKE_RE = /(?<!\p{L})гриб\p{L}*|какаово\s+масло/giu;
+
 /** Connecting words in an allergen list that name nothing themselves. */
 const ALLERGEN_FILLER_RE = /^(?:техни|производни|продукти)(?:$|[^\p{L}])/iu;
+
+/** A cell the kitchen filled with a dash instead of a dish. */
+const DASH_ONLY_RE = /^[-–—]+$/;
 
 /** A dish made only of these words has no allergens to mark. */
 const PLAIN_FRUIT_RE =
@@ -224,6 +265,28 @@ export function extractAllergens(raw: string): {
   return { cleanText, allergens, unrecognized };
 }
 
+function matchAllergenWords(text: string): AllergenKey[] {
+  const comparable = text
+    .replace(PLANT_MILK_RE, "$1")
+    .replace(OAT_FLAKES_RE, "$1");
+  return ALLERGEN_MATCHERS.filter(({ pattern }) =>
+    pattern.test(comparable)
+  ).map(({ key }) => key);
+}
+
+/** Allergens the name of a dish mentions; used for warnings only. */
+function findAllergensInDishName(dish: string): AllergenKey[] {
+  const comparable = dish
+    .replace(WITHOUT_RE, " ")
+    .replace(PLANT_DAIRY_RE, "$1")
+    .replace(LOOKALIKE_RE, " ");
+  const named = new Set(matchAllergenWords(comparable));
+  for (const { key, pattern } of DISH_NAME_MATCHERS) {
+    if (pattern.test(comparable)) named.add(key);
+  }
+  return ALLERGEN_KEYS.filter((key) => named.has(key));
+}
+
 function matchAllergensInPhrase(phrase: string): {
   matched: AllergenKey[];
   unrecognized: string[];
@@ -236,12 +299,7 @@ function matchAllergensInPhrase(phrase: string): {
   const matched: AllergenKey[] = [];
   const unrecognized: string[] = [];
   for (const token of tokens) {
-    const comparable = token
-      .replace(PLANT_MILK_RE, "$1")
-      .replace(OAT_FLAKES_RE, "$1");
-    const keys = ALLERGEN_MATCHERS.filter(({ pattern }) =>
-      pattern.test(comparable)
-    ).map(({ key }) => key);
+    const keys = matchAllergenWords(token);
 
     if (keys.length > 0) {
       matched.push(...keys);
@@ -257,19 +315,54 @@ function isPlainFruit(text: string): boolean {
   return words.every((word) => PLAIN_FRUIT_RE.test(word));
 }
 
-/** Bulgarian warnings for one pasted cell; `place` is „Понеделник, Закуска“. */
-function getAllergenWarnings(rawCell: string, place: string): string[] {
+/**
+ * Bulgarian warnings for one pasted cell; `place` is „Понеделник, Закуска“.
+ * An allergen the dish names but the kitchen did not mark is only reported:
+ * the kitchen decides what a dish contains.
+ */
+function getAllergenWarnings(
+  rawCell: string,
+  place: string,
+  unit: AgeUnit
+): string[] {
   const { cleanText, allergens, unrecognized } = extractAllergens(rawCell);
+  if (!cleanText) {
+    return unit === "nursery"
+      ? [
+          `${place}: клетката за Ясла е празна. За Ясла ще се покаже ястието от Детска градина с неговите алергени.`,
+        ]
+      : [];
+  }
+  if (unit === "nursery" && DASH_ONLY_RE.test(cleanText)) {
+    return [
+      `${place}: в клетката за Ясла има само тире. За Ясла ще се покаже „${cleanText}“ без алергени. Ако ястието е същото като за Детска градина, оставете клетката празна.`,
+    ];
+  }
+
   const warnings = unrecognized.map(
     (word) =>
       `${place}: не разпознахме „${word}“ като алерген. Проверете правописа и наклонените черти.`
   );
+  const unmarked = findAllergensInDishName(cleanText)
+    .filter((key) => !allergens.includes(key))
+    .map((key) => ALLERGEN_LABELS[key]);
+
   if (
     allergens.length === 0 &&
     unrecognized.length === 0 &&
     !isPlainFruit(cleanText)
   ) {
-    warnings.push(`${place}: няма отбелязани алергени за „${cleanText}“.`);
+    warnings.push(
+      `${place}: няма отбелязани алергени за „${cleanText}“.${
+        unmarked.length > 0 ? ` Споменават се: ${unmarked.join(", ")}.` : ""
+      }`
+    );
+  } else if (unmarked.length > 0) {
+    warnings.push(
+      unmarked.length === 1
+        ? `${place}: в „${cleanText}“ се споменава алерген, който не е отбелязан: ${unmarked[0]}.`
+        : `${place}: в „${cleanText}“ се споменават алергени, които не са отбелязани: ${unmarked.join(", ")}.`
+    );
   }
   return warnings;
 }
@@ -418,9 +511,13 @@ const PASTED_MEAL_LABELS = [
  *
  * Returns clear Bulgarian validation errors when row/column counts are invalid.
  * `warnings` never block the paste: they name dishes whose allergens the editor
- * should check (unknown words, or none marked at all).
+ * should check (unknown words, none marked at all, or one that the dish names
+ * but the kitchen did not mark) and, for `nursery`, empty cells.
  */
-export function parseWordMenuTable(tsv: string): ParseWordMenuResult {
+export function parseWordMenuTable(
+  tsv: string,
+  unit: AgeUnit = "kindergarten"
+): ParseWordMenuResult {
   const allRows = parseTsvRows(tsv);
   if (allRows.length === 0) {
     return {
@@ -466,7 +563,8 @@ export function parseWordMenuTable(tsv: string): ParseWordMenuResult {
     PASTED_MEAL_LABELS.flatMap((mealLabel, mealIdx) =>
       getAllergenWarnings(
         row[mealIdx + 1],
-        `${days[rowIdx].dayLabel}, ${mealLabel}`
+        `${days[rowIdx].dayLabel}, ${mealLabel}`,
+        unit
       )
     )
   );
@@ -492,6 +590,52 @@ export function carryOverClosedNotes(
   return pastedDays.map((day) => {
     const note = notes.get(day.dayKey);
     return note && !day.closedNote ? { ...day, closedNote: note } : day;
+  });
+}
+
+type NurseryOverrideLike = Partial<
+  Record<
+    keyof NonNullable<WeeklyMenuDay["nurseryOverride"]>,
+    {
+      text?: string | null;
+      snack10?: string | null;
+      allergens?: readonly AllergenKey[] | null;
+      clearAllergens?: boolean | null;
+      clearSnack10?: boolean | null;
+    } | null
+  >
+>;
+
+/**
+ * Labels of the days that hold a difference for Ясла. A new Детска градина
+ * table replaces the days together with those differences, so the editor has
+ * to be told to paste the Ясла table again. Empty objects that the form leaves
+ * behind do not count.
+ */
+export function getNurseryDifferenceDays(
+  days: ReadonlyArray<
+    | { dayKey?: string | null; nurseryOverride?: NurseryOverrideLike | null }
+    | null
+    | undefined
+  >
+): string[] {
+  return days.flatMap((day, idx) => {
+    const hasDifference = Object.values(day?.nurseryOverride ?? {}).some(
+      (meal) =>
+        Boolean(
+          meal &&
+            (meal.text?.trim() ||
+              meal.snack10?.trim() ||
+              Array.isArray(meal.allergens) ||
+              meal.clearAllergens ||
+              meal.clearSnack10)
+        )
+    );
+    if (!hasDifference) return [];
+    const meta =
+      CANONICAL_DAYS.find(({ dayKey }) => dayKey === day?.dayKey) ??
+      CANONICAL_DAYS[idx];
+    return meta ? [meta.dayLabel] : [];
   });
 }
 
@@ -548,6 +692,8 @@ function normalizeBreakfastEntry(
  *
  * Resilient to partially-filled or empty live TinaCMS form objects (`undefined`
  * meal slots or `allergens`), and preserves explicit allergen/snack10 clearing.
+ * A Nursery cell without a dish is not a difference: the Kindergarten dish stays
+ * together with its allergens.
  */
 export function buildNurseryOverridesFromDays(
   kindergartenDays: ReadonlyArray<PartialWeeklyMenuDay | null | undefined>,
@@ -598,9 +744,10 @@ export function buildNurseryOverridesFromDays(
     );
 
     if (
-      breakfastTextChanged ||
-      breakfastSnackChanged ||
-      breakfastAllergensChanged
+      nuBreakfastText.trim() &&
+      (breakfastTextChanged ||
+        breakfastSnackChanged ||
+        breakfastAllergensChanged)
     ) {
       const clearsAllergens =
         breakfastAllergensChanged &&
@@ -631,6 +778,7 @@ export function buildNurseryOverridesFromDays(
     for (const key of mealKeys) {
       const kgMeal = kgDay[key];
       const nuMeal = normalizeMealEntry(nuDay[key]);
+      if (!nuMeal.text.trim()) continue;
       const textChanged = nuMeal.text !== kgMeal.text;
       const allergensChanged = !sameAllergens(
         nuMeal.allergens,

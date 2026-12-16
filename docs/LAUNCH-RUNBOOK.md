@@ -47,7 +47,15 @@ TinaCloud Free allows **2 users maximum** and has no self-service Owner transfer
 1. **Headmistress (Seat 1 — Owner):** Registers a TinaCloud Free account using the kindergarten's official email (`info-2206985@edu.mon.bg` — no GitHub account required).
 2. **Headmistress invites Developer (Seat 2 — Admin):** From TinaCloud Organization → Users, she invites you as Admin.
 3. **Connect Repo:** You install the `Tina.io` GitHub App on `HayGrouve/ilindenche`, create the project (`main` branch), and copy `NEXT_PUBLIC_TINA_CLIENT_ID` and `TINA_TOKEN` into `.env.local` and Vercel environment variables.
+   - In the TinaCloud project settings, list every address from which someone opens `/admin` under **Site URL(s)** (origin only, with `https://`): `http://localhost:3000` and `https://ilindenche.vercel.app` now, `https://ilindenche.net` before launch (step 3.1). From any other address the login fails with "Invalid Site URL".
 4. **Update Vercel Build Command:** Set Vercel Build Command to `pnpm tina:build && pnpm build` so `/admin` is built and deployed alongside Next.js.
+
+5. **Check that a failed save is noticed.** The site is not rebuilt when a saved value breaks the build, and Vercel's failure email goes to the author of the change, which for a CMS save may be the TinaCloud app. Before staff start using the editor, make one save fail on purpose and confirm that the developer is told:
+   - In Vercel, temporarily change `TINA_TOKEN` (Production) to a wrong value: the next build will fail, and the live site stays as it is. Keep the real value at hand in the TinaCloud dashboard.
+   - In `/admin`, save a small harmless change, so that the failed deploy comes from a CMS save.
+   - The developer must get an email or a notification within a few minutes. If not, turn on deployment failure notifications for the developer in Vercel and repeat.
+   - Put the real `TINA_TOKEN` back, redeploy, and confirm that the change appears on the site.
+   - Fill in the help contact at the end of [`docs/CMS-GUIDE-BG.md`](./CMS-GUIDE-BG.md).
 
 ### 1.3 Preview Deploy & Staff Review
 - Deploy to Vercel's default `*.vercel.app` URL.
@@ -92,6 +100,7 @@ Send this email **only when you are ready to prepare for launch**. Staff email d
 - [ ] Upgrade Vercel account to **Vercel Pro** (per ADR-0001; disable any AI training opt-in in Team Settings).
 - [ ] In Cloudflare, add `ilindenche.net` on the **Cloudflare Free** plan and import/copy all existing DNS records from SuperHosting first (keep old `A` record intact until nameservers propagate!).
 - [ ] Wait for SuperHosting to apply the two Cloudflare nameservers and verify Cloudflare shows zone status **Active** (the old website keeps serving uninterrupted during propagation!).
+- [ ] In TinaCloud → project → **Site URL(s)**, add `https://ilindenche.net` (keep `https://ilindenche.vercel.app` until the launch is confirmed). Without it staff cannot log in at `https://ilindenche.net/admin`.
 - [ ] **Re-crawl the old site and map anything new (do this on cutover day, before switching DNS).** Staff keep adding pages and PDFs to the old site until the switch, and anything not in `src/lib/redirects.ts` will 404 or fall through to `/dokumenti` after launch.
   ```bash
   # 1. Every internal link in the old navigation and on each menu page
@@ -109,16 +118,19 @@ Send this email **only when you are ready to prepare for launch**. Staff email d
   - Extend `tests/redirects.test.ts`, run `pnpm test`, deploy, then switch DNS.
 
 ### 3.2 Attach R2 Custom Domain & Flip Traffic
+Keep this order: photos and PDFs stay available throughout only if the temporary `*.r2.dev` address is switched off last.
 - [ ] In Cloudflare R2 → `ilindenche-media` → **Settings → Custom Domains** → attach `media.ilindenche.net` (Cloudflare creates the DNS record automatically). Verify `curl -sI https://media.ilindenche.net/menus/2026-12-07-detska-gradina.pdf` returns `200`.
-- [ ] In Cloudflare R2 bucket CORS, restrict `AllowedOrigins` to `["https://ilindenche.net", "https://www.ilindenche.net"]` (and `http://localhost:3000` if needed for dev).
-- [ ] Disable the temporary `*.r2.dev` Public Development URL in R2 settings once `media.ilindenche.net` is verified.
 - [ ] In Vercel project settings → **Environment Variables**, update:
   ```env
   NEXT_PUBLIC_S3_CDN_URL=https://media.ilindenche.net
   ```
-  and trigger a fresh production build (`pnpm tina:build && pnpm build`).
+  and trigger a fresh production build (`pnpm tina:build && pnpm build`). This build also stops the image optimizer from reading the temporary address. Check that the photos on `/` and one PDF in `/dokumenti` now load from `media.ilindenche.net`.
 - [ ] In Vercel project settings → **Domains**, add `ilindenche.net` (primary) and `www.ilindenche.net` (redirect to apex).
 - [ ] In Cloudflare DNS, update the apex `A` record (`76.76.21.21` or Vercel's assigned IP) and `www` `CNAME` (`cname.vercel-dns.com`) with **Proxy status = DNS only (grey cloud)** so Vercel SSL certificates provision and renew cleanly.
+- [ ] Once `https://ilindenche.net` answers with a valid certificate: in Vercel → **Domains**, edit `ilindenche.vercel.app` and set **Redirect to** `ilindenche.net` (permanent), so old links and search results end up on one address.
+- [ ] Run the smoke test below, including a login and a photo upload from `https://ilindenche.net/admin`.
+- [ ] Then, in the R2 bucket CORS policy, restrict `AllowedOrigins` to `["https://ilindenche.net", "https://www.ilindenche.net"]` (and `http://localhost:3000` if needed for dev), and remove `https://ilindenche.vercel.app` from TinaCloud's Site URL(s).
+- [ ] **Last, a day or more later:** disable the temporary `*.r2.dev` Public Development URL in the R2 settings. First set `NEXT_PUBLIC_S3_CDN_URL=https://media.ilindenche.net` in every local `.env.local`, and search the live pages for `r2.dev` (`curl -s https://ilindenche.net/ | grep -c r2.dev` must print `0`; repeat for `/dokumenti`, `/sedmichno-menyu` and `/galeriya`).
 
 ### 3.3 Post-Cutover Smoke Test (First 15 Minutes)
 Run against `https://ilindenche.net`:
@@ -136,6 +148,7 @@ curl -sI https://ilindenche.net/download-184/ | grep -iE 'HTTP/|location:'
 curl -sI https://ilindenche.net/kontakti/?cf=1 | grep -iE 'HTTP/|location:'
 curl -sI https://ilindenche.net/robots.txt | head -n 5
 curl -sI https://ilindenche.net/sitemap.xml | head -n 5
+curl -sI https://ilindenche.vercel.app/dokumenti | grep -iE 'HTTP/|location:'
 ```
 - [ ] Confirm `/admin` loads, headmistress logs in, edits a test sentence, saves, and Vercel auto-redeploys.
 - [ ] Confirm **0 cookies** in DevTools → Application → Cookies on `/` and `/kontakti`.

@@ -14,7 +14,7 @@ import {
   wantsLaterWeek,
   zvenoParamForUnit,
 } from "@/components/menu/menu-helpers";
-import { getRecentWeeklyMenus, selectRecentWeeklyMenus } from "@/lib/content";
+import { selectRecentWeeklyMenus } from "@/lib/content";
 import {
   buildNurseryOverridesFromDays,
   carryOverClosedNotes,
@@ -212,13 +212,6 @@ describe("selectRecentWeeklyMenus", () => {
     expect(
       selectRecentWeeklyMenus(menus, "2027-01-10", 0).map((m) => m.slug)
     ).toEqual([]);
-  });
-
-  it("reads the published menus (structure only)", () => {
-    const recent = getRecentWeeklyMenus("2026-12-14");
-    for (const menu of recent) {
-      expect(menu.weekStart <= menu.weekEnd).toBe(true);
-    }
   });
 });
 

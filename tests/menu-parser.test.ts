@@ -4,14 +4,13 @@ import {
   ALLERGEN_LABELS,
   buildNurseryOverridesFromDays,
   extractAllergens,
+  getNurseryDifferenceDays,
   parseWordMenuTable,
   resolveMenuForUnit,
   splitBreakfastSnack,
 } from "@/lib/menu-parser";
 import type { WeeklyMenu } from "@/lib/types";
 import {
-  DEFAULT_BREAD_NOTE_KINDERGARTEN,
-  DEFAULT_BREAD_NOTE_NURSERY,
   getDefaultWeeklyMenuItem,
   inferWeekRangeFromDays,
   normalizeWeeklyMenuDays,
@@ -212,8 +211,8 @@ describe("extractAllergens — 14 EU allergens and unknown words", () => {
 });
 
 describe("parseWordMenuTable — allergen warnings", () => {
-  const warningsFor = (rows: string[]) => {
-    const result = parseWordMenuTable(rows.join("\n"));
+  const warningsFor = (rows: string[], unit?: "kindergarten" | "nursery") => {
+    const result = parseWordMenuTable(rows.join("\n"), unit);
     if (!result.ok) throw new Error(result.errors.join("; "));
     return result.warnings;
   };
@@ -223,7 +222,7 @@ describe("parseWordMenuTable — allergen warnings", () => {
     expect(warningsFor(REAL_DEC_2026_NU_ROWS)).toEqual([]);
   });
 
-  it("finds both mistakes in the kitchen's real 14.12–18.12.2026 table", () => {
+  it("finds the mistakes in the kitchen's real 14.12–18.12.2026 table", () => {
     expect(
       warningsFor([
         "Понеделник 14.12.2026\tСандвич с „Рудолф“ /масло, шунка,маслини,краст. Чай с Лимон /глутен, мл.продукти/ 10ч.Плод Мандарина\tТаратор /глутен,кисело мляко/\t„Коледна магия в чиния“ / Кюфтета на Фурна Картофено Пюре и Краставица/ /глутен,яйце,мл.продукти/\tПлод\tБисквитена Торта Натурален Сок /глутен, млецни продукти/",
@@ -234,7 +233,109 @@ describe("parseWordMenuTable — allergen warnings", () => {
       ])
     ).toEqual([
       "Понеделник, Следобедна закуска: не разпознахме „млецни продукти“ като алерген. Проверете правописа и наклонените черти.",
-      "Петък, Обяд II: няма отбелязани алергени за „Спагети с Доматен Сос,Сирене и Кашкавал глутен/“.",
+      "Сряда, Обяд I: в „Супа от Риба“ се споменава алерген, който не е отбелязан: риба.",
+      "Петък, Обяд II: няма отбелязани алергени за „Спагети с Доматен Сос,Сирене и Кашкавал глутен/“. Споменават се: глутен, млечни.",
+    ]);
+  });
+
+  const warningsForDish = (dish: string) => {
+    const rows = [...REAL_DEC_2026_KG_ROWS];
+    rows[4] = `Пт 11.12\tЧай /глутен/\tСупа /глутен/\t${dish}\tПлод\tКифла /глутен/`;
+    return warningsFor(rows);
+  };
+
+  it("warns when a dish names an allergen that is not marked, and never marks it", () => {
+    expect(
+      warningsForDish("Спагети с доматен сос, сирене и кашкавал /глутен/")
+    ).toEqual([
+      "Петък, Обяд II: в „Спагети с доматен сос, сирене и кашкавал“ се споменава алерген, който не е отбелязан: млечни.",
+    ]);
+    expect(warningsForDish("Риба с яйчен сос /глутен/")).toEqual([
+      "Петък, Обяд II: в „Риба с яйчен сос“ се споменават алергени, които не са отбелязани: яйце, риба.",
+    ]);
+
+    const parsed = parseWordMenuTable(
+      [
+        ...REAL_DEC_2026_KG_ROWS.slice(0, 4),
+        "Пт 11.12\tЧай\tСупа от риба /глутен/\tРиба\tПлод\tПлод",
+      ].join("\n")
+    );
+    expect(parsed.ok && parsed.days[4].lunchFirst.allergens).toEqual(["gluten"]);
+    expect(parsed.ok && parsed.days[4].lunchSecond.allergens).toEqual([]);
+  });
+
+  it("knows the everyday words for an allergen, in names and never in marks", () => {
+    for (const [dish, label] of [
+      ["Зеленчукова супа със сметана", "млечни"],
+      ["Филийка с масълце", "млечни"],
+      ["Макарони със сиренце", "млечни"],
+      ["Йогурт с плод", "млечни"],
+      ["Домати с моцарела", "млечни"],
+      ["Питка с айран", "млечни"],
+      ["Маслени бисквити", "млечни"],
+      ["Меденки", "мед"],
+      ["Медена питка", "мед"],
+      ["Омлет с чушки", "яйце"],
+      ["Хек на фурна", "риба"],
+      ["Паламуд на скара", "риба"],
+      ["Макарони с бешамел", "млечни"],
+      ["Картофена салата с майонеза", "яйце"],
+    ]) {
+      expect(warningsForDish(`${dish} /глутен/`), dish).toEqual([
+        `Петък, Обяд II: в „${dish}“ се споменава алерген, който не е отбелязан: ${label}.`,
+      ]);
+    }
+    expect(warningsForDish("Пълнозърнест сандвич /целина/")).toEqual([
+      "Петък, Обяд II: в „Пълнозърнест сандвич“ се споменава алерген, който не е отбелязан: глутен.",
+    ]);
+    // Between the slashes these words stay a question for the editor.
+    expect(extractAllergens("Крем супа /сметана/")).toMatchObject({
+      allergens: [],
+      unrecognized: ["сметана"],
+    });
+  });
+
+  it("does not mistake other words for a missing allergen", () => {
+    for (const dish of [
+      "Крем супа без сметана /глутен/",
+      "Плодов крем без кисело мляко /глутен/",
+      "Паста със соева сметана /глутен, соя/",
+      "Мюсли с кокосов йогурт /глутен/",
+      "Соево кисело мляко с плод /соя/",
+      "Питка с растително сирене и веган кашкавал /глутен/",
+      "Бисквити с какаово масло /глутен/",
+      "Гриби с картофи /глутен/",
+      "Изварени картофи /глутен/",
+      "Обезмаслен бульон /глутен/",
+      "Пълнозърнест ориз със зеленчуци /целина/",
+      "Медальони от пуешко /глутен/",
+      "Салата с маслини и маслинова паста /глутен/",
+      "Овесени ядки с кокосово мляко /глутен/",
+      "Зеленчуци със слънчогледово масло и маслини /глутен/",
+      "Мусака от мляно месо /глутен/",
+      "Кекс без мляко и без яйца /глутен/",
+      "Безмлечен крем /глутен/",
+      "Пържени картофи с кокосови стръжки /глутен/",
+    ]) {
+      expect(warningsForDish(dish), dish).toEqual([]);
+    }
+  });
+
+  it("warns about an empty cell in the Ясла table only", () => {
+    const rows = [...REAL_DEC_2026_NU_ROWS];
+    rows[0] = "Пон 07.12\tМакарони /глутен/\t\tРизото /глутен/\tПлод\tПлод";
+    expect(warningsFor(rows)).toEqual([]);
+    expect(warningsFor(rows, "nursery")).toEqual([
+      "Понеделник, Обяд I: клетката за Ясла е празна. За Ясла ще се покаже ястието от Детска градина с неговите алергени.",
+    ]);
+  });
+
+  it("warns about a dash in the Ясла table and keeps it as written", () => {
+    const rows = [...REAL_DEC_2026_NU_ROWS];
+    rows[0] = "Пон 07.12\tМакарони /глутен/\t–\tРизото /глутен/\tПлод\tПлод";
+    expect(warningsFor(rows)).toEqual([]);
+    expect(warningsFor(rows, "nursery")).toEqual([
+      "Понеделник, Обяд I: в клетката за Ясла има само тире. За Ясла ще се покаже „–“ без алергени. Ако ястието е същото като за Детска градина, оставете клетката празна.",
     ]);
   });
 
@@ -242,7 +343,7 @@ describe("parseWordMenuTable — allergen warnings", () => {
     const rows = [...REAL_DEC_2026_KG_ROWS];
     rows[0] = "Пон 07.12\t—\t\tРизото /глутен/\tПлод – кисело мляко\tПлод";
     expect(warningsFor(rows)).toEqual([
-      "Понеделник, Обяд III: няма отбелязани алергени за „Плод – кисело мляко“.",
+      "Понеделник, Обяд III: няма отбелязани алергени за „Плод – кисело мляко“. Споменават се: млечни.",
     ]);
   });
 });
@@ -481,6 +582,50 @@ describe("resolveMenuForUnit & buildNurseryOverridesFromDays", () => {
     expect(manualResolved.days[3].breakfast.isNurseryDiff).toBe(true);
   });
 
+  it("treats an empty Ясла cell as no difference, not as a dish without allergens", () => {
+    const table = (dish: string) =>
+      parseWordMenuTable(
+        [
+          `Пон 07.12\t${dish}\t${dish}\tРизото /глутен/\tПлод\t${dish}`,
+          ...REAL_DEC_2026_KG_ROWS.slice(1),
+        ].join("\n")
+      );
+    const kg = table("Крем с орехи /глутен, ядки/");
+    const empty = table("");
+    const written = table("Крем с орехи");
+    if (!kg.ok || !empty.ok || !written.ok) throw new Error("invalid fixture");
+
+    expect(
+      buildNurseryOverridesFromDays(kg.days, empty.days)[0].nurseryOverride
+    ).toBeUndefined();
+
+    // A written dish without allergens is still a deliberate difference.
+    const cleared = buildNurseryOverridesFromDays(kg.days, written.days)[0];
+    expect(cleared.nurseryOverride?.breakfast?.clearAllergens).toBe(true);
+    expect(cleared.nurseryOverride?.lunchFirst?.clearAllergens).toBe(true);
+  });
+
+  it("names the days whose Ясла differences a new Детска градина table removes", () => {
+    const kg = parseWordMenuTable(REAL_DEC_2026_KG_ROWS.join("\n"));
+    const nu = parseWordMenuTable(REAL_DEC_2026_NU_ROWS.join("\n"));
+    if (!kg.ok || !nu.ok) throw new Error("invalid fixture");
+
+    expect(getNurseryDifferenceDays(kg.days)).toEqual([]);
+    expect(
+      getNurseryDifferenceDays(buildNurseryOverridesFromDays(kg.days, nu.days))
+    ).toEqual(["Четвъртък"]);
+    // Empty objects left by the form are not differences.
+    expect(
+      getNurseryDifferenceDays([
+        null,
+        { dayKey: "mon", nurseryOverride: {} },
+        { dayKey: "tue", nurseryOverride: { breakfast: { text: " " } } },
+        { dayKey: "wed", nurseryOverride: { lunchFirst: { clearAllergens: true } } },
+        { dayKey: "thu", nurseryOverride: { lunchThird: { allergens: ["dairy"] } } },
+      ])
+    ).toEqual(["Сряда", "Четвъртък"]);
+  });
+
   it("does not throw when diffing against partial/empty live TinaCMS existingDays", () => {
     const nuParsed = parseWordMenuTable(REAL_DEC_2026_NU_ROWS.join("\n"));
     expect(nuParsed.ok).toBe(true);
@@ -509,13 +654,11 @@ describe("resolveMenuForUnit & buildNurseryOverridesFromDays", () => {
 
 describe("tina/fields/menu-defaults", () => {
   describe("getDefaultWeeklyMenuItem", () => {
-    it("computes current Monday–Friday for weekdays (Mon, Wed, Fri) with standard bread notes", () => {
+    it("computes current Monday–Friday for weekdays (Mon, Wed, Fri) and leaves the bread notes empty", () => {
       const expected = {
         weekStart: "2026-12-07",
         weekEnd: "2026-12-11",
         weekLabel: "07.12 – 11.12.2026",
-        breadNoteKindergarten: DEFAULT_BREAD_NOTE_KINDERGARTEN,
-        breadNoteNursery: DEFAULT_BREAD_NOTE_NURSERY,
       };
 
       expect(getDefaultWeeklyMenuItem(new Date(2026, 11, 7, 9, 0))).toEqual(
@@ -534,8 +677,6 @@ describe("tina/fields/menu-defaults", () => {
         weekStart: "2026-06-29",
         weekEnd: "2026-07-03",
         weekLabel: "29.06 – 03.07.2026",
-        breadNoteKindergarten: DEFAULT_BREAD_NOTE_KINDERGARTEN,
-        breadNoteNursery: DEFAULT_BREAD_NOTE_NURSERY,
       });
     });
 
@@ -544,8 +685,6 @@ describe("tina/fields/menu-defaults", () => {
         weekStart: "2026-12-14",
         weekEnd: "2026-12-18",
         weekLabel: "14.12 – 18.12.2026",
-        breadNoteKindergarten: DEFAULT_BREAD_NOTE_KINDERGARTEN,
-        breadNoteNursery: DEFAULT_BREAD_NOTE_NURSERY,
       };
 
       expect(getDefaultWeeklyMenuItem(new Date(2026, 11, 12, 10, 0))).toEqual(
@@ -561,8 +700,6 @@ describe("tina/fields/menu-defaults", () => {
         weekStart: "2026-12-28",
         weekEnd: "2027-01-01",
         weekLabel: "28.12 – 01.01.2027",
-        breadNoteKindergarten: DEFAULT_BREAD_NOTE_KINDERGARTEN,
-        breadNoteNursery: DEFAULT_BREAD_NOTE_NURSERY,
       });
     });
   });

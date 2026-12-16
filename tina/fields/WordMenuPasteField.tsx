@@ -3,6 +3,7 @@ import { wrapFieldsWithMeta } from "tinacms";
 import {
   buildNurseryOverridesFromDays,
   carryOverClosedNotes,
+  getNurseryDifferenceDays,
   parseWordMenuTable,
 } from "../../src/lib/menu-parser";
 import type { WeeklyMenuDay } from "../../src/lib/types";
@@ -13,12 +14,29 @@ import {
 
 type PasteMode = "kindergarten" | "nursery";
 
+const NOTICE_STYLE: React.CSSProperties = {
+  width: "100%",
+  maxWidth: "100%",
+  boxSizing: "border-box",
+  borderRadius: "8px",
+  border: "1px solid #FCD34D",
+  backgroundColor: "#FFFBEB",
+  padding: "8px 10px",
+  color: "#78350F",
+  fontSize: "12.5px",
+  lineHeight: 1.45,
+  whiteSpace: "normal",
+  overflowWrap: "anywhere",
+};
+
 /**
  * Custom TinaCMS field component for WeeklyMenu:
  * Lets kindergarten staff copy a 5×6 weekly menu table directly from Microsoft
  * Word and paste it here, automatically filling the week dates/period,
  * structured days, 10:00 snacks, allergens, and optional Ясла overrides.
- * Allergen warnings never block the paste and stay visible after it.
+ * Allergen warnings never block the paste and stay visible after it. Pasting
+ * Детска градина again removes the Ясла differences, so a notice asks for the
+ * Ясла table until it is applied.
  */
 const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
   const [rawText, setRawText] = React.useState<string>("");
@@ -26,34 +44,36 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
   const [errors, setErrors] = React.useState<string[]>([]);
   const [warnings, setWarnings] = React.useState<string[]>([]);
   const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
+  /** Days whose Ясла differences the last Детска градина paste removed. */
+  const [removedNurseryDays, setRemovedNurseryDays] = React.useState<string[]>(
+    []
+  );
+
+  const checkText = (text: string, unit: PasteMode) => {
+    if (!text.trim()) {
+      setErrors([]);
+      setWarnings([]);
+      return;
+    }
+    const parsed = parseWordMenuTable(text, unit);
+    setErrors(parsed.ok ? [] : parsed.errors);
+    setWarnings(parsed.ok ? parsed.warnings : []);
+  };
 
   const handleModeChange = (nextMode: PasteMode) => {
     setMode(nextMode);
     setErrors([]);
+    if (rawText.trim()) checkText(rawText, nextMode);
   };
 
   const handleTextChange = (nextValue: string) => {
     setRawText(nextValue);
     setStatusMessage(null);
-
-    if (!nextValue.trim()) {
-      setErrors([]);
-      setWarnings([]);
-      return;
-    }
-
-    const parsed = parseWordMenuTable(nextValue);
-    if (!parsed.ok) {
-      setErrors(parsed.errors);
-      setWarnings([]);
-    } else {
-      setErrors([]);
-      setWarnings(parsed.warnings);
-    }
+    checkText(nextValue, mode);
   };
 
   const handleApply = () => {
-    const parsed = parseWordMenuTable(rawText);
+    const parsed = parseWordMenuTable(rawText, mode);
     if (!parsed.ok) {
       setErrors(parsed.errors);
       setStatusMessage(null);
@@ -65,13 +85,12 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
 
     if (mode === "kindergarten") {
       const previous = form.getState().values as { days?: WeeklyMenuDay[] };
-      form.change(
-        "days",
-        carryOverClosedNotes(
-          Array.isArray(previous?.days) ? previous.days : [],
-          normalizedDays
-        )
-      );
+      const previousDays = Array.isArray(previous?.days) ? previous.days : [];
+      const nurseryDays = getNurseryDifferenceDays(previousDays);
+      const needsNurseryTable =
+        nurseryDays.length > 0 || removedNurseryDays.length > 0;
+      if (nurseryDays.length > 0) setRemovedNurseryDays(nurseryDays);
+      form.change("days", carryOverClosedNotes(previousDays, normalizedDays));
 
       const range = inferWeekRangeFromDays(normalizedDays);
       if (range) {
@@ -81,10 +100,13 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
       }
 
       setRawText("");
+      const nextStep = needsNurseryTable
+        ? "Поставете отново и таблицата за Ясла (Стъпка 2), преди да натиснете „Save“."
+        : range
+          ? "Натиснете „Save“, за да публикувате."
+          : "Проверете периода по-долу и натиснете „Save“, за да публикувате.";
       setStatusMessage(
-        range
-          ? `Успешно попълнихте менюто за Детска градина (${range.weekLabel}). Натиснете „Save“, за да публикувате.`
-          : "Успешно попълнихте менюто за Детска градина (Понеделник – Петък). Проверете периода по-долу и натиснете „Save“, за да публикувате."
+        `Успешно попълнихте менюто за Детска градина (${range ? range.weekLabel : "Понеделник – Петък"}). ${nextStep}`
       );
       return;
     }
@@ -109,6 +131,7 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
     );
     form.change("days", merged);
     setRawText("");
+    setRemovedNurseryDays([]);
 
     const diffCount = merged.filter((day) => Boolean(day.nurseryOverride)).length;
     setStatusMessage(
@@ -296,24 +319,19 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
         </div>
       ) : null}
 
+      {removedNurseryDays.length > 0 ? (
+        <div role="alert" style={NOTICE_STYLE}>
+          <strong style={{ display: "block", marginBottom: "4px" }}>
+            Разликите за Ясла са премахнати ({removedNurseryDays.join(", ")})
+          </strong>
+          Новата таблица за Детска градина замени и тях. Поставете отново
+          таблицата за Ясла (Стъпка 2). Иначе сайтът ще показва за Ясла същото
+          меню и същите алергени като за Детска градина.
+        </div>
+      ) : null}
+
       {warnings.length > 0 ? (
-        <div
-          role="status"
-          style={{
-            width: "100%",
-            maxWidth: "100%",
-            boxSizing: "border-box",
-            borderRadius: "8px",
-            border: "1px solid #FCD34D",
-            backgroundColor: "#FFFBEB",
-            padding: "8px 10px",
-            color: "#78350F",
-            fontSize: "12.5px",
-            lineHeight: 1.45,
-            whiteSpace: "normal",
-            overflowWrap: "anywhere",
-          }}
-        >
+        <div role="status" style={NOTICE_STYLE}>
           <strong style={{ display: "block", marginBottom: "4px" }}>
             Проверете алергените ({warnings.length}):
           </strong>
@@ -324,8 +342,9 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form }) => {
           </ul>
           <p style={{ margin: "6px 0 0" }}>
             Поправете таблицата в Word и я поставете отново или отбележете
-            алергените ръчно в „Дни от седмицата“ по-долу. Ако в ястието няма
-            алергени, не е нужно да правите нищо.
+            алергените ръчно в „Дни от седмицата“ по-долу. Ако не сте сигурни
+            какво съдържа ястието, попитайте кухнята. Ако всичко е отбелязано
+            вярно, не е нужно да правите нищо.
           </p>
         </div>
       ) : null}

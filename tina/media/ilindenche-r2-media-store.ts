@@ -3,6 +3,8 @@ import type { Client, Media, MediaUploadOptions } from "tinacms";
 import { slugifyBg } from "../../src/lib/slugify-bg";
 
 export const MAX_IMAGE_DIMENSION = 1600;
+/** Leaves room for long scans (the largest one so far is about 16 MB). */
+export const MAX_UPLOAD_MB = 20;
 const WEBP_QUALITY = 0.84;
 const JPEG_QUALITY = 0.85;
 
@@ -108,6 +110,15 @@ export function calculateConstrainedDimensions(
     width: Math.max(1, Math.round(safeWidth * scale)),
     height: Math.max(1, Math.round(safeHeight * scale)),
   };
+}
+
+/** Throws when a file (a photo: after resizing) is too large to upload. */
+export function assertUploadSize(file: Pick<File, "name" | "size">): void {
+  if (file.size <= MAX_UPLOAD_MB * 1024 * 1024) return;
+  const sizeMb = (file.size / 1024 / 1024).toFixed(1).replace(".", ",");
+  throw new Error(
+    `Файлът „${file.name}“ е твърде голям (${sizeMb} MB). Качват се файлове до ${MAX_UPLOAD_MB} MB. Намалете PDF файла (напр. сканирайте с по-ниска резолюция) и опитайте отново.`
+  );
 }
 
 function canvasToBlob(
@@ -219,6 +230,7 @@ export async function preprocessRasterImage(file: File): Promise<{
  *   on the longest edge as WebP (JPEG fallback) in the browser via `<canvas>`,
  *   stripping EXIF/GPS metadata automatically (fails closed if processing fails).
  * - Passes PDFs (`application/pdf`) through untouched.
+ * - Refuses files over `MAX_UPLOAD_MB`.
  * - Generates ASCII-transliterated, collision-safe filenames.
  * - Removes the hardcoded 2-second artificial sleep from upstream `S3MediaStore`.
  */
@@ -256,6 +268,8 @@ export class IlindencheR2MediaStore extends TinaCloudS3MediaStore {
           "Поддържат се само снимки във формат JPEG, PNG или WebP (за да се премахнат автоматично EXIF/GPS метаданните). Моля, конвертирайте файла и опитайте отново."
         );
       }
+
+      assertUploadSize(fileToUpload);
 
       const safeName = buildCollisionSafeFilename(
         fileToUpload.name,

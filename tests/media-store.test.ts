@@ -7,9 +7,12 @@ vi.mock("next-tinacms-s3", () => ({
 }));
 
 import {
+  assertUploadSize,
   calculateConstrainedDimensions,
+  IlindencheR2MediaStore,
   isResizableRasterImage,
   MAX_IMAGE_DIMENSION,
+  MAX_UPLOAD_MB,
   preprocessRasterImage,
 } from "../tina/media/ilindenche-r2-media-store";
 
@@ -58,6 +61,22 @@ describe("IlindencheR2MediaStore — portrait & EXIF-strip safety", () => {
     expect(isResizableRasterImage({ name: "logo.svg", type: "image/svg+xml" })).toBe(
       false
     );
+  });
+
+  it("refuses a file over the size limit before asking for an upload address", async () => {
+    const limit = MAX_UPLOAD_MB * 1024 * 1024;
+    expect(() => assertUploadSize({ name: "a.pdf", size: limit })).not.toThrow();
+
+    const store = new IlindencheR2MediaStore({} as never);
+    const fetchWithBasePath = vi.fn();
+    Object.assign(store, { fetchWithBasePath });
+    const file = new File([], "Отчет.pdf", { type: "application/pdf" });
+    Object.defineProperty(file, "size", { value: limit + 1024 * 1024 });
+
+    await expect(
+      store.persist([{ directory: "documents", file }])
+    ).rejects.toThrow(/„Отчет\.pdf“ е твърде голям \(21,0 MB\)/);
+    expect(fetchWithBasePath).not.toHaveBeenCalled();
   });
 
   it("throws a clear Bulgarian EXIF error instead of silently returning raw unstripped file", async () => {
