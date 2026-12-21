@@ -26,8 +26,8 @@ Goal of the meeting: show the new site and the TinaCMS dashboard, answer her que
 | 10 | New pages and fields from #55 are built but empty until staff supply the content (#35, #36, #43, #44, #45, #46) | Sections stay hidden; nothing broken shows | Collect in the meeting: see [Content to collect](#content-to-collect-for-the-new-pages) |
 
 ## Demo-day checklist
-- [ ] `pnpm tina:dev` → open `http://localhost:3000/admin`, click **Enter Edit Mode**.
-- [ ] Uploads are verified working (2026-12-14). If you demo an upload with a throwaway file, delete it from the Media Manager afterwards.
+- [ ] `pnpm tina:dev` → open `http://localhost:3000/admin`, click **Към редактора** (Tina's „Enter Edit Mode“). The editor is in Bulgarian and opens on the start screen „Начало“; demo from its task buttons (Ново меню, Ново събитие, Променете съобщението…), as the guide does.
+- [ ] Uploads are verified working (2026-12-14). If you demo an upload with a throwaway file, delete it from **Снимки и файлове** (the media manager) afterwards.
 - [ ] Have next week's Word menu file ready to paste (the parser expects 5 rows × 6 columns; the header row is skipped automatically).
 - [ ] Remember: in local mode **Save writes files on your disk only** — nothing reaches the live site until you commit and push. Say so when you demo, and afterwards either commit the real changes on a branch or `git restore content/` to discard them.
 - [ ] Ask her to bring **access to the official mailbox** `info-2206985@edu.mon.bg` (TinaCloud sends a verification email).
