@@ -22,6 +22,8 @@ export type PhotoFile = Pick<File, "name" | "size" | "type">;
 export interface PhotoFileProblem {
   fileName: string;
   message: string;
+  /** `notPhoto`: refused by its format, so it was never a photo for the gallery. */
+  kind?: "notPhoto" | "tooBig" | "uploadFailed";
 }
 
 export interface GalleryPhotoItem {
@@ -105,11 +107,13 @@ export function sortPhotoFiles<F extends PhotoFile>(
       problems.push({
         fileName: file.name,
         message: wrongTypeMessage(file.name, file.type),
+        kind: "notPhoto",
       });
     } else if (file.size > MAX_BULK_PHOTO_MB * 1024 * 1024) {
       problems.push({
         fileName: file.name,
         message: tooBigMessage(file.name, file.size),
+        kind: "tooBig",
       });
     } else {
       accepted.push(file);
@@ -171,6 +175,7 @@ export async function uploadPhotos<F extends PhotoFile>({
       problems.push({
         fileName: file.name,
         message: uploadFailedMessage(file.name, error),
+        kind: "uploadFailed",
       });
     }
   }
@@ -186,6 +191,13 @@ export function photoCount(count: number): string {
 export function summarizeUpload(result: BulkUploadResult): string {
   const failed = result.problems.length;
   if (result.added === 0) {
+    // „снимка“ only when a photo was among the files (a lone PDF is a „файл“).
+    const noPhotos = result.problems.every((p) => p.kind === "notPhoto");
+    if (noPhotos) {
+      return failed === 1
+        ? "Файлът не беше добавен."
+        : "Нито един от файловете не беше добавен.";
+    }
     return failed === 1
       ? "Снимката не беше добавена."
       : "Нито една снимка не беше добавена.";
@@ -246,6 +258,7 @@ export const WAIT_NOTICE_MS = 4000;
 export function createBulkUploadRegistry() {
   const states = new Map<string, BulkUploadState>();
   const listeners = new Set<() => void>();
+  const noticeTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   const set = (key: string, state: BulkUploadState) => {
     states.set(key, state);
@@ -257,10 +270,16 @@ export function createBulkUploadRegistry() {
     const current = states.get(key);
     if (current?.status !== "uploading") return false;
     set(key, { ...current, notice: WAIT_FOR_UPLOAD_MESSAGE });
-    setTimeout(() => {
-      const latest = states.get(key);
-      if (latest?.notice) set(key, { ...latest, notice: undefined });
-    }, WAIT_NOTICE_MS);
+    // One timer per gallery: a new click or drop restarts it.
+    clearTimeout(noticeTimers.get(key));
+    noticeTimers.set(
+      key,
+      setTimeout(() => {
+        noticeTimers.delete(key);
+        const latest = states.get(key);
+        if (latest?.notice) set(key, { ...latest, notice: undefined });
+      }, WAIT_NOTICE_MS)
+    );
     return true;
   };
 
@@ -323,6 +342,8 @@ export function createBulkUploadRegistry() {
           console.error("[bulk-photos] upload stopped:", error);
         }
       }
+      clearTimeout(noticeTimers.get(key));
+      noticeTimers.delete(key);
       set(key, {
         status: "done",
         result: {
