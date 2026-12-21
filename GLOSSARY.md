@@ -45,7 +45,7 @@ An individual classroom group (e.g., *„Мечо Пух“*, *„Делфин�
 _Avoid_: Клас, отделение
 
 **Сграда** (`Building`):
-One of the kindergarten's two physical locations in Sofia (*Сграда 1* on ул. „Пловдив“ № 25 and *Сграда 2* on ул. „Кукуш“).
+One of the kindergarten's two physical locations in Sofia (*Сграда 1* on ул. „Пловдив“ № 25 and *Сграда 2* on ул. „Кукуш“ № 15).
 _Avoid_: Филиал, база (unless specifically referring to *Материална база*)
 
 **Извънредно съобщение** (`AnnouncementBanner`):

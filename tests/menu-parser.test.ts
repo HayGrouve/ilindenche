@@ -428,6 +428,31 @@ describe("parseWordMenuTable — real 07.12–11.12.2026 menu & validation", () 
     }
   });
 
+  it("keeps the empty last days of a short week copied from Word", () => {
+    // A holiday week: the kitchen leaves Thursday and Friday blank, and Word
+    // copies their rows as the day cell followed by five empty cells.
+    const tsv = [
+      REAL_DEC_2026_HEADER,
+      ...REAL_DEC_2026_KG_ROWS.slice(0, 3),
+      '"Четвъртък\n24.12.2026"\t\t\t\t\t',
+      '"Петък\n25.12.2026"\t\t\t\t\t',
+    ].join("\r\n") + "\r\n";
+
+    const result = parseWordMenuTable(tsv);
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.days.map((day) => day.date)).toEqual([
+        "07.12",
+        "08.12",
+        "09.12",
+        "24.12.2026",
+        "25.12.2026",
+      ]);
+      expect(result.days[4].lunchSecond).toEqual({ text: "", allergens: [] });
+    }
+  });
+
   it("returns Bulgarian error when row count is not 5 or input is empty", () => {
     const emptyRes = parseWordMenuTable("   \n  ");
     expect(emptyRes.ok).toBe(false);

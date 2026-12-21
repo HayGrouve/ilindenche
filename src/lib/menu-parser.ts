@@ -397,8 +397,14 @@ export function splitBreakfastSnack(cleanBreakfast: string): {
  * Supports RFC-style quoted cells with embedded line breaks.
  */
 function parseTsvRows(input: string): string[][] {
-  const normalized = input.replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
-  if (!normalized) {
+  // Trim whole lines only: the tabs ending the last row are its empty cells
+  // (a short holiday week leaves Thursday and Friday blank).
+  const normalized = input
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .replace(/^\s*\n/, "")
+    .replace(/\n\s*$/, "");
+  if (!normalized.trim()) {
     return [];
   }
 
