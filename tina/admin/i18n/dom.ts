@@ -5,15 +5,27 @@ import { translateUiText } from "./translate";
 export const TRANSLATED_ATTRIBUTES = ["placeholder", "title", "aria-label", "alt"];
 
 /**
+ * The name shown on each row of a list inside a form (a teacher in a group's
+ * team, a day of the menu). It comes from the entry itself (`itemProps`), so
+ * a teacher called "Save" must stay "Save". Tina renders the row as a
+ * dnd-kit sortable (`aria-roledescription="sortable"`) holding a click
+ * target `div` whose first `span` is the name (`GroupLabel`). Its red error
+ * variant ("Invalid Block") is Tina's own text and is still translated.
+ */
+export const LIST_ROW_LABEL =
+  '[aria-roledescription="sortable"] > div > span:not(.text-red-500)';
+
+/**
  * Never look inside these: the text the editor is writing (rich text is a
  * contenteditable Slate editor), the entries offered in a reference picker
- * (their titles), code, the site preview iframe, and anything marked
- * `translate="no"`.
+ * (their titles), the names of list rows, code, the site preview iframe, and
+ * anything marked `translate="no"`.
  */
 const SKIPPED_SUBTREES = [
   '[contenteditable]:not([contenteditable="false"])',
   "[data-slate-editor]",
   "[cmdk-item]",
+  LIST_ROW_LABEL,
   '[translate="no"]',
   "iframe",
   "script",
@@ -70,8 +82,16 @@ function translateText(node: Text): void {
   // Tina title-cases some labels with CSS (`capitalize`), which is wrong
   // for Bulgarian („Снимки И Файлове“).
   if (parent.classList.contains("capitalize")) parent.style.textTransform = "none";
+  // Tina's reference link ("Edit in CMS") is set in capitals, which shouts
+  // in Bulgarian („ОТВАРЯНЕ НА ЗАПИСА“).
+  if (parent.classList.contains("uppercase") && KEEP_CASE.has(bulgarian.trim())) {
+    parent.style.textTransform = "none";
+  }
   if (WIDE_MENU_ITEMS.has(bulgarian.trim())) fitMenuItem(parent);
 }
+
+/** Translated labels Tina sets in capitals that should keep their case. */
+const KEEP_CASE = new Set(["Отваряне на записа", "Редактиране"]);
 
 /**
  * Menu items whose Bulgarian is longer than the fixed-width menu Tina puts

@@ -78,3 +78,39 @@ describe("dictionary still matches the installed TinaCMS", () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe("Tina markup the translator's hooks rely on", () => {
+  const tina = readFileSync(join(tinacms, "dist/index.js"), "utf8");
+  const sortable = readFileSync(join(besideTina("@dnd-kit/sortable"), "dist/sortable.esm.js"), "utf8");
+  const dndCore = readFileSync(join(besideTina("@dnd-kit/core"), "dist/core.esm.js"), "utf8");
+  /** A component's source, from its declaration to the next top-level one. */
+  const component = (name: string) => {
+    const start = tina.indexOf(`const ${name} = `);
+    expect(start, `${name} is gone from Tina`).toBeGreaterThan(-1);
+    return tina.slice(start, tina.indexOf("\nconst ", start + 1));
+  };
+
+  it("list rows: sortable header > click target div > label span (LIST_ROW_LABEL)", () => {
+    expect(sortable).toContain("roleDescription: 'sortable'");
+    expect(dndCore).toContain("'aria-roledescription': roleDescription");
+    expect(component("Draggable")).toMatch(/draggableProps: \{[^}]*\.\.\.attributes/);
+    expect(component("ItemHeader")).toContain("...provider.draggableProps");
+    expect(component("ItemClickTarget")).toContain('"div"');
+    const label = component("GroupLabel");
+    expect(label).toContain('"span"');
+    expect(label).toContain("text-red-500");
+    expect(tina).toContain("createElement(GroupLabel, null, title)");
+  });
+
+  it("media breadcrumb row and its capitalised crumbs (MEDIA_BREADCRUMB)", () => {
+    expect(tina).toContain('"w-full flex items-center text-[16px] text-gray-300"');
+    // Its toolbar cell (div.flex-1), which must be allowed to shrink.
+    expect(tina).toMatch(/"flex flex-1 items-center gap-4" \}, [^]{0,120}ViewModeToggle/);
+    expect(component("BreadcrumbItem$1")).toContain('cn("capitalize"');
+    expect(component("BreadcrumbButton")).toContain('"capitalize ');
+  });
+
+  it("reference link set in capitals (KEEP_CASE)", () => {
+    expect(tina).toMatch(/className: "[^"]*\buppercase\b[^"]*"[^]{0,200}"Edit in CMS"/);
+  });
+});

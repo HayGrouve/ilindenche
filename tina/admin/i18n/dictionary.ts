@@ -573,6 +573,8 @@ export const UI_FRAGMENTS: readonly Entry[] = [
   ["Are you sure you want to delete ", "Наистина ли искате да изтриете "],
   ["Are you sure you want to rename ", "Наистина ли искате да преименувате "],
   ["Upload ", "Качване "],
+  // Table-size grid in the rich-text editor: "3", " x ", "4".
+  [" x ", " × "],
   ["Create New ", "Нов запис "],
   ["Next ", "Напред "],
   [" Previous", " Назад"],
