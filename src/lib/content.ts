@@ -150,12 +150,22 @@ function isPresent<T>(value: T | null): value is T {
 // 1. SiteSettings (singleton)
 // ---------------------------------------------------------------------------
 
+/**
+ * Every page needs the settings, so a file the site cannot read stops the
+ * build (or the page) with a message that names the file and what is wrong.
+ */
 export function getSiteSettings(): SiteSettings {
   const filePath = path.join(contentRoot(), "settings", "site.json");
-  const raw = readJsonFile(filePath);
-  return withContentFile('settings "site.json"', () =>
-    siteSettingsSchema.parse(raw)
-  );
+  try {
+    return withContentFile('settings "site.json"', () =>
+      siteSettingsSchema.parse(readJsonFile(filePath))
+    );
+  } catch (error) {
+    throw new Error(
+      `Cannot read the site settings in content/settings/site.json: ${describeContentError(error)}`,
+      { cause: error }
+    );
+  }
 }
 
 /** A banner the site cannot read is hidden rather than breaking every page. */

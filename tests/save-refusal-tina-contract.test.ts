@@ -47,6 +47,12 @@ describe("a refused Save in TinaCMS", () => {
       "const valOverride = await ((_a = this.beforeSubmit) == null ? void 0 : _a.call(this, values));"
     );
     expect(tinaDist).toContain("return { [FORM_ERROR]: error };");
+    // A real save re-initialises the form before submitting ends, so the menu
+    // notice can tell it from a refusal by the form being pristine
+    // (createSaveWatcher in tina/fields/menu-schedule.ts).
+    expect(tinaDist).toMatch(
+      /const response = await this\.onSubmit\(valOverride \|\| values, form, cb\);\s+form\.initialize\(values\);/
+    );
     // The check that refuses to open a list row while the form is invalid.
     expect(tinaDist).toContain("if (state.invalid === true) {");
   });

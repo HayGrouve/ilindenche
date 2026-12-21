@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  createSaveWatcher,
   describeMenuSchedule,
   findMenuWeekProblem,
-  findStalePdfProblem,
+  findStalePdfProblems,
   getRememberedSavedMenus,
   loadSavedMenus,
   type SavedMenu,
@@ -131,6 +132,9 @@ describe("describeMenuSchedule", () => {
     const open = describeMenuSchedule({ ...menu, isUntouched: true }, MENUS, THURSDAY);
     expect(open?.tone).toBe("start");
     expect(open?.message).toContain("За седмица 14.12 – 18.12.2026 вече има меню.");
+    // Friday and the period follow Monday, so only Monday is named.
+    expect(open?.message).toContain("„Понеделник (начална дата)“");
+    expect(open?.message).not.toContain("сменете датите");
     expect(describeMenuSchedule(menu, MENUS, THURSDAY)?.tone).toBe("problem");
     expect(
       describeMenuSchedule(
@@ -230,7 +234,10 @@ describe("loadSavedMenus", () => {
   });
 });
 
-describe("findStalePdfProblem", () => {
+describe("findStalePdfProblems", () => {
+  const findStalePdfProblem = (...args: Parameters<typeof findStalePdfProblems>) =>
+    findStalePdfProblems(...args).join(" ") || undefined;
+
   const LAST_WEEK = {
     ...saved("2026-12-14"),
     pdfKindergarten: "https://media.ilindenche.net/menus/2026-12-14-kg.pdf",
@@ -292,5 +299,26 @@ describe("findStalePdfProblem", () => {
         [LAST_WEEK, saved("2026-12-21")]
       )
     ).toContain("14.12 – 18.12.2026");
+  });
+});
+
+describe("createSaveWatcher", () => {
+  it("fires once when a save goes through, not on every keystroke after a refusal", () => {
+    const isSaveDone = createSaveWatcher();
+    // She types; nothing is being saved.
+    expect(isSaveDone({ submitting: false, pristine: false })).toBe(false);
+    // A refused save: submitting, then back with her changes still unsaved.
+    expect(isSaveDone({ submitting: true, pristine: false })).toBe(false);
+    expect(isSaveDone({ submitting: false, pristine: false })).toBe(false);
+    // Typing after the refusal (final-form's submitSucceeded is true here).
+    expect(isSaveDone({ submitting: false, pristine: false })).toBe(false);
+    expect(isSaveDone({ submitting: false, pristine: false })).toBe(false);
+    // A real save: Tina re-initialises the form before submitting ends.
+    expect(isSaveDone({ submitting: true, pristine: false })).toBe(false);
+    expect(isSaveDone({ submitting: true, pristine: true })).toBe(false);
+    expect(isSaveDone({ submitting: false, pristine: true })).toBe(true);
+    // Later changes do not count as another save.
+    expect(isSaveDone({ submitting: false, pristine: true })).toBe(false);
+    expect(isSaveDone({ submitting: false, pristine: false })).toBe(false);
   });
 });

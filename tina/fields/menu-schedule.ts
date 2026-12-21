@@ -127,14 +127,6 @@ export function findStalePdfProblems(
   });
 }
 
-/** All of `findStalePdfProblems` in one message, or undefined. */
-export function findStalePdfProblem(
-  menu: EditedMenu,
-  saved: readonly SavedMenu[]
-): string | undefined {
-  return joinProblems(findStalePdfProblems(menu, saved));
-}
-
 /**
  * Every reason this menu must not be saved as it is, in Bulgarian, so Save
  * names them all at once. Every week needs its own entry: saving another week
@@ -193,6 +185,25 @@ export function findMenuWeekProblem(
   return joinProblems(findMenuWeekProblems(menu, saved));
 }
 
+/**
+ * Tells, from each form state, when a save has just gone through, so the
+ * notice reloads the saved menus once. That is the moment the form stops
+ * submitting and has no unsaved changes left: a refused save (see
+ * save-refusal.ts) leaves her changes unsaved, and final-form's
+ * `submitSucceeded` stays true after one, so it cannot be used.
+ */
+export function createSaveWatcher(): (state: {
+  submitting?: boolean;
+  pristine?: boolean;
+}) => boolean {
+  let wasSubmitting = false;
+  return ({ submitting = false, pristine = false }) => {
+    const done = wasSubmitting && !submitting && pristine;
+    wasSubmitting = submitting;
+    return done;
+  };
+}
+
 export interface MenuSchedule {
   /**
    * `problem`: the menu cannot be saved, or the site ignores one of two.
@@ -235,7 +246,7 @@ export function describeMenuSchedule(
   if (problem && menu.isUntouched) {
     return {
       tone: "start",
-      message: `За седмица ${formatWeek(getMenuMondayIso({ weekStart }))} вече има меню. Поставете таблицата за друга седмица и датите ще се сменят сами. Ако качвате само PDF, сменете датите и периода по-долу.`,
+      message: `За седмица ${formatWeek(getMenuMondayIso({ weekStart }))} вече има меню. Поставете таблицата за друга седмица и датите ще се сменят сами. Ако качвате само PDF, сменете „Понеделник (начална дата)“ по-долу: петъкът и периодът се сменят сами.`,
       ...base,
     };
   }

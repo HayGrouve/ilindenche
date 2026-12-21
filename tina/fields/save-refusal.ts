@@ -26,5 +26,9 @@ interface Alerts {
 export function refuseSave(cms: Alerts, problems: readonly string[]): never {
   cms.alerts.error(`Промените не са запазени. ${problems.join(" ")}`);
   // See above: `undefined` stops the save but leaves no form error behind.
+  // Not compatible with Tina's editorial workflow (save to a new branch and
+  // open a pull request; not enabled here): its error path,
+  // `getEditorialWorkflowError`, reads `err.errorCode` and would fail on
+  // `undefined`. Whoever enables that workflow must change this first.
   throw undefined;
 }

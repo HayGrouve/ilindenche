@@ -6,7 +6,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { translateUiText } from "../tina/admin/i18n/translate";
-import { BUTTON_LABELS, TINA_BUTTON_TEXT } from "../tina/fields/button-labels";
+import { BUTTON_LABELS } from "../tina/fields/button-labels";
+
+/** The English text Tina renders for each button in BUTTON_LABELS. */
+const TINA_BUTTON_TEXT: Readonly<Record<keyof typeof BUTTON_LABELS, readonly string[]>> = {
+  save: ["Save"],
+  reset: ["Reset"],
+  create: ["Add File", "Create New"],
+  delete: ["Delete"],
+};
 
 describe("button names in messages", () => {
   it("match what the translator shows for Tina's buttons", () => {
