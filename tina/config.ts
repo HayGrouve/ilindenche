@@ -1244,6 +1244,10 @@ export default defineConfig({
             isBody: true,
             overrides: PAGE_RICH_TEXT_OVERRIDES,
           },
+          createGalleryField(
+            "pages",
+            "Снимки (по избор, показват се под текста)"
+          ),
         ],
       },
 

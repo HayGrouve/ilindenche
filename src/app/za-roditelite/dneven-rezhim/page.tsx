@@ -70,6 +70,7 @@ export default function DnevenRezhimPage() {
       ]}
       updatedAt={page.updatedAt}
       markdownBody={page.body}
+      photos={page.gallery}
       aside={aside}
     />
   );

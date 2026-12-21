@@ -1,6 +1,8 @@
 import * as React from "react";
 import type { BreadcrumbItem } from "@/components/editorial/Breadcrumbs";
+import { PhotoGallery } from "@/components/editorial/PhotoGallery";
 import { Reveal } from "@/components/home/Reveal";
+import type { MediaPhoto } from "@/lib/types";
 import { MarkdownProse } from "./MarkdownProse";
 import { formatBgShortDate } from "./format-bg";
 import {
@@ -18,6 +20,8 @@ export interface StaticPageTemplateProps {
   breadcrumbs: readonly BreadcrumbItem[];
   updatedAt?: string;
   markdownBody?: string;
+  /** The page's „Снимки“ from the CMS, shown under the text. */
+  photos?: readonly MediaPhoto[];
   topCallout?: React.ReactNode;
   aside?: React.ReactNode;
   /** Lets `children` use the full content width instead of the text measure. */
@@ -36,6 +40,7 @@ export function StaticPageTemplate({
   breadcrumbs,
   updatedAt,
   markdownBody,
+  photos = [],
   topCallout,
   aside,
   wide = false,
@@ -75,6 +80,16 @@ export function StaticPageTemplate({
 
             {children ? (
               <div className={markdownBody ? "mt-12" : undefined}>{children}</div>
+            ) : null}
+
+            {photos.length > 0 ? (
+              <div id="snimki" className="mt-14 scroll-mt-28">
+                <PhotoGallery
+                  photos={photos}
+                  fallbackTitle={title}
+                  heading="Снимки"
+                />
+              </div>
             ) : null}
           </article>
 

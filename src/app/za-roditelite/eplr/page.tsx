@@ -48,6 +48,7 @@ export default function EplrPage() {
       breadcrumbs={[{ label: "За родителите" }, { label: page.title }]}
       updatedAt={page.updatedAt}
       markdownBody={page.body}
+      photos={page.gallery}
       aside={aside}
     />
   );

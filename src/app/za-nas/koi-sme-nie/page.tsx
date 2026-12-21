@@ -76,6 +76,7 @@ export default function KoiSmeNiePage() {
       breadcrumbs={[{ label: "За нас" }, { label: page.title }]}
       updatedAt={page.updatedAt}
       markdownBody={page.body}
+      photos={page.gallery}
       aside={aside}
     />
   );

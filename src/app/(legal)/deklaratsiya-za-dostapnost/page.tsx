@@ -159,6 +159,7 @@ export default function DeklaratsiyaZaDostapnostPage() {
       breadcrumbs={[{ label: "Правна информация" }, { label: page.title }]}
       updatedAt={page.updatedAt}
       markdownBody={page.body}
+      photos={page.gallery}
       topCallout={topCallout}
       aside={aside}
     />

@@ -563,9 +563,11 @@ export const staticPageFrontmatterSchema = z.object({
   title: z.string().min(1),
   subtitle: optionalNonEmptyString,
   updatedAt: dateStringSchema.optional(),
+  gallery: z.array(mediaPhotoSchema).nullish().transform((v) => v ?? []),
 });
 
 export const staticPageSchema = staticPageFrontmatterSchema.extend({
+  gallery: z.array(resolvedMediaPhotoSchema).default([]),
   slug: z.string().min(1),
   body: z.string(),
 });

@@ -44,6 +44,7 @@ export default function ObshtiUsloviyaPage() {
       breadcrumbs={[{ label: "Правна информация" }, { label: page.title }]}
       updatedAt={page.updatedAt}
       markdownBody={page.body}
+      photos={page.gallery}
       aside={aside}
     />
   );
