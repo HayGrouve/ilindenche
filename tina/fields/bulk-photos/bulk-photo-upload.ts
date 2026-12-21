@@ -49,19 +49,23 @@ export function tooBigMessage(fileName: string, bytes: number): string {
   return `„${fileName}“ е твърде голяма (${formatMb(bytes)} MB). Изберете снимка до ${MAX_BULK_PHOTO_MB} MB.`;
 }
 
-const CYRILLIC_RE = /[\u0400-\u04FF]/;
-
 /**
- * Bulgarian text for a failed upload. The media store already throws
- * Bulgarian messages; anything else (e.g. the browser's "Failed to fetch")
- * becomes a plain explanation.
+ * A fixed Bulgarian sentence for a failed upload. The store's own message
+ * (which can carry English from the server, e.g. "Access Denied") only goes
+ * to the console.
  */
 export function uploadFailedMessage(fileName: string, error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error ?? "");
-  const detail = CYRILLIC_RE.test(raw)
-    ? raw.trim()
-    : "Проверете интернет връзката и опитайте отново.";
-  return `„${fileName}“ не беше качена. ${detail}`;
+  if (/твърде голям/i.test(raw)) {
+    return `„${fileName}“ е твърде голяма дори след смаляване. Изберете по-малка снимка.`;
+  }
+  if (/Поддържат се само снимки/i.test(raw)) {
+    return wrongTypeMessage(fileName);
+  }
+  if (/EXIF|обработка/i.test(raw)) {
+    return `„${fileName}“ не можа да бъде обработена. Опитайте с друга снимка.`;
+  }
+  return `„${fileName}“ не беше качена. Проверете интернет връзката и опитайте отново.`;
 }
 
 /** Splits the chosen files into photos to upload and files to refuse. */
@@ -134,6 +138,7 @@ export async function uploadPhotos<F extends PhotoFile>({
       onItem(item);
       added += 1;
     } catch (error) {
+      console.error(`[bulk-photos] „${file.name}“ was not uploaded:`, error);
       problems.push({
         fileName: file.name,
         message: uploadFailedMessage(file.name, error),
@@ -165,3 +170,125 @@ export function summarizeUpload(result: BulkUploadResult): string {
     ? `${added}. ${notSaved}`
     : `${added}, ${failed === 1 ? "1 файл не беше добавен" : `${failed} файла не бяха добавени`}. ${notSaved}`;
 }
+
+/** The text shown while photos are still uploading and she drops or clicks again. */
+export const WAIT_FOR_UPLOAD_MESSAGE = "Изчакайте да завърши качването.";
+
+function fileNameFromSrc(src: unknown): string {
+  if (typeof src !== "string" || !src) return "";
+  const last = src.split(/[?#]/)[0].split("/").pop() ?? "";
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    return last;
+  }
+}
+
+/**
+ * The name of a photo in the gallery list: its caption, else „Снимка 3 ·
+ * file-name.webp“, so photos without captions can still be told apart.
+ */
+export function galleryItemLabel(item: unknown, index: number): string {
+  const record =
+    item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+  const caption =
+    typeof record.caption === "string" ? record.caption.trim() : "";
+  if (caption) return caption;
+  const number = index >= 0 ? `Снимка ${index + 1}` : "Снимка";
+  const fileName = fileNameFromSrc(record.src);
+  return fileName ? `${number} · ${fileName}` : number;
+}
+
+export type BulkUploadState =
+  | { status: "idle"; notice?: string }
+  | { status: "uploading"; current: number; total: number; notice?: string }
+  | { status: "done"; result: BulkUploadResult; notice?: string };
+
+const IDLE: BulkUploadState = { status: "idle" };
+
+/**
+ * Upload progress and results per gallery (form + field), kept outside the
+ * React component: opening a photo mid-upload unmounts the list, and on
+ * return it must show the same progress and refuse a second upload.
+ */
+export function createBulkUploadRegistry() {
+  const states = new Map<string, BulkUploadState>();
+  const listeners = new Set<() => void>();
+
+  const set = (key: string, state: BulkUploadState) => {
+    states.set(key, state);
+    listeners.forEach((listener) => listener());
+  };
+
+  /** While this gallery is uploading, asks her to wait and returns true. */
+  const remindToWait = (key: string): boolean => {
+    const current = states.get(key);
+    if (current?.status !== "uploading") return false;
+    set(key, { ...current, notice: WAIT_FOR_UPLOAD_MESSAGE });
+    return true;
+  };
+
+  return {
+    get(key: string): BulkUploadState {
+      return states.get(key) ?? IDLE;
+    },
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    remindToWait,
+    /** Forgets the summary once the form is saved or reset. */
+    clearSummary(key: string): void {
+      if (states.get(key)?.status === "done") set(key, IDLE);
+    },
+    /**
+     * Checks the files, then uploads the accepted ones. Returns false (and
+     * asks her to wait) while an upload for this gallery is still running.
+     */
+    async run<F extends PhotoFile>(
+      key: string,
+      files: readonly F[],
+      options: {
+        directory: string;
+        uploader: PhotoUploader<F>;
+        onItem: (item: GalleryPhotoItem) => void;
+      }
+    ): Promise<boolean> {
+      if (remindToWait(key) || files.length === 0) return false;
+      const { accepted, problems } = sortPhotoFiles(files);
+      let result: BulkUploadResult = { added: 0, problems: [] };
+      if (accepted.length > 0) {
+        set(key, { status: "uploading", current: 1, total: accepted.length });
+        try {
+          result = await uploadPhotos({
+            ...options,
+            files: accepted,
+            onProgress: (index, total) => {
+              const state = states.get(key);
+              set(key, {
+                status: "uploading",
+                current: index,
+                total,
+                notice: state?.notice,
+              });
+            },
+          });
+        } catch (error) {
+          console.error("[bulk-photos] upload stopped:", error);
+        }
+      }
+      set(key, {
+        status: "done",
+        result: {
+          added: result.added,
+          problems: [...problems, ...result.problems],
+        },
+      });
+      return true;
+    },
+  };
+}
+
+export type BulkUploadRegistry = ReturnType<typeof createBulkUploadRegistry>;
