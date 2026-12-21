@@ -1,3 +1,4 @@
+import { REFERENCE_GROUP_HEADINGS } from "./dictionary";
 import { translateUiText } from "./translate";
 
 /** Attributes that carry visible or spoken interface text. */
@@ -28,8 +29,28 @@ const SHOW_TEXT = 0x4;
 const FILTER_ACCEPT = 1;
 const FILTER_REJECT = 2;
 
+/**
+ * A body cell of a table that holds data, not controls: in the collection
+ * lists these show the entries' titles and file names, which must stay as
+ * written even if a title is literally "Save". Cells with a button (the ⋮
+ * row menu, date-picker days) are Tina's controls and are translated.
+ */
+function isDataCell(cell: Element): boolean {
+  return (
+    cell.tagName === "TD" &&
+    cell.parentElement?.parentElement?.tagName === "TBODY" &&
+    cell.querySelector("button, [role='button'], [aria-haspopup]") === null
+  );
+}
+
+function skipsSubtree(element: Element): boolean {
+  return element.matches(SKIPPED_SUBTREES) || isDataCell(element);
+}
+
 function isSkipped(element: Element): boolean {
-  return element.closest(SKIPPED_SUBTREES) !== null;
+  if (element.closest(SKIPPED_SUBTREES) !== null) return true;
+  const cell = element.closest("td");
+  return cell !== null && isDataCell(cell);
 }
 
 function translateText(node: Text): void {
@@ -39,8 +60,14 @@ function translateText(node: Text): void {
   // uses its text as the value. Changing either would change form data.
   if (parent.tagName === "TEXTAREA") return;
   if (parent.tagName === "OPTION" && !parent.hasAttribute("value")) return;
-  const bulgarian = translateUiText(node.data);
-  if (bulgarian !== null && bulgarian !== node.data) node.data = bulgarian;
+  const bulgarian = parent.hasAttribute("cmdk-group-heading")
+    ? (REFERENCE_GROUP_HEADINGS[node.data.trim()] ?? null)
+    : translateUiText(node.data);
+  if (bulgarian === null || bulgarian === node.data) return;
+  node.data = bulgarian;
+  // Tina title-cases some labels with CSS (`capitalize`), which is wrong
+  // for Bulgarian („Снимки И Файлове“).
+  if (parent.classList.contains("capitalize")) parent.style.textTransform = "none";
 }
 
 function translateAttribute(element: Element, name: string): void {
@@ -71,8 +98,7 @@ export function translateTree(root: Node): void {
   const document = element.ownerDocument;
   const walker = document.createTreeWalker(element, SHOW_ELEMENT | SHOW_TEXT, {
     acceptNode: (node) =>
-      node.nodeType === ELEMENT_NODE &&
-      (node as Element).matches(SKIPPED_SUBTREES)
+      node.nodeType === ELEMENT_NODE && skipsSubtree(node as Element)
         ? FILTER_REJECT
         : FILTER_ACCEPT,
   });

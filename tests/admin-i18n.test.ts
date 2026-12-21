@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  REFERENCE_GROUP_HEADINGS,
   UI_FRAGMENTS,
   UI_PATTERNS,
   UI_TEXT_ENTRIES,
@@ -53,6 +56,9 @@ describe("Bulgarian UI dictionary", () => {
     expect(value("Delete")).toBe("Изтриване");
     expect(value("Add File")).toBe(value("Create New"));
     expect(value("New Folder")).toBe(value("Add Folder"));
+    expect(value("Media")).toBe(value("Media Manager"));
+    // Reset sits next to Cancel in its dialog: they must not look alike.
+    expect(value("Reset")).not.toMatch(/^Отказ|^Отмяна/);
   });
 });
 
@@ -89,9 +95,13 @@ describe("translateUiText", () => {
 
   it("translates the composed strings Tina builds", () => {
     expect(translateUiText("Дата на събитието (Newest First)")).toBe(
-      "Дата на събитието (най-новите първо)",
+      "Дата на събитието, най-новите първо",
     );
-    expect(translateUiText("Заглавие (Ascending)")).toBe("Заглавие (А → Я)");
+    expect(translateUiText("Заглавие (Ascending)")).toBe("Заглавие, възходящо");
+    // Labels that already end in brackets get no second pair.
+    expect(translateUiText("Начален час (по избор) (Descending)")).toBe(
+      "Начален час (по избор), низходящо",
+    );
     expect(translateUiText("Back to Седмично меню", true)).toBe("Назад към „Седмично меню“");
     expect(translateUiText("Are you sure you want to delete 2026-12-07.json?")).toBe(
       "Наистина ли искате да изтриете 2026-12-07.json?",
@@ -128,11 +138,27 @@ describe("translateUiText", () => {
     expect(translateUiText("4 days ago")).toBe("преди 4 дни");
     expect(translateUiText("about 1 hour ago")).toBe("преди около 1 час");
     expect(translateUiText("less than a minute ago")).toBe("преди по-малко от минута");
+    expect(translateUiText("half a minute ago")).toBe("преди половин минута");
   });
 
   it("translates upload errors around file names", () => {
     expect(translateUiText("снимка.heic: Invalid file type, File too large.")).toBe(
       "снимка.heic: този вид файл не се поддържа, файлът е твърде голям.",
     );
+  });
+});
+
+describe("reference picker headings", () => {
+  it("match the collection labels in tina/config.ts", () => {
+    const config = readFileSync(join(__dirname, "../tina/config.ts"), "utf8");
+    const labels = new Map(
+      [...config.matchAll(/name: "(\w+)",\s*label: "([^"]+)",\s*path: "content\//g)].map(
+        ([, name, label]) => [name, label],
+      ),
+    );
+    expect(labels.size).toBeGreaterThan(0);
+    for (const [name, label] of Object.entries(REFERENCE_GROUP_HEADINGS)) {
+      expect(labels.get(name), name).toBe(label);
+    }
   });
 });

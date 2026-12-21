@@ -54,7 +54,6 @@ export const UI_TEXT_GROUPS: Record<string, readonly Entry[]> = {
   login: [
     ["Enter into edit mode", "Влизане в редактора"],
     ["Let’s get you editing with TinaCMS!", "Добре дошли в редактора на сайта!"],
-    ["Let's get you editing with TinaCMS!", "Добре дошли в редактора на сайта!"],
     [
       "When you save, changes will be saved to the local filesystem.",
       "Промените ще се запазват във файловете на този компютър.",
@@ -96,7 +95,6 @@ export const UI_TEXT_GROUPS: Record<string, readonly Entry[]> = {
       "Оттук редактирате и добавяте съдържание в сайта. Изберете раздел от менюто вляво.",
     ],
     ["will appear here.", "ще се появят тук."],
-    ["Visual Editing Docs", "Ръководство за визуално редактиране"],
     ["Loading...", "Зареждане…"],
     // Rotating loading messages while the editor starts.
     ["Hang tight, TinaCMS is looking for llamas 🦙 🦙 🦙", "Зареждане на редактора…"],
@@ -124,7 +122,6 @@ export const UI_TEXT_GROUPS: Record<string, readonly Entry[]> = {
     ["Cloud", "Облак"],
     ["Dashboard", "Начало"],
     ["Media Manager", "Снимки и файлове"],
-    ["Log Out", "Изход"],
     ["Event Log", "Дневник на действията"],
     ["No Events", "Няма записи"],
     ["Load More Events", "Още записи"],
@@ -231,10 +228,12 @@ export const UI_TEXT_GROUPS: Record<string, readonly Entry[]> = {
   // Document form: header, footer, toasts, save errors.
   form: [
     ["Save", "Запазване"],
-    ["Reset", "Отмяна на промените"],
+    // Footer button, dialog title and confirm button. Deliberately unlike
+    // „Отказ“ (Cancel), which sits next to it in the dialog.
+    ["Reset", "Връщане към запазеното"],
     [
       "Are you sure you want to reset all changes?",
-      "Наистина ли искате да отмените всички незапазени промени?",
+      "Наистина ли искате да се върнете към последно запазения вариант? Незапазените промени ще бъдат загубени.",
     ],
     ["Unsaved changes", "Има незапазени промени"],
     ["No unsaved changes", "Няма незапазени промени"],
@@ -417,7 +416,9 @@ export const UI_TEXT_GROUPS: Record<string, readonly Entry[]> = {
     ["Align", "Подравняване"],
     ["Value", "Стойност"],
     ["First row is a header", "Първият ред е заглавен"],
-    ["Delete table", "Изтриване на таблицата"],
+    // Verb form on purpose: the table menu leaves 140px for the label and
+    // „Изтриване на таблица(та)“ wraps onto two lines.
+    ["Delete table", "Изтрий таблицата"],
     ["Insert row before", "Вмъкване на ред отгоре"],
     ["Insert row after", "Вмъкване на ред отдолу"],
     ["Delete row", "Изтриване на реда"],
@@ -438,14 +439,14 @@ export const UI_TEXT_GROUPS: Record<string, readonly Entry[]> = {
 
   // Media manager (opened from the sidebar or from an image/file field).
   media: [
-    ["Media", "Файлове"],
+    // Root of the media manager's breadcrumb: the manager's own name.
+    ["Media", "Снимки и файлове"],
     ["Refresh", "Опресняване"],
     ["New Folder", "Нова папка"],
     ["Create New Folder", "Създаване на папка"],
     ["Folder Name", "Име на папката"],
     ["Please provide a name for your folder.", "Моля, въведете име на папката."],
     ["Note", "Забележка"],
-    ["Upload", "Качване"],
     ["Insert", "Вмъкване"],
     ["All", "Всички"],
     ["Folders", "Папки"],
@@ -601,11 +602,15 @@ const monthBg = (en: string) =>
 const weekdayBg = (en: string) =>
   WEEKDAYS.find(([name]) => name === en)?.[1] ?? en;
 
+// Tina adds Ascending/Descending to every field that is not a date,
+// including yes/no and time fields, so the wording stays neutral. A
+// comma instead of brackets: many labels already end in „(по избор)“ or
+// contain a dash („Бележка за хляб – Ясла“).
 const SORT_SUFFIX: Record<string, string> = {
   "Oldest First": "най-старите първо",
   "Newest First": "най-новите първо",
-  Ascending: "А → Я",
-  Descending: "Я → А",
+  Ascending: "възходящо",
+  Descending: "низходящо",
 };
 
 const UPLOAD_ERRORS: Record<string, string> = {
@@ -644,6 +649,11 @@ export type Pattern = {
    * so a content title such as "Back to school" is never matched.
    */
   readonly attributeOnly?: true;
+  /**
+   * Literal pieces of the English as written in Tina's (or its libraries')
+   * code. The upgrade test checks they still exist after a Tina update.
+   */
+  readonly source: readonly string[];
 };
 
 /** Text Tina builds into a single string. Tried in order, first match wins. */
@@ -651,13 +661,15 @@ export const UI_PATTERNS: readonly Pattern[] = [
   {
     // List "Sort by" options: field label + order.
     pattern: /^(.+) \((Oldest First|Newest First|Ascending|Descending)\)$/,
-    translate: (label, order) => `${label} (${SORT_SUFFIX[order]})`,
+    translate: (label, order) => `${label}, ${SORT_SUFFIX[order]}`,
     example: "Дата (Newest First)",
+    source: [" (Oldest First)", " (Newest First)", " (Ascending)", " (Descending)"],
   },
   {
     pattern: /^Back to (.+)$/,
     translate: (label) => `Назад към „${label}“`,
     example: "Back to Седмично меню",
+    source: ["Back to ${label}"],
     attributeOnly: true,
   },
   {
@@ -666,6 +678,7 @@ export const UI_PATTERNS: readonly Pattern[] = [
     translate: (name, refs) =>
       `Наистина ли искате да изтриете ${name}?${refs ? " Връзките към този запис също ще бъдат изтрити." : ""}`,
     example: "Are you sure you want to delete 2026-12-07.json?",
+    source: ["Are you sure you want to delete ${filename}?", " References to this document will also be deleted."],
   },
   {
     // Date picker day buttons, e.g. "Today, Monday, December 21st, 2026, selected".
@@ -675,6 +688,7 @@ export const UI_PATTERNS: readonly Pattern[] = [
     translate: (today, weekday, month, day, year, selected) =>
       `${today ? "Днес, " : ""}${weekdayBg(weekday)}, ${day} ${monthBg(month)} ${year} г.${selected ? " (избрана)" : ""}`,
     example: "Today, Monday, December 21st, 2026, selected",
+    source: ["Today, ${label}", "${label}, selected", "PPPP"],
     attributeOnly: true,
   },
   {
@@ -682,55 +696,68 @@ export const UI_PATTERNS: readonly Pattern[] = [
     pattern: new RegExp(`^(${MONTH_NAMES}) (\\d{4})$`),
     translate: (month, year) => `${monthBg(month)} ${year} г.`,
     example: "December 2026",
+    source: ["LLLL yyyy"],
     attributeOnly: true,
   },
   {
     // Relative times from date-fns, e.g. "4 days ago", "about 1 hour ago".
     pattern:
-      /^(about |over |almost |less than )?(a|an|\d+) (second|minute|hour|day|week|month|year)s? ago$/,
+      /^(about |over |almost |less than )?(a|an|half a|\d+) (second|minute|hour|day|week|month|year)s? ago$/,
     translate: (qualifier, count, unit) => {
       const [one, many] = TIME_UNITS[unit];
       const amount =
-        count === "a" || count === "an" ? one : `${count} ${count === "1" ? one : many}`;
+        count === "half a"
+          ? `половин ${one}`
+          : count === "a" || count === "an"
+            ? one
+            : `${count} ${count === "1" ? one : many}`;
       return `преди ${TIME_QUALIFIERS[qualifier] ?? ""}${amount}`;
     },
     example: "about 1 hour ago",
+    source: ["less than a minute", "about {{count}} hours", "{{count}} days", "half a minute"],
   },
   {
     pattern: /^Week (\d+)$/,
     translate: (week) => `Седмица ${week}`,
     example: "Week 51",
+    source: ["Week ${weekNumber}"],
     attributeOnly: true,
   },
   {
     pattern: /^Heading (\d)$/,
     translate: (level) => `Заглавие ${level}`,
     example: "Heading 4",
+    source: ["Heading ${depth}"],
   },
   {
     pattern: /^No media matches “(.*)”$/,
     translate: (search) => `Няма файлове, които съдържат „${search}“`,
     example: "No media matches “banner”",
+    source: ["No media matches “${debouncedSearch}”"],
   },
   {
     pattern: /^This field accepts (.+)$/,
     translate: (types) => `Полето приема ${types}`,
     example: "This field accepts .pdf, .docx",
+    source: ["This field accepts ${lockedExtensions"],
   },
   {
     pattern: /^A file named "(.+)" already exists in this folder\. Choose a different name\.$/,
     translate: (name) => `Вече има файл „${name}“ в тази папка. Изберете друго име.`,
     example: 'A file named "banner.jpg" already exists in this folder. Choose a different name.',
+    source: ['A file named "${attemptedName}" already exists in this folder. Choose a different name.'],
   },
   {
     pattern: /^The filename "(.+)" is already used for another document, please modify it\.$/,
     translate: (name) => `Името на файла „${name}“ вече се използва от друг запис. Моля, променете го.`,
     example: 'The filename "2026-12-07.json" is already used for another document, please modify it.',
+    source: ['is already used for another document, please modify it.'],
   },
   {
     pattern: /^The filename "(.+)" is not allowed for this collection\.$/,
     translate: (name) => `Името на файла „${name}“ не е позволено в този раздел.`,
     example: 'The filename "index" is not allowed for this collection.',
+    source: ['is not allowed for this collection.'],
   },
   {
     pattern:
@@ -739,11 +766,13 @@ export const UI_PATTERNS: readonly Pattern[] = [
       `Записът не беше преименуван. Името „${name}“ вече се използва от друг запис. Моля, изберете друго име.`,
     example:
       'Document was not renamed. The filename "banner" is already used by another document, please choose a different name.',
+    source: ['Document was not renamed. The filename "${vars.newRelativePath}" is already used by another document, please choose a different name.'],
   },
   {
     pattern: /^Folder was not created, folder with name "(.+)" already exists ?(?:in (.+))?$/,
     translate: (name) => `Папката не беше създадена: вече има папка „${name}“.`,
     example: 'Folder was not created, folder with name "2026" already exists in events',
+    source: ['Folder was not created, folder with name "${vars.folderName}" already exists'],
   },
   {
     // Upload alert from a file field: "photo.heic: Invalid file type, File too large."
@@ -751,13 +780,32 @@ export const UI_PATTERNS: readonly Pattern[] = [
     translate: (text) =>
       text.replace(new RegExp(UPLOAD_ERROR_NAMES, "g"), (error) => UPLOAD_ERRORS[error]),
     example: "photo.heic: Invalid file type, File too large.",
+    source: ["${fileRejection.file.name}: ${fileRejection.errors", "Invalid file type", "File too large", "File too small", "Too many files"],
   },
   {
     pattern: /^Failed to upload file\(s\) ([^]*?)\.\s+([^]*)$/,
     translate: (files, error) => `Неуспешно качване на ${files}.\n\n${error}`,
     example: "Failed to upload file(s) photo.jpg. \n\n Error: too big",
+    source: ["Failed to upload file(s) ${"],
   },
 ];
+
+/**
+ * Group headings in reference pickers (e.g. „Свързани проекти“ in an event)
+ * show the collection's internal name. Only applied to those headings.
+ * Must match the collection labels in tina/config.ts (checked by a test).
+ */
+export const REFERENCE_GROUP_HEADINGS: Readonly<Record<string, string>> = {
+  menu: "Седмично меню",
+  event: "Събития",
+  officialDocument: "Документи",
+  announcement: "Извънредно съобщение",
+  album: "Албуми (Галерия)",
+  group: "Групи",
+  project: "Проекти",
+  page: "Страници",
+  siteSettings: "Настройки на сайта",
+};
 
 /** All whole-text entries, flattened. */
 export const UI_TEXT_ENTRIES: readonly Entry[] = Object.values(UI_TEXT_GROUPS).flat();
