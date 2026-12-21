@@ -22,6 +22,7 @@ import {
   cleanSettingsEmails,
   validateEmail,
 } from "./fields/email-validation";
+import { setupAdmin } from "./admin";
 import { HiddenField } from "./fields/HiddenField";
 import {
   getDefaultWeeklyMenuItem,
@@ -389,6 +390,7 @@ export default defineConfig({
   branch,
   clientId: process.env.NEXT_PUBLIC_TINA_CLIENT_ID || null,
   token: process.env.TINA_TOKEN || null,
+  cmsCallback: (cms) => setupAdmin(cms),
   build: {
     outputFolder: "admin",
     publicFolder: "public",
