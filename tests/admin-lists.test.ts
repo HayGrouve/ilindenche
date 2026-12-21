@@ -1,13 +1,19 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../tina/fields/menu-schedule", () => ({ loadSavedMenus: vi.fn() }));
+const loadSavedMenus = vi.fn<(cms: unknown) => Promise<unknown[]>>(async () => []);
+vi.mock("../tina/fields/menu-schedule", () => ({
+  loadSavedMenus: (cms: unknown) => loadSavedMenus(cms),
+}));
 
 import {
   applyNewestFirstDefaults,
+  HIDE_UNSORTABLE_CSS,
+  installListSettings,
   isMenuRoute,
   LIST_SORT_STORAGE_PREFIX,
   sortKeyValue,
 } from "../tina/admin/lists";
+import type { TinaCMS } from "tinacms";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -56,5 +62,56 @@ describe("isMenuRoute", () => {
     expect(isMenuRoute("#/collections/menus")).toBe(false);
     expect(isMenuRoute("#/collections/event")).toBe(false);
     expect(isMenuRoute("#/collections/edit/menu/2026-12-14")).toBe(false);
+  });
+});
+
+describe("HIDE_UNSORTABLE_CSS", () => {
+  it("keeps Default, titles and dates; hides helper fields like the Word paste", () => {
+    expect(HIDE_UNSORTABLE_CSS).toContain(`:not([value*='"name":""'])`);
+    expect(HIDE_UNSORTABLE_CSS).toContain(`:not([value*='"name":"weekStart"'])`);
+    expect(HIDE_UNSORTABLE_CSS).not.toContain("wordPasteHelper");
+    expect(HIDE_UNSORTABLE_CSS.startsWith('select[name="sort"] option')).toBe(true);
+  });
+});
+
+describe("installListSettings", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("adds its listeners once and loads menus with the newest CMS", () => {
+    vi.useFakeTimers();
+    const listeners: Record<string, (() => void)[]> = {};
+    vi.stubGlobal("window", {
+      location: { hash: "#/collections/event" },
+      localStorage: memoryStorage(),
+      addEventListener: (type: string, listener: () => void) => {
+        (listeners[type] ??= []).push(listener);
+      },
+    });
+    vi.stubGlobal("document", {
+      getElementById: () => null,
+      createElement: () => ({}),
+      head: { appendChild: () => undefined },
+    });
+    const first = { name: "first" } as unknown as TinaCMS;
+    const second = { name: "second" } as unknown as TinaCMS;
+
+    installListSettings(first);
+    installListSettings(second);
+    expect(listeners.hashchange).toHaveLength(1);
+    expect(listeners.popstate).toHaveLength(1);
+
+    // Loaded at startup whatever the route.
+    loadSavedMenus.mockClear();
+    vi.runAllTimers();
+    expect(loadSavedMenus).toHaveBeenCalledWith(second);
+
+    loadSavedMenus.mockClear();
+    (window.location as { hash: string }).hash = "#/collections/new/menu";
+    listeners.hashchange[0]();
+    expect(loadSavedMenus).toHaveBeenCalledTimes(1);
+    expect(loadSavedMenus).toHaveBeenCalledWith(second);
   });
 });

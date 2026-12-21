@@ -101,6 +101,22 @@ describe("withRequiredFieldUi", () => {
     expect(title.label).toBe("Заглавие на албума");
   });
 
+  it("neither marks nor blocks a field the collection fills in on Save", () => {
+    const fields: FieldShape[] = [
+      { type: "string", name: "weekLabel", label: "Период", required: true },
+    ];
+    const [weekLabel] = withRequiredFieldUi(
+      fields,
+      () => false,
+      (field) => field.name === "weekLabel"
+    );
+    expect(weekLabel.ui?.label).toBeUndefined();
+    const validate = weekLabel.ui?.validate as unknown as (...args: unknown[]) => unknown;
+    expect(validate("", {}, { modified: true }, {})).toBeUndefined();
+    // The Save check still names it if the collection did not fill it in.
+    expect(findMissingRequiredFields([weekLabel], {})).toEqual(["Период"]);
+  });
+
   it("leaves hidden fields alone", () => {
     const fields: FieldShape[] = [
       { type: "string", name: "eik", label: "ЕИК", required: true, ui: { component: HIDDEN } },

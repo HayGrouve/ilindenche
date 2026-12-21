@@ -183,6 +183,22 @@ const dateStringSchema = z
  * in the CMS) is dropped with a build warning, instead of failing the whole
  * entry, page or build. A missing list is empty.
  */
+let currentContentFile: string | undefined;
+
+/**
+ * Runs `load` with `file` (e.g. `album "prolet.json"`) named in the warnings
+ * of skipped list items, so the log says where to fix them.
+ */
+export function withContentFile<T>(file: string, load: () => T): T {
+  const previous = currentContentFile;
+  currentContentFile = file;
+  try {
+    return load();
+  } finally {
+    currentContentFile = previous;
+  }
+}
+
 function lenientListSchema<T extends z.ZodType>(item: T, what: string) {
   return z
     .array(z.unknown())
@@ -191,8 +207,9 @@ function lenientListSchema<T extends z.ZodType>(item: T, what: string) {
       (items ?? []).flatMap((raw, index): z.output<T>[] => {
         const result = item.safeParse(raw);
         if (result.success) return [result.data];
+        const where = currentContentFile ? ` in ${currentContentFile}` : "";
         console.warn(
-          `[content] Skipping ${what} #${index + 1}: ${result.error.issues
+          `[content] Skipping ${what} #${index + 1}${where}: ${result.error.issues
             .map((issue) => `${issue.path.join(".") || "item"}: ${issue.message}`)
             .join("; ")}`
         );

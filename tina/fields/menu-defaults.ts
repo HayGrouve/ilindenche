@@ -326,3 +326,54 @@ export function normalizeWeeklyMenuDays<
     } as T;
   });
 }
+
+const DAY_OFFSETS: Readonly<Record<DayKey, number>> = {
+  mon: 0,
+  tue: 1,
+  wed: 2,
+  thu: 3,
+  fri: 4,
+};
+
+function addDaysToIso(iso: string, days: number): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days))
+    .toISOString()
+    .slice(0, 10);
+}
+
+function toDayMonth(iso: string): string {
+  const [, month, day] = iso.split("-");
+  return `${day}.${month}`;
+}
+
+/**
+ * What follows from a new first day: Friday of that week, the period label
+ * and each day's date (from its weekday). Used when the first day changes in
+ * the form, e.g. in a copied menu, so she does not have to fix four fields
+ * one refusal at a time. A start on Tuesday (holiday Monday) keeps Friday.
+ * Returns undefined for a date it cannot read or a weekend start.
+ */
+export function deriveWeekFromStart<T extends { dayKey?: string; date?: string }>(
+  weekStartValue: unknown,
+  days: readonly T[] | undefined
+): { weekStart: string; weekEnd: string; weekLabel: string; days: T[] } | undefined {
+  const weekStart = readSofiaDate(weekStartValue);
+  if (!weekStart) return undefined;
+  const weekday = new Date(`${weekStart}T12:00:00Z`).getUTCDay(); // 0 = Sun
+  if (weekday === 0 || weekday === 6) return undefined;
+  const monday = addDaysToIso(weekStart, 1 - weekday);
+  const weekEnd = addDaysToIso(monday, 4);
+  const toLocalNoon = (iso: string) => new Date(`${iso}T12:00:00`);
+  return {
+    weekStart,
+    weekEnd,
+    weekLabel: formatWeekLabel(toLocalNoon(weekStart), toLocalNoon(weekEnd)),
+    days: (Array.isArray(days) ? days : []).map((day) => {
+      const dayKey: string | undefined = day?.dayKey;
+      return isCanonicalDayKey(dayKey)
+        ? { ...day, date: toDayMonth(addDaysToIso(monday, DAY_OFFSETS[dayKey])) }
+        : day;
+    }),
+  };
+}
