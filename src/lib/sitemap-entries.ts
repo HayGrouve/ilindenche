@@ -76,6 +76,12 @@ export const STATIC_ROUTES: readonly StaticRoute[] = [
     page: "dopalnitelni-deynosti",
   },
   {
+    path: "/za-roditelite/eplr",
+    changeFrequency: "yearly",
+    priority: 0.75,
+    page: "eplr",
+  },
+  {
     path: "/za-roditelite/dneven-rezhim",
     changeFrequency: "yearly",
     priority: 0.75,

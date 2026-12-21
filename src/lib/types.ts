@@ -287,6 +287,7 @@ export const specialistSchema = z.object({
     z.enum(BUILDING_CHOICES).optional()
   ),
   consultationHours: optionalNonEmptyString,
+  phone: optionalNonEmptyString,
 });
 
 export type Specialist = z.infer<typeof specialistSchema>;

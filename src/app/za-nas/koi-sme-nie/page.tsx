@@ -15,7 +15,7 @@ export function generateMetadata(): Metadata {
     title: page?.title ?? "Кои сме ние",
     description:
       page?.subtitle ??
-      "Представяне на ДГ № 52 „Илинденче“ – Сграда 1 и Сграда 2, образователна среда и грижа за децата в Ясла и Детска градина.",
+      "Представяне на ДГ № 52 „Илинденче“ – Сграда 1 и Сграда 2, яслена и градински групи, образователна среда и грижа за децата.",
     alternates: { canonical: "/za-nas/koi-sme-nie" },
     openGraph: pageOpenGraph({ path: "/za-nas/koi-sme-nie" }),
   };
@@ -29,6 +29,8 @@ export default function KoiSmeNiePage() {
 
   const settings = getSiteSettings();
   const groups = getAllGroups();
+  const nurseryCount = groups.filter((g) => g.ageUnit === "nursery").length;
+  const kindergartenCount = groups.length - nurseryCount;
 
   const aside = (
     <>
@@ -39,10 +41,11 @@ export default function KoiSmeNiePage() {
             <dd>Сграда 1 (ул. „Пловдив“ № 25) и Сграда 2 (ул. „Кукуш“ № 15)</dd>
           </div>
           <div>
-            <dt className="type-meta text-muted-foreground">Групи и звена</dt>
+            <dt className="type-meta text-muted-foreground">Групи</dt>
             <dd>
-              {groups.length} групи в звената Ясла (1–3 г.) и Детска градина
-              (3–7 г.)
+              {groups.length} групи: {nurseryCount}{" "}
+              {nurseryCount === 1 ? "яслена" : "яслени"} и {kindergartenCount}{" "}
+              {kindergartenCount === 1 ? "градинска" : "градински"}
             </dd>
           </div>
           <div>

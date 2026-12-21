@@ -6,6 +6,7 @@ import {
   MapPinIcon,
   PhoneIcon,
 } from "@phosphor-icons/react/dist/ssr";
+import Link from "next/link";
 import { GroupDirectory } from "@/components/pages/GroupDirectory";
 import { BUILDING_CHOICE_LABELS } from "@/components/shared/building-choices";
 import { toTelHref } from "@/components/pages/format-bg";
@@ -22,7 +23,7 @@ import { getAllGroups, getSiteSettings } from "@/lib/content";
 export const metadata: Metadata = {
   title: "Екип и групи",
   description:
-    "Ръководство, педагогически екип и всички 11 групи в звената Ясла и Детска градина в Сграда 1 и Сграда 2 на ДГ № 52 „Илинденче“ – София.",
+    "Ръководство, педагогически екип и всички 11 групи – 1 яслена и 10 градински – в Сграда 1 и Сграда 2 на ДГ № 52 „Илинденче“ – София.",
   alternates: {
     canonical: "/ekip",
   },
@@ -164,6 +165,14 @@ export default function EkipPage() {
             <h2 id="specialists-heading" className="section-heading">
               Специалисти и администрация
             </h2>
+            <p className="mt-3 max-w-[65ch]">
+              С какво помагат логопедът, психологът и ресурсният учител и кога
+              можете да се консултирате с тях, вижте на страница{" "}
+              <Link href="/za-roditelite/eplr" className="link-text">
+                Екип за подкрепа за личностно развитие
+              </Link>
+              .
+            </p>
             <ul className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:mt-10 lg:grid-cols-3 lg:gap-6">
               {specialists.map((person, index) => (
                 <li
@@ -176,7 +185,9 @@ export default function EkipPage() {
                   <p className="type-meta text-muted-foreground">
                     {person.role}
                   </p>
-                  {person.building || person.consultationHours ? (
+                  {person.building ||
+                  person.consultationHours ||
+                  person.phone ? (
                     <dl className="mt-4 space-y-2 border-t border-border pt-4">
                       {person.building ? (
                         <div>
@@ -189,6 +200,19 @@ export default function EkipPage() {
                           <dt className={FACT_LABEL}>Консултации</dt>
                           <dd className="tabular-nums">
                             {person.consultationHours}
+                          </dd>
+                        </div>
+                      ) : null}
+                      {person.phone ? (
+                        <div>
+                          <dt className={FACT_LABEL}>Телефон</dt>
+                          <dd>
+                            <a
+                              href={toTelHref(person.phone)}
+                              className={CONTACT_LINK}
+                            >
+                              {person.phone}
+                            </a>
                           </dd>
                         </div>
                       ) : null}
