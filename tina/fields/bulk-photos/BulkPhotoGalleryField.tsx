@@ -8,7 +8,7 @@ import {
   summarizeUpload,
   type PhotoUploader,
 } from "./bulk-photo-upload";
-import { installStrayFileDropGuard, isFileDrag } from "./stray-drop-guard";
+import { isFileDrag } from "./stray-drop-guard";
 import {
   formInstanceKey,
   watchFormSaveAndReset,
@@ -72,7 +72,6 @@ export function createBulkPhotoGalleryField({
       </BulkPhotoUpload>
     );
   }
-  if (typeof window !== "undefined") installStrayFileDropGuard(window);
   Object.assign(BulkPhotoGalleryField, {
     [BULK_PHOTO_UPLOAD_FOLDER]: uploadFolder,
   });
