@@ -341,6 +341,23 @@ describe("upload registry (state outside the list component)", () => {
     expect(done.notice).toBeUndefined();
   });
 
+  it("tells which form still has photos uploading, so its save can wait", async () => {
+    const registry = createBulkUploadRegistry();
+    const { store, flush } = deferredStore();
+    const run = registry.run("form-1::photos", [photo("a.jpg")], {
+      directory: "albums",
+      uploader: store,
+      onItem: () => undefined,
+    });
+
+    expect(registry.isUploading("form-1::")).toBe(true);
+    expect(registry.isUploading("form-2::")).toBe(false);
+
+    await flush();
+    await run;
+    expect(registry.isUploading("form-1::")).toBe(false);
+  });
+
   it("reports dropped files that are not photos without uploading anything", async () => {
     const registry = createBulkUploadRegistry();
     const persist = vi.fn();

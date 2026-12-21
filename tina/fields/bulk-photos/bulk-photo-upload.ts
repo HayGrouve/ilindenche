@@ -215,6 +215,10 @@ export function summarizeUpload(result: BulkUploadResult): string {
 /** The text shown while photos are still uploading and she drops or clicks again. */
 export const WAIT_FOR_UPLOAD_MESSAGE = "Изчакайте да завърши качването.";
 
+/** Save refused while photos are still uploading into the form. */
+export const SAVE_DURING_UPLOAD_MESSAGE =
+  "Снимките още се качват. Изчакайте да завърши качването и запазете отново.";
+
 function fileNameFromSrc(src: unknown): string {
   if (typeof src !== "string" || !src) return "";
   const last = src.split(/[?#]/)[0].split("/").pop() ?? "";
@@ -300,6 +304,13 @@ export function createBulkUploadRegistry() {
     },
     remindToWait,
     clearSummary,
+    /** True while any gallery whose key starts with `prefix` is uploading. */
+    isUploading(prefix: string): boolean {
+      for (const [key, state] of states) {
+        if (key.startsWith(prefix) && state.status === "uploading") return true;
+      }
+      return false;
+    },
     /** Forgets the summaries of every gallery whose key starts with `prefix`. */
     clearSummaries(prefix: string): void {
       for (const key of [...states.keys()]) {

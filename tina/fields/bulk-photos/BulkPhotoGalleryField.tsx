@@ -23,6 +23,16 @@ export const BULK_PHOTO_UPLOAD_FOLDER = Symbol.for("ilindenche.bulkPhotoUploadFo
 /** One registry for the whole admin: uploads outlive the list component. */
 const registry = createBulkUploadRegistry();
 
+/**
+ * True while photos are uploading into any gallery of this form. Tina saves
+ * the values as they were when Save was pressed and then resets the form to
+ * them, so photos that finish during a save would be dropped: the save is
+ * refused until the upload ends (tina/config.ts).
+ */
+export function isFormUploadingPhotos(form: object): boolean {
+  return registry.isUploading(`${formInstanceKey(form)}::`);
+}
+
 const TEXT_STYLE: React.CSSProperties = {
   margin: 0,
   fontSize: "12.5px",

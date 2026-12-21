@@ -24,7 +24,11 @@ import {
 } from "./fields/email-validation";
 import { setupAdmin } from "./admin";
 import { getSearchConfig } from "./search";
-import { createBulkPhotoGalleryField } from "./fields/bulk-photos/BulkPhotoGalleryField";
+import {
+  createBulkPhotoGalleryField,
+  isFormUploadingPhotos,
+} from "./fields/bulk-photos/BulkPhotoGalleryField";
+import { SAVE_DURING_UPLOAD_MESSAGE } from "./fields/bulk-photos/bulk-photo-upload";
 import { HiddenField } from "./fields/HiddenField";
 import {
   getDefaultWeeklyMenuItem,
@@ -435,6 +439,9 @@ function withRequiredFields(collections: Collection[]): Collection[] {
         // After the collection's own step, which may fill fields in (e.g. a
         // menu's period and Friday from its Monday).
         beforeSubmit: async (args) => {
+          if (args.form && isFormUploadingPhotos(args.form)) {
+            refuseSave(args.cms, [SAVE_DURING_UPLOAD_MESSAGE]);
+          }
           let values = args.values as Record<string, unknown>;
           const ownProblems: string[] = [];
           try {
