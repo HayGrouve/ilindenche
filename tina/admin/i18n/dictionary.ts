@@ -69,8 +69,9 @@ export const UI_TEXT_GROUPS: Record<string, readonly Entry[]> = {
       "Сесията Ви е изтекла. Моля, влезте отново.",
     ],
     [
+      // Also shown on a first visit, before she has signed in at all.
       "Your session has ended. Please sign in again to continue editing.",
-      "Сесията Ви е изтекла. Моля, влезте отново, за да продължите.",
+      "Моля, влезте, за да продължите.",
     ],
     ["Authentication Error", "Грешка при влизане"],
     ["Authentication cancelled", "Влизането беше прекъснато"],
