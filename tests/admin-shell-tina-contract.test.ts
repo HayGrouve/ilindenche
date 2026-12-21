@@ -99,4 +99,17 @@ describe("TinaCMS internals used by the editor shell", () => {
     // the form has been re-initialised and is clean again.
     expectInTina("setTimeout(() => {\n            navigate(");
   });
+
+  it("„Изход“, the Site heading and the menu backdrop (nav-narrow.ts, styles.ts)", () => {
+    // Log Out logs out first and reloads afterwards, hence the click guard.
+    expectInTina("await ((_d = cms.api.tina) == null ? void 0 : _d.authProvider.logout());");
+    expectInTina("window.location.href = new URL(window.location.href).pathname;");
+    expectInTina('React.createElement(LogOut, { className: "w-6 h-auto mr-2" }), " Log Out")');
+    expectInTina("OctagonAlert, Menu, FilePlus, LogOut,");
+    // The "Site" heading right before the list holding the Media Manager.
+    expectInTina('"h4", { className: "uppercase font-sans font-bold text-sm mb-3 mt-8 text-gray-700" }, "Site"), /* @__PURE__ */ React.createElement("ul"');
+    // The ✕ in the nav header toggles; the panel menu's backdrop only closes.
+    expectInTina('className: "fixed inset-0 z-menu"');
+    expectInTina("setMenuIsOpen(false);\n          },\n          className: \"w-full h-full bg-gradient-to-br");
+  });
 });

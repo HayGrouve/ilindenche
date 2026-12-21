@@ -19,7 +19,12 @@
  *   own category so its entry can be moved to the top with `order`.
  */
 
-import { START_HASH, START_SCREEN_NAME } from "./routes";
+import {
+  MEDIA_MANAGER_SCREEN_NAME,
+  screenHash,
+  START_HASH,
+  START_SCREEN_NAME,
+} from "./routes";
 
 export const SHELL_STYLE_ID = "ilindenche-admin-shell";
 
@@ -47,6 +52,16 @@ const PAGE = `${WRAPPER} > div.w-full.relative`;
  */
 export const START_ENTRY_SELECTOR = `:is(a[href="${START_HASH}"], button[value="${START_SCREEN_NAME}"])`;
 const START_LINK = START_ENTRY_SELECTOR;
+/** "Снимки и файлове", the only entry under Tina's "Site" heading here. */
+const MEDIA_ENTRY = `:is(a[href="${screenHash(MEDIA_MANAGER_SCREEN_NAME)}"], button[value="${MEDIA_MANAGER_SCREEN_NAME}"])`;
+/**
+ * The dimmed backdrop of the editing panel's menu (\`div.fixed.inset-0.z-menu\`
+ * holds a gradient \`div\` whose click closes the menu).
+ */
+export const PANEL_MENU_BACKDROP_SELECTOR =
+  "div.fixed.inset-0.z-menu > div.bg-gradient-to-br";
+/** Width of the opened sidebar below the desktop width. */
+const NARROW_NAV_WIDTH = "min(20rem, 85vw)";
 const LIST_TABLE = "div.w-full.overflow-x-auto > table.table-auto";
 const MEDIA_PREVIEW =
   "div.shrink-0.h-full.flex.flex-col.items-start.overflow-y-auto.border-l";
@@ -81,9 +96,26 @@ export const SHELL_CSS = `
     bottom: 0;
     left: 0;
     z-index: 40;
-    width: min(20rem, 85vw);
+    width: ${NARROW_NAV_WIDTH};
     max-width: none !important;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  }
+  /* Form fields set z-index 999 (\`div.relative.w-full.px-2.mb-5\`), which
+     put them above the opened nav; keep the page's layers to itself. */
+  ${PAGE} {
+    isolation: isolate;
+  }
+  /* Dimmed backdrop right of it; a click on it closes the nav
+     (nav-narrow.ts: closeOverlayNav). */
+  ${NAV}:not(.hidden)::after {
+    content: "";
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    left: ${NARROW_NAV_WIDTH};
+    background: rgba(17, 24, 39, 0.45);
+    cursor: pointer;
   }
 }
 /* "Начало" first in the nav, without the category heading. */
@@ -96,6 +128,14 @@ ${ANY_NAV} div:has(> ul ${START_LINK}) > h4 {
 }
 ${ANY_NAV} ${START_LINK} {
   font-weight: 600;
+}
+/* Tina's "Site" heading ("САЙТ") stands over "Снимки и файлове" alone; drop
+   it and keep the gap that sets the entry apart from the collections. */
+${ANY_NAV} h4:has(+ ul > li ${MEDIA_ENTRY}) {
+  display: none;
+}
+${ANY_NAV} h4 + ul:has(> li ${MEDIA_ENTRY}) {
+  margin-top: 2rem;
 }
 /* Version line and "See latest Releases" (optOutOfUpdateCheck only hides
    the update check itself); "what is a collection" docs link. */

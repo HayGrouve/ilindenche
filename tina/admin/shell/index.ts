@@ -14,13 +14,19 @@ import {
   START_SCREEN_NAME,
 } from "./routes";
 import { StartScreen } from "./start-screen";
-import { closeNavAfterPick, routeStartEntry } from "./nav-narrow";
+import {
+  closeNavAfterPick,
+  closeOverlayNav,
+  guardLogout,
+  routeStartEntry,
+} from "./nav-narrow";
 import {
   ANY_NAV_SELECTOR,
   DESKTOP_MIN_WIDTH,
   ensureShellStyles,
   NAV_SELECTOR,
   NEW_DOCUMENT_ATTRIBUTE,
+  PANEL_MENU_BACKDROP_SELECTOR,
 } from "./styles";
 import {
   anyFormHasUnsavedChanges,
@@ -82,8 +88,13 @@ export function installAdminShell(cms: TinaCMS): void {
     buttonSelector: `button[value="${START_SCREEN_NAME}"]`,
     startHash: START_HASH,
   });
+  closeOverlayNav(document, window, {
+    navSelector: NAV_SELECTOR,
+    desktopMinWidth: DESKTOP_MIN_WIDTH,
+    panelMenuBackdropSelector: PANEL_MENU_BACKDROP_SELECTOR,
+  });
 
-  installHistoryGuard(window, {
+  const guard = installHistoryGuard(window, {
     hasUnsavedChanges: () => {
       const forms = (
         currentCms as unknown as
@@ -95,6 +106,10 @@ export function installAdminShell(cms: TinaCMS): void {
     confirmLeave: (message) => window.confirm(message),
     rewriteUrl: toStartScreen,
     onNavigated: markNewDocumentRoute,
+  });
+  guardLogout(document, {
+    navSelector: ANY_NAV_SELECTOR,
+    confirmLeavingPage: guard.confirmLeavingPage,
   });
   markNewDocumentRoute(window.location.href);
 

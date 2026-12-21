@@ -186,6 +186,19 @@ export interface HistoryGuardOptions {
 /** Remove everything `installHistoryGuard` added. */
 export type Uninstall = () => void;
 
+export interface HistoryGuard {
+  uninstall: Uninstall;
+  /**
+   * For actions that leave the page without a URL change the guard can see
+   * first (Tina's „Изход“ logs out, then reloads): asks if there are unsaved
+   * edits. On "yes" the page may unload without the browser's own prompt.
+   */
+  confirmLeavingPage(): boolean;
+}
+
+/** How long after "leave anyway" the page may unload without asking. */
+const UNLOAD_ALLOWED_MS = 15000;
+
 /**
  * After "leave anyway", Tina may still change the URL a few times while the
  * old form is being torn down; do not ask again during that moment.
@@ -195,11 +208,12 @@ const BYPASS_MS = 1500;
 export function installHistoryGuard(
   win: Window,
   options: HistoryGuardOptions
-): Uninstall {
+): HistoryGuard {
   const history = win.history;
   const originalPush = history.pushState;
   const originalReplace = history.replaceState;
   let bypassUntil = 0;
+  let unloadAllowedUntil = 0;
   let current = { url: win.location.href, state: history.state as unknown };
 
   const pathOf = (url: string | URL | null | undefined) =>
@@ -246,6 +260,7 @@ export function installHistoryGuard(
   win.addEventListener("popstate", onPopState, true);
 
   const onBeforeUnload = (event: BeforeUnloadEvent) => {
+    if (Date.now() < unloadAllowedUntil) return;
     if (!options.hasUnsavedChanges()) return;
     event.preventDefault();
     // Older browsers show (or at least need) a returnValue.
@@ -253,10 +268,19 @@ export function installHistoryGuard(
   };
   win.addEventListener("beforeunload", onBeforeUnload);
 
-  return () => {
-    history.pushState = originalPush;
-    history.replaceState = originalReplace;
-    win.removeEventListener("popstate", onPopState, true);
-    win.removeEventListener("beforeunload", onBeforeUnload);
+  return {
+    uninstall: () => {
+      history.pushState = originalPush;
+      history.replaceState = originalReplace;
+      win.removeEventListener("popstate", onPopState, true);
+      win.removeEventListener("beforeunload", onBeforeUnload);
+    },
+    confirmLeavingPage: () => {
+      if (!options.hasUnsavedChanges()) return true;
+      if (!options.confirmLeave(UNSAVED_CHANGES_MESSAGE)) return false;
+      bypassUntil = Date.now() + BYPASS_MS;
+      unloadAllowedUntil = Date.now() + UNLOAD_ALLOWED_MS;
+      return true;
+    },
   };
 }
