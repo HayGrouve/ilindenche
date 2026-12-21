@@ -75,6 +75,49 @@ describe("translateTree", () => {
     expect(root.innerHTML).toBe(before);
   });
 
+  it("keeps entry titles in a list table but translates the table's controls", () => {
+    root.innerHTML = `
+      <table>
+        <thead><tr><th>Title</th><th>Filename</th><th></th></tr></thead>
+        <tbody><tr>
+          <td><a><span>Save</span><span>content/events/save.mdx</span></a></td>
+          <td><span title="Delete">Delete</span></td>
+          <td><button aria-label="More options">Edit</button></td>
+        </tr></tbody>
+      </table>`;
+    translateTree(root);
+    const [title, file, menu] = root.querySelectorAll("tbody td");
+    expect([...root.querySelectorAll("th")].map((th) => th.textContent)).toEqual([
+      "Заглавие",
+      "Име на файла",
+      "",
+    ]);
+    expect(title.textContent).toBe("Savecontent/events/save.mdx");
+    expect(file.textContent).toBe("Delete");
+    expect(file.querySelector("span")!.title).toBe("Delete");
+    expect(menu.querySelector("button")!.textContent).toBe("Редактиране");
+    expect(menu.querySelector("button")!.getAttribute("aria-label")).toBe("Още действия");
+  });
+
+  it("names reference-picker groups after the collection label", () => {
+    root.innerHTML = `
+      <div cmdk-group><div cmdk-group-heading>project</div>
+        <div cmdk-item>project</div></div>`;
+    translateTree(root);
+    expect(root.querySelector("[cmdk-group-heading]")!.textContent).toBe("Проекти");
+    // Only the heading: anywhere else "project" is not Tina's text.
+    expect(root.querySelector("[cmdk-item]")!.textContent).toBe("project");
+  });
+
+  it("stops CSS title-casing of translated labels", () => {
+    root.innerHTML = `<button class="capitalize">Media</button><span class="capitalize">events</span>`;
+    translateTree(root);
+    const [button, folder] = root.children as unknown as HTMLElement[];
+    expect(button.textContent).toBe("Снимки и файлове");
+    expect(button.style.textTransform).toBe("none");
+    expect(folder.style.textTransform).toBe("");
+  });
+
   it("is idempotent", () => {
     root.innerHTML = `<p>Unsaved changes</p><span title="View file history" aria-label="Back to Събития">Back to Събития</span>`;
     translateTree(root);
@@ -98,6 +141,19 @@ describe("observeUiText", () => {
     root.append(dialog);
     await settle();
     expect(dialog.textContent).toBe("Преименуване на bannerОтказ");
+  });
+
+  it("leaves a list row's title alone when it is added later", async () => {
+    root.innerHTML = `<table><tbody></tbody></table>`;
+    translator = observeUiText(root);
+    root.querySelector("tbody")!.innerHTML = `<tr><td><a>Save</a></td><td><button>Delete</button></td></tr>`;
+    await settle();
+    expect(root.querySelector("a")!.textContent).toBe("Save");
+    expect(root.querySelector("button")!.textContent).toBe("Изтриване");
+
+    root.querySelector("a")!.firstChild!.nodeValue = "Reset";
+    await settle();
+    expect(root.querySelector("a")!.textContent).toBe("Reset");
   });
 
   it("translates text and attributes that React changes later", async () => {
