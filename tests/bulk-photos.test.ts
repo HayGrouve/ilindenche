@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next-tinacms-s3", () => ({
   TinaCloudS3MediaStore: class {
@@ -8,7 +8,10 @@ vi.mock("next-tinacms-s3", () => ({
 
 import { slugifyBg } from "../src/lib/slugify-bg";
 import {
+  createBulkUploadRegistry,
+  galleryItemLabel,
   MAX_BULK_PHOTO_MB,
+  WAIT_FOR_UPLOAD_MESSAGE,
   sortPhotoFiles,
   summarizeUpload,
   toGalleryItem,
@@ -19,6 +22,11 @@ import {
 } from "../tina/fields/bulk-photos/bulk-photo-upload";
 
 const MB = 1024 * 1024;
+
+beforeEach(() => {
+  // Failed uploads are logged for debugging; keep the test output clean.
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
 
 function photo(name: string, type = "image/jpeg", size = 2 * MB): PhotoFile {
   return { name, type, size };
@@ -136,8 +144,9 @@ describe("uploadPhotos", () => {
     expect(result.added).toBe(2);
     expect(result.problems.map((p) => p.fileName)).toEqual(["c.gif", "b.jpg"]);
     expect(result.problems[1].message).toBe(
-      "„b.jpg“ не беше качена. Неочаквана грешка при качване на файла в R2."
+      "„b.jpg“ не беше качена. Проверете интернет връзката и опитайте отново."
     );
+    expect(console.error).toHaveBeenCalled();
     expect(summarizeUpload(result)).toBe(
       "Добавени са 2 снимки, 2 файла не бяха добавени. Запазете промените, за да се появят на сайта."
     );
@@ -145,10 +154,26 @@ describe("uploadPhotos", () => {
 });
 
 describe("messages", () => {
-  it("explains a browser network error in Bulgarian", () => {
-    expect(uploadFailedMessage("a.jpg", new TypeError("Failed to fetch"))).toBe(
-      "„a.jpg“ не беше качена. Проверете интернет връзката и опитайте отново."
-    );
+  it("turns every upload error into a fixed Bulgarian sentence, never the raw text", () => {
+    const generic =
+      "„a.jpg“ не беше качена. Проверете интернет връзката и опитайте отново.";
+    expect(uploadFailedMessage("a.jpg", new TypeError("Failed to fetch"))).toBe(generic);
+    expect(
+      uploadFailedMessage("a.jpg", new Error("Грешка при качване: 'Access Denied'"))
+    ).toBe(generic);
+    expect(uploadFailedMessage("a.jpg", "boom")).toBe(generic);
+    expect(
+      uploadFailedMessage(
+        "a.jpg",
+        new Error("Неуспешна обработка на снимката за премахване на метаданни (EXIF).")
+      )
+    ).toBe("„a.jpg“ не можа да бъде обработена. Опитайте с друга снимка.");
+    expect(
+      uploadFailedMessage("a.jpg", new Error("Файлът „a.jpg“ е твърде голям (25 MB)."))
+    ).toContain("твърде голяма дори след смаляване");
+    expect(
+      uploadFailedMessage("a.tif", new Error("Поддържат се само снимки във формат JPEG"))
+    ).toContain("JPEG, PNG или WebP");
   });
 
   it("summarises single and empty results", () => {
@@ -161,5 +186,137 @@ describe("messages", () => {
         problems: [{ fileName: "a.gif", message: "x" }],
       })
     ).toBe("Снимката не беше добавена.");
+  });
+});
+
+describe("galleryItemLabel", () => {
+  it("uses the caption, else the photo's number and file name", () => {
+    expect(galleryItemLabel({ src: "x.jpg", caption: "  Пролет " }, 0)).toBe("Пролет");
+    expect(
+      galleryItemLabel(
+        { src: "https://media.ilindenche.net/events/%D0%B4%D0%B5%D0%BD-ab12.webp" },
+        2
+      )
+    ).toBe("Снимка 3 · ден-ab12.webp");
+    expect(galleryItemLabel({}, 4)).toBe("Снимка 5");
+    expect(galleryItemLabel(undefined, -1)).toBe("Снимка");
+  });
+});
+
+describe("upload registry (state outside the list component)", () => {
+  function deferredStore() {
+    const pending: (() => void)[] = [];
+    const store: PhotoUploader<PhotoFile> = {
+      persist: (media) =>
+        new Promise((resolve) => {
+          pending.push(() =>
+            resolve(
+              media.map(({ directory, file }) => ({
+                src: `https://pub-1.r2.dev/${directory}/${file.name}`,
+              }))
+            )
+          );
+        }),
+    };
+    const flush = async () => {
+      while (pending.length === 0) await Promise.resolve();
+      pending.shift()?.();
+      await Promise.resolve();
+    };
+    return { store, flush };
+  }
+
+  it("counts only accepted photos from the start and keeps progress for a remount", async () => {
+    const registry = createBulkUploadRegistry();
+    const { store, flush } = deferredStore();
+    const items: unknown[] = [];
+    const run = registry.run(
+      "form-a::gallery",
+      [photo("a.jpg"), photo("b.gif", "image/gif"), photo("c.png", "image/png")],
+      { directory: "events", uploader: store, onItem: (item) => items.push(item) }
+    );
+
+    expect(registry.get("form-a::gallery")).toEqual({
+      status: "uploading",
+      current: 1,
+      total: 2,
+    });
+    // Another gallery (or another form) is not affected.
+    expect(registry.get("form-b::gallery")).toEqual({ status: "idle" });
+
+    await flush();
+    expect(registry.get("form-a::gallery")).toMatchObject({ current: 2, total: 2 });
+    await flush();
+    await run;
+
+    const done = registry.get("form-a::gallery");
+    expect(done.status).toBe("done");
+    if (done.status !== "done") return;
+    expect(done.result.added).toBe(2);
+    expect(done.result.problems.map((p) => p.fileName)).toEqual(["b.gif"]);
+    expect(items).toEqual([
+      { src: "https://media.ilindenche.net/events/a.jpg" },
+      { src: "https://media.ilindenche.net/events/c.png" },
+    ]);
+  });
+
+  it("refuses a second upload while one runs and asks her to wait", async () => {
+    const registry = createBulkUploadRegistry();
+    const { store, flush } = deferredStore();
+    const listener = vi.fn();
+    registry.subscribe(listener);
+    const first = registry.run("f::gallery", [photo("a.jpg")], {
+      directory: "events",
+      uploader: store,
+      onItem: () => undefined,
+    });
+
+    const second = await registry.run("f::gallery", [photo("b.jpg")], {
+      directory: "events",
+      uploader: store,
+      onItem: () => undefined,
+    });
+    expect(second).toBe(false);
+    expect(registry.remindToWait("f::gallery")).toBe(true);
+    expect(registry.get("f::gallery")).toMatchObject({
+      status: "uploading",
+      notice: WAIT_FOR_UPLOAD_MESSAGE,
+    });
+    expect(listener).toHaveBeenCalled();
+
+    await flush();
+    await first;
+    expect(registry.remindToWait("f::gallery")).toBe(false);
+    const done = registry.get("f::gallery");
+    expect(done.status === "done" && done.result.added).toBe(1);
+    expect(done.notice).toBeUndefined();
+  });
+
+  it("reports dropped files that are not photos without uploading anything", async () => {
+    const registry = createBulkUploadRegistry();
+    const persist = vi.fn();
+    await registry.run(
+      "f::photos",
+      [photo("menu.pdf", "application/pdf"), photo("IMG_1.HEIC", "image/heic")],
+      { directory: "albums", uploader: { persist }, onItem: () => undefined }
+    );
+    expect(persist).not.toHaveBeenCalled();
+    const done = registry.get("f::photos");
+    expect(done.status === "done" && done.result).toMatchObject({ added: 0 });
+    expect(
+      done.status === "done" && done.result.problems.map((p) => p.fileName)
+    ).toEqual(["menu.pdf", "IMG_1.HEIC"]);
+  });
+
+  it("clears the summary once the form is saved or reset", async () => {
+    const registry = createBulkUploadRegistry();
+    await registry.run("f::gallery", [photo("a.jpg")], {
+      directory: "events",
+      uploader: fakeStore().store,
+      onItem: () => undefined,
+    });
+    expect(registry.get("f::gallery").status).toBe("done");
+    registry.clearSummary("f::gallery");
+    expect(registry.get("f::gallery")).toEqual({ status: "idle" });
   });
 });

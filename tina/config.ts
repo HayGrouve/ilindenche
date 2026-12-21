@@ -322,12 +322,10 @@ function createGalleryField(
     list: true,
     ui: {
       // Tina's usual list plus „Добавете няколко снимки“ (upload many at once).
+      // Also names each photo by caption, else „Снимка 3 · file.webp“.
       component: createBulkPhotoGalleryField({
         uploadFolder,
         consentNote: GDPR_PHOTO_CONSENT_NOTE,
-      }),
-      itemProps: (item) => ({
-        label: item?.caption || "Снимка",
       }),
     },
     fields: [

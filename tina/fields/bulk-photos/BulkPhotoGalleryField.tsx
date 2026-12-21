@@ -1,18 +1,21 @@
 import * as React from "react";
-import { GroupListField, useCMS } from "tinacms";
+import { Button, GroupListField, useCMS } from "tinacms";
 import {
   BULK_PHOTO_ACCEPT,
+  createBulkUploadRegistry,
+  galleryItemLabel,
   MAX_BULK_PHOTO_MB,
   summarizeUpload,
-  uploadPhotos,
-  type BulkUploadResult,
   type PhotoUploader,
 } from "./bulk-photo-upload";
 
 type GroupListProps = React.ComponentProps<typeof GroupListField>;
 
-const GREEN = "#1A6340";
-const INK = "#132E20";
+/** Marks a gallery list component, so tests can check every gallery has it. */
+export const BULK_PHOTO_UPLOAD_FOLDER = Symbol.for("ilindenche.bulkPhotoUploadFolder");
+
+/** One registry for the whole admin: uploads outlive the list component. */
+const registry = createBulkUploadRegistry();
 
 const TEXT_STYLE: React.CSSProperties = {
   margin: 0,
@@ -33,17 +36,29 @@ export function createBulkPhotoGalleryField({
   consentNote,
 }: {
   uploadFolder: string;
-  /** Shown right under the button (the GDPR consent reminder). */
+  /** Shown once, right under the button (the GDPR consent reminder). */
   consentNote: string;
 }) {
   // Tina passes its list props (`form`, `tinaForm`, …) to a custom list
   // component, but the schema type only promises `field`, `input` and `meta`.
   function BulkPhotoGalleryField(schemaProps: object) {
     const props = schemaProps as GroupListProps;
+    const items: unknown[] = Array.isArray(props.input.value)
+      ? props.input.value
+      : [];
+    const field = {
+      ...props.field,
+      // The consent note is shown at the button instead of under the label.
+      description: undefined,
+      itemProps: (item: object) => ({
+        label: galleryItemLabel(item, items.indexOf(item)),
+      }),
+    };
     return (
       <div style={{ width: "100%", minWidth: 0 }}>
-        <GroupListField {...props} />
+        <GroupListField {...props} field={field} />
         <BulkPhotoUpload
+          uploadKey={`${props.tinaForm.id}::${props.field.name}`}
           uploadFolder={uploadFolder}
           consentNote={consentNote}
           fieldName={props.field.name}
@@ -52,65 +67,96 @@ export function createBulkPhotoGalleryField({
       </div>
     );
   }
+  Object.assign(BulkPhotoGalleryField, {
+    [BULK_PHOTO_UPLOAD_FOLDER]: uploadFolder,
+  });
   return BulkPhotoGalleryField;
 }
 
+interface FinalFormLike {
+  mutators: { push: (name: string, value: unknown) => void };
+  subscribe: (
+    listener: (state: { pristine?: boolean }) => void,
+    subscription: { pristine: true }
+  ) => () => void;
+  getState: () => { pristine?: boolean };
+}
+
 function BulkPhotoUpload({
+  uploadKey,
   uploadFolder,
   consentNote,
   fieldName,
   form,
 }: {
+  uploadKey: string;
   uploadFolder: string;
   consentNote: string;
   fieldName: string;
-  form: GroupListProps["form"];
+  form: FinalFormLike;
 }) {
   const cms = useCMS();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const noteId = React.useId();
-  const [progress, setProgress] = React.useState<{
-    current: number;
-    total: number;
-  } | null>(null);
-  const [result, setResult] = React.useState<BulkUploadResult | null>(null);
   const [isDragOver, setIsDragOver] = React.useState(false);
-  const isUploading = progress !== null;
-  /** Blocks a second drop that arrives before React re-renders. */
-  const busyRef = React.useRef(false);
+  const state = React.useSyncExternalStore(
+    registry.subscribe,
+    () => registry.get(uploadKey),
+    () => registry.get(uploadKey)
+  );
+  const isUploading = state.status === "uploading";
 
-  const startUpload = async (fileList: FileList | null) => {
+  // Saving or resetting the form makes it pristine again: the summary
+  // („Запазете промените…“) is then out of date.
+  React.useEffect(() => {
+    const current = registry.get(uploadKey);
+    if (
+      form.getState().pristine &&
+      current.status === "done" &&
+      current.result.added > 0
+    ) {
+      registry.clearSummary(uploadKey);
+    }
+    let wasPristine: boolean | undefined;
+    return form.subscribe(
+      ({ pristine }) => {
+        if (wasPristine === false && pristine) registry.clearSummary(uploadKey);
+        wasPristine = pristine;
+      },
+      { pristine: true }
+    );
+  }, [form, uploadKey]);
+
+  const startUpload = (fileList: FileList | null) => {
     const files = fileList ? Array.from(fileList) : [];
-    if (files.length === 0 || busyRef.current) return;
-    busyRef.current = true;
-    setResult(null);
-    setProgress({ current: 0, total: files.length });
-    const store = cms.media.store as { parse?: PhotoUploader["parse"] };
+    const store = cms.media.store;
     const uploader: PhotoUploader = {
-      persist: (media) => cms.media.persist(media),
+      // The store itself, not cms.media.persist: that one also opens Tina's
+      // English "Failed to upload file(s)" alert for every failed photo,
+      // while the list below already explains each failure in Bulgarian.
+      persist: async (media) => {
+        const uploaded = await store.persist(media);
+        cms.events.dispatch({
+          type: "media:upload:success",
+          uploaded: media,
+          media: uploaded,
+        });
+        return uploaded;
+      },
       parse:
-        typeof store?.parse === "function"
-          ? (media) => store.parse?.(media)
+        typeof store.parse === "function"
+          ? (media) => store.parse?.(media as Parameters<NonNullable<typeof store.parse>>[0])
           : undefined,
     };
-    try {
-      const outcome = await uploadPhotos({
-        files,
-        directory: uploadFolder,
-        uploader,
-        onProgress: (current, total) => setProgress({ current, total }),
-        onItem: (item) => form.mutators.push(fieldName, item),
-      });
-      setResult(outcome);
-    } finally {
-      busyRef.current = false;
-      setProgress(null);
-    }
+    return registry.run(uploadKey, files, {
+      directory: uploadFolder,
+      uploader,
+      onItem: (item) => form.mutators.push(fieldName, item),
+    });
   };
 
   const onInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const { files } = event.target;
-    void startUpload(files).finally(() => {
+    void startUpload(event.target.files).finally(() => {
       // Lets the same photos be chosen again after a failure.
       if (inputRef.current) inputRef.current.value = "";
     });
@@ -129,6 +175,11 @@ function BulkPhotoUpload({
     if (!isUploading) setIsDragOver(true);
   };
 
+  const onButtonClick = () => {
+    if (registry.remindToWait(uploadKey)) return;
+    inputRef.current?.click();
+  };
+
   return (
     <div
       data-bulk-photo-upload={fieldName}
@@ -141,13 +192,13 @@ function BulkPhotoUpload({
         margin: "-8px 8px 20px",
         width: "calc(100% - 16px)",
         padding: "12px",
-        borderRadius: "10px",
-        border: `1.5px dashed ${isDragOver ? GREEN : "#C8D9CE"}`,
-        backgroundColor: isDragOver ? "#E6F2EA" : "#F6FAF7",
+        borderRadius: "6px",
+        border: `1.5px dashed ${isDragOver ? "#C2410C" : "#E5E7EB"}`,
+        backgroundColor: isDragOver ? "#FFF7ED" : "#FFFFFF",
         display: "flex",
         flexDirection: "column",
         gap: "8px",
-        color: INK,
+        color: "#374151",
       }}
     >
       <input
@@ -160,27 +211,30 @@ function BulkPhotoUpload({
         aria-hidden="true"
         style={{ display: "none" }}
       />
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 12px" }}>
-        <button
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: "8px 12px",
+        }}
+      >
+        {/* Tina's own primary (Save) button style. Not `disabled` while
+            uploading, so a click can still explain why nothing happens. */}
+        <Button
           type="button"
-          onClick={() => inputRef.current?.click()}
-          disabled={isUploading}
+          variant="primary"
+          size="small"
+          onClick={onButtonClick}
+          aria-disabled={isUploading || undefined}
           aria-describedby={noteId}
-          style={{
-            padding: "8px 14px",
-            borderRadius: "999px",
-            border: "none",
-            backgroundColor: isUploading ? "#94A3B8" : GREEN,
-            color: "#FFFFFF",
-            fontSize: "13px",
-            fontWeight: 600,
-            cursor: isUploading ? "wait" : "pointer",
-          }}
+          className={isUploading ? "opacity-70 cursor-wait" : ""}
         >
           Добавете няколко снимки
-        </button>
-        <span style={{ ...TEXT_STYLE, color: "#475569" }}>
-          или пуснете снимките тук (JPEG, PNG или WebP, до {MAX_BULK_PHOTO_MB} MB)
+        </Button>
+        <span style={{ ...TEXT_STYLE, color: "#6B7280" }}>
+          …или плъзнете снимките тук (JPEG, PNG или WebP, до {MAX_BULK_PHOTO_MB}{" "}
+          MB)
         </span>
       </div>
       <p
@@ -197,13 +251,18 @@ function BulkPhotoUpload({
         {consentNote}
       </p>
       <div role="status" aria-live="polite" style={TEXT_STYLE}>
-        {progress
-          ? `Качване ${Math.max(progress.current, 1)} от ${progress.total}…`
-          : result
-            ? summarizeUpload(result)
+        {state.status === "uploading"
+          ? `Качване ${state.current} от ${state.total}…`
+          : state.status === "done"
+            ? summarizeUpload(state.result)
             : null}
+        {state.notice ? (
+          <strong style={{ display: "block", fontWeight: 600 }}>
+            {state.notice}
+          </strong>
+        ) : null}
       </div>
-      {result && result.problems.length > 0 ? (
+      {state.status === "done" && state.result.problems.length > 0 ? (
         <ul
           role="alert"
           style={{
@@ -213,7 +272,7 @@ function BulkPhotoUpload({
             color: "#B91C1C",
           }}
         >
-          {result.problems.map((problem, index) => (
+          {state.result.problems.map((problem, index) => (
             <li key={`${problem.fileName}-${index}`}>{problem.message}</li>
           ))}
         </ul>
