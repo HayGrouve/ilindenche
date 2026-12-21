@@ -55,7 +55,7 @@ pnpm tina:dev
 | `pnpm typecheck` | Run TypeScript (`tsc --noEmit`) |
 | `pnpm lint` | Run ESLint |
 | `pnpm test` | Run the Vitest code tests (also run by CI on pull requests) |
-| `pnpm test:content` | Check the migrated content itself; a normal CMS edit may fail it, so it never blocks publishing |
+| `pnpm test:content` | Check the published content itself (also run after each push to `main` as an alert); a normal CMS edit may fail it, so it never blocks publishing |
 | `pnpm migrate:content` | Re-run live content migration scraper from `ilindenche.net` |
 | `pnpm r2:upload` | Upload staged media in `scripts/media-manifest.json` to Cloudflare R2 (`--dry-run` / `--patch-content`) |
 

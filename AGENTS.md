@@ -9,7 +9,7 @@ Global stack, CLI, and git workflow rules come from `~/projects/agent-home/rules
 ## Commands
 - Dev: `pnpm dev`
 - Typecheck / lint: `pnpm typecheck` / `pnpm lint`
-- Test: `pnpm test` (code), `pnpm test:content` (migrated content, by hand)
+- Test: `pnpm test` (code), `pnpm test:content` (published content; also run after each push to `main` by `.github/workflows/content-check.yml`)
 
 ## Project-Specific Conventions
-- **Tests in `tests/` must pass whatever staff publish, change or delete.** Use made-up data (`tests/fixtures/`); checks of what is published go in `tests/content/`. CI runs on pull requests only, because the CMS saves straight to `main`.
+- **Tests in `tests/` must pass whatever staff publish, change or delete.** Use made-up data (`tests/fixtures/`); checks of what is published go in `tests/content/`. CI (`ci.yml`) runs on pull requests only, because the CMS saves straight to `main`. `content-check.yml` runs `tests/content/` after pushes to `main` as an alert only; never make it a required check.
