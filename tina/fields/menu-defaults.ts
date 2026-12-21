@@ -1,5 +1,6 @@
 import { CANONICAL_DAY_META } from "../../src/lib/menu-parser";
 import { toSofiaCalendarDate } from "../../src/lib/sofia-date";
+import { getMenuMondayIso } from "../../src/lib/menu-week";
 import type { DayKey } from "../../src/lib/types";
 
 function pad2(value: number): string {
@@ -83,13 +84,20 @@ function isCanonicalDayKey(value: string | undefined): value is DayKey {
   );
 }
 
+/** The most weeks ahead a new menu skips over weeks that already have one. */
+const MAX_WEEKS_AHEAD = 52;
+
 /**
  * Returns sensible defaults for a new WeeklyMenu document in TinaCMS:
- * Monday–Friday of the current work week (or the upcoming week on Sat/Sun).
- * The bread notes stay empty: they differ from week to week and would be
- * published unchecked.
+ * Monday–Friday of the first week from the current work week on (the upcoming
+ * week on Sat/Sun) that has no menu yet among `savedMenus`. So after this
+ * week's menu is in, „Add File“ opens on next week. The bread notes stay
+ * empty: they differ from week to week and would be published unchecked.
  */
-export function getDefaultWeeklyMenuItem(now: Date = new Date()): {
+export function getDefaultWeeklyMenuItem(
+  now: Date = new Date(),
+  savedMenus: readonly { weekStart: string }[] = []
+): {
   weekStart: string;
   weekEnd: string;
   weekLabel: string;
@@ -101,7 +109,24 @@ export function getDefaultWeeklyMenuItem(now: Date = new Date()): {
   const jsDay = safeNow.getDay(); // 0 = Sun, 1 = Mon, ..., 5 = Fri, 6 = Sat
 
   // Mon–Fri -> this week's Monday; Sat (+2) and Sun (+1) -> upcoming Monday
-  const offsetToMonday = jsDay === 0 ? 1 : jsDay === 6 ? 2 : 1 - jsDay;
+  let offsetToMonday = jsDay === 0 ? 1 : jsDay === 6 ? 2 : 1 - jsDay;
+
+  const takenMondays = new Set(
+    savedMenus.flatMap((menu) => {
+      const weekStart = readSofiaDate(menu.weekStart);
+      return weekStart ? [getMenuMondayIso({ weekStart })] : [];
+    })
+  );
+  for (
+    let weeks = 0;
+    weeks < MAX_WEEKS_AHEAD &&
+    takenMondays.has(
+      formatLocalIsoDate(new Date(year, month, day + offsetToMonday, 12))
+    );
+    weeks += 1
+  ) {
+    offsetToMonday += 7;
+  }
 
   const monday = new Date(year, month, day + offsetToMonday, 12, 0, 0, 0);
   const friday = new Date(year, month, day + offsetToMonday + 4, 12, 0, 0, 0);

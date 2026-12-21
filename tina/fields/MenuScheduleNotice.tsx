@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useCMS, type Form } from "tinacms";
 import { getSofiaDateIso } from "../../src/lib/sofia-date";
-import { normalizeWeekDates } from "./menu-defaults";
+import { getDefaultWeeklyMenuItem, normalizeWeekDates } from "./menu-defaults";
 import {
   describeMenuSchedule,
   getMenuSlug,
@@ -28,9 +28,13 @@ function readEditedMenu(form: Form): EditedMenu {
     weekEnd: values.weekEnd,
     weekLabel: values.weekLabel,
     days: values.days,
+    pdfKindergarten: values.pdfKindergarten,
+    pdfNursery: values.pdfNursery,
     slug: form.crudType === "create" ? undefined : getMenuSlug(form.path),
     savedWeekStart: initialValues?.weekStart,
     savedDays: initialValues?.days,
+    savedPdfKindergarten: initialValues?.pdfKindergarten,
+    savedPdfNursery: initialValues?.pdfNursery,
     isUntouched:
       form.crudType === "create" &&
       Object.keys(dirtyFields).every((name) => name === "filename"),
@@ -50,6 +54,25 @@ function syncNewMenuFilename(form: Form): void {
   }
 }
 
+/**
+ * A new menu form opened before the saved menus were known (e.g. a reload on
+ * the form) starts on this week even when it has a menu. Once they are
+ * known, move the untouched form to the first week without one. A duplicate
+ * keeps its dates: the notice tells her what to change.
+ */
+function moveUntouchedNewMenuToFreeWeek(form: Form, saved: readonly SavedMenu[]): void {
+  const initialValues = form.initialValues as { days?: unknown } | undefined;
+  if (!readEditedMenu(form).isUntouched || Array.isArray(initialValues?.days)) {
+    return;
+  }
+  const free = getDefaultWeeklyMenuItem(new Date(), saved);
+  const { weekStart } = normalizeWeekDates((form.values ?? {}) as EditedMenu);
+  if (weekStart === free.weekStart) return;
+  form.change("weekStart", free.weekStart);
+  form.change("weekEnd", free.weekEnd);
+  form.change("weekLabel", free.weekLabel);
+}
+
 /** Says when the site shows the menu in the form, and what it shows now. */
 export function MenuScheduleNotice({ form }: { form: Form }) {
   const cms = useCMS();
@@ -61,13 +84,17 @@ export function MenuScheduleNotice({ form }: { form: Form }) {
   React.useEffect(() => {
     let isCurrent = true;
     loadSavedMenus(cms).then(
-      (menus) => isCurrent && setSaved(menus),
+      (menus) => {
+        if (!isCurrent) return;
+        moveUntouchedNewMenuToFreeWeek(form, menus);
+        setSaved(menus);
+      },
       () => isCurrent && setSaved(null)
     );
     return () => {
       isCurrent = false;
     };
-  }, [cms, savedAt]);
+  }, [cms, form, savedAt]);
 
   React.useEffect(
     () =>

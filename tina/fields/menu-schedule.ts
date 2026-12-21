@@ -5,6 +5,7 @@ import {
   pickOneMenuPerWeek,
   selectMenuWeek,
 } from "../../src/lib/menu-week";
+import { toCanonicalMediaUrls } from "../../src/lib/media-url";
 import { toSofiaCalendarDate } from "../../src/lib/sofia-date";
 import { parseDayMonthString } from "./menu-defaults";
 
@@ -13,6 +14,8 @@ export interface SavedMenu {
   /** File name without the extension. */
   slug: string;
   weekStart: string;
+  pdfKindergarten?: string;
+  pdfNursery?: string;
 }
 
 /** The menu in the open form. */
@@ -23,9 +26,13 @@ export interface EditedMenu {
   weekEnd?: unknown;
   weekLabel?: unknown;
   days?: unknown;
-  /** First day and days as they were saved before the edits. */
+  pdfKindergarten?: unknown;
+  pdfNursery?: unknown;
+  /** First day, days and PDFs as they were saved before the edits. */
   savedWeekStart?: unknown;
   savedDays?: unknown;
+  savedPdfKindergarten?: unknown;
+  savedPdfNursery?: unknown;
   /** A new form in which nothing has been entered yet. */
   isUntouched?: boolean;
 }
@@ -77,6 +84,43 @@ function getOthersInWeek(
   );
 }
 
+const PDF_FIELDS = [
+  { key: "pdfKindergarten", saved: "savedPdfKindergarten", label: "Детска градина" },
+  { key: "pdfNursery", saved: "savedPdfNursery", label: "Ясла" },
+] as const;
+
+/** One spelling for a media address, whichever host the field shows. */
+function readPdf(value: unknown): string | undefined {
+  if (typeof value !== "string" || value.trim() === "") return undefined;
+  return toCanonicalMediaUrls(value.trim());
+}
+
+/**
+ * A PDF of another week's menu in this one, in Bulgarian, or undefined.
+ * „Duplicate“ copies last week's PDFs, which would put a stale, signed menu
+ * on the site under the new dates. A PDF that was already saved with this
+ * menu is not checked again.
+ */
+export function findStalePdfProblem(
+  menu: EditedMenu,
+  saved: readonly SavedMenu[]
+): string | undefined {
+  for (const field of PDF_FIELDS) {
+    const pdf = readPdf(menu[field.key]);
+    if (!pdf || (menu.slug && pdf === readPdf(menu[field.saved]))) continue;
+    const owner = saved.find(
+      (other) =>
+        other.slug !== menu.slug &&
+        (readPdf(other.pdfKindergarten) === pdf ||
+          readPdf(other.pdfNursery) === pdf)
+    );
+    if (owner) {
+      return `PDF документът за ${field.label} е от менюто за седмица ${formatWeek(getMenuMondayIso(owner))}. Махнете го (кошчето до файла) или качете PDF документа за тази седмица.`;
+    }
+  }
+  return undefined;
+}
+
 /**
  * Why this menu must not be saved as it is, in Bulgarian, or undefined. Every
  * week needs its own entry: saving another week over an old one would take the
@@ -123,7 +167,7 @@ export function findMenuWeekProblem(
   if (wrongDate && !wasSaved) {
     return `В дните от менюто има дата ${wrongDate}, а менюто е за седмица ${week}. Поставете таблицата за тази седмица или поправете датите в „Дни от седмицата“.`;
   }
-  return undefined;
+  return findStalePdfProblem(menu, saved);
 }
 
 export interface MenuSchedule {
@@ -222,9 +266,19 @@ interface TinaRequester {
 /** The newest saved menus (files are named by date, so the last ones). */
 const SAVED_MENUS_QUERY = `query SavedMenus {
   menuConnection(last: 60) {
-    edges { node { weekStart _sys { filename } } }
+    edges { node { weekStart pdfKindergarten pdfNursery _sys { filename } } }
   }
 }`;
+
+let rememberedMenus: SavedMenu[] = [];
+
+/**
+ * The menus from the last `loadSavedMenus`, for what must be known without
+ * waiting (the dates of a new menu form). Empty until the first load.
+ */
+export function getRememberedSavedMenus(): readonly SavedMenu[] {
+  return rememberedMenus;
+}
 
 export async function loadSavedMenus(cms: TinaRequester): Promise<SavedMenu[]> {
   const data = (await cms.api.tina?.request(SAVED_MENUS_QUERY, {
@@ -235,16 +289,31 @@ export async function loadSavedMenus(cms: TinaRequester): Promise<SavedMenu[]> {
         | ({
             node?: {
               weekStart?: string | null;
+              pdfKindergarten?: string | null;
+              pdfNursery?: string | null;
               _sys: { filename: string };
             } | null;
           } | null)[]
         | null;
     };
   } | undefined;
-  return (data?.menuConnection?.edges ?? []).flatMap((edge) => {
-    const weekStart = readDate(edge?.node?.weekStart);
-    return edge?.node && weekStart
-      ? [{ slug: edge.node._sys.filename, weekStart }]
-      : [];
-  });
+  const menus = (data?.menuConnection?.edges ?? []).flatMap(
+    (edge): SavedMenu[] => {
+      const node = edge?.node;
+      const weekStart = readDate(node?.weekStart);
+      if (!node || !weekStart) return [];
+      const pdfKindergarten = readPdf(node.pdfKindergarten);
+      const pdfNursery = readPdf(node.pdfNursery);
+      return [
+        {
+          slug: node._sys.filename,
+          weekStart,
+          ...(pdfKindergarten ? { pdfKindergarten } : {}),
+          ...(pdfNursery ? { pdfNursery } : {}),
+        },
+      ];
+    }
+  );
+  rememberedMenus = menus;
+  return menus;
 }
