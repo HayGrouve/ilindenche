@@ -7,6 +7,7 @@ import {
   MAX_BULK_PHOTO_MB,
   summarizeUpload,
   type PhotoUploader,
+  WAIT_FOR_SAVE_MESSAGE,
 } from "./bulk-photo-upload";
 import { isFileDrag } from "./stray-drop-guard";
 import {
@@ -90,6 +91,7 @@ export function createBulkPhotoGalleryField({
 
 interface FinalFormLike {
   mutators: { push: (name: string, value: unknown) => void };
+  getState?: () => { submitting?: boolean };
 }
 
 function BulkPhotoUpload({
@@ -129,8 +131,12 @@ function BulkPhotoUpload({
     watchFormSaveAndReset(tinaForm, () => registry.clearSummaries(formKey));
   }, [tinaForm, formKey]);
 
-  const startUpload = (fileList: FileList | null) => {
+  const startUpload = async (fileList: FileList | null): Promise<boolean> => {
     const files = fileList ? Array.from(fileList) : [];
+    if (files.length > 0 && form.getState?.().submitting) {
+      registry.showNotice(uploadKey, WAIT_FOR_SAVE_MESSAGE);
+      return false;
+    }
     const store = cms.media.store;
     const uploader: PhotoUploader = {
       // The store itself, not cms.media.persist: that one also opens Tina's

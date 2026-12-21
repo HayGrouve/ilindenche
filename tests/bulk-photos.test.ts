@@ -11,6 +11,7 @@ import {
   createBulkUploadRegistry,
   galleryItemLabel,
   MAX_BULK_PHOTO_MB,
+  WAIT_FOR_SAVE_MESSAGE,
   WAIT_FOR_UPLOAD_MESSAGE,
   WAIT_NOTICE_MS,
   wrongTypeMessage,
@@ -356,6 +357,22 @@ describe("upload registry (state outside the list component)", () => {
     await flush();
     await run;
     expect(registry.isUploading("form-1::")).toBe(false);
+  });
+
+  it("shows a notice by an idle gallery and hides it after a while", () => {
+    vi.useFakeTimers();
+    try {
+      const registry = createBulkUploadRegistry();
+      registry.showNotice("f::photos", WAIT_FOR_SAVE_MESSAGE);
+      expect(registry.get("f::photos")).toEqual({
+        status: "idle",
+        notice: WAIT_FOR_SAVE_MESSAGE,
+      });
+      vi.advanceTimersByTime(WAIT_NOTICE_MS);
+      expect(registry.get("f::photos").notice).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reports dropped files that are not photos without uploading anything", async () => {

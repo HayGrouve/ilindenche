@@ -215,6 +215,13 @@ export function summarizeUpload(result: BulkUploadResult): string {
 /** The text shown while photos are still uploading and she drops or clicks again. */
 export const WAIT_FOR_UPLOAD_MESSAGE = "Изчакайте да завърши качването.";
 
+/**
+ * An upload started while the form is being saved: Tina resets the form to
+ * the saved values afterwards, so the new photos would be dropped.
+ */
+export const WAIT_FOR_SAVE_MESSAGE =
+  "Изчакайте да завърши запазването и добавете снимките отново.";
+
 /** Save refused while photos are still uploading into the form. */
 export const SAVE_DURING_UPLOAD_MESSAGE =
   "Снимките още се качват. Изчакайте да завърши качването и запазете отново.";
@@ -269,11 +276,9 @@ export function createBulkUploadRegistry() {
     listeners.forEach((listener) => listener());
   };
 
-  /** While this gallery is uploading, asks her to wait and returns true. */
-  const remindToWait = (key: string): boolean => {
-    const current = states.get(key);
-    if (current?.status !== "uploading") return false;
-    set(key, { ...current, notice: WAIT_FOR_UPLOAD_MESSAGE });
+  /** Shows a short notice by the button for this gallery. */
+  const showNotice = (key: string, notice: string): void => {
+    set(key, { ...(states.get(key) ?? IDLE), notice });
     // One timer per gallery: a new click or drop restarts it.
     clearTimeout(noticeTimers.get(key));
     noticeTimers.set(
@@ -284,6 +289,12 @@ export function createBulkUploadRegistry() {
         if (latest?.notice) set(key, { ...latest, notice: undefined });
       }, WAIT_NOTICE_MS)
     );
+  };
+
+  /** While this gallery is uploading, asks her to wait and returns true. */
+  const remindToWait = (key: string): boolean => {
+    if (states.get(key)?.status !== "uploading") return false;
+    showNotice(key, WAIT_FOR_UPLOAD_MESSAGE);
     return true;
   };
 
@@ -302,6 +313,7 @@ export function createBulkUploadRegistry() {
         listeners.delete(listener);
       };
     },
+    showNotice,
     remindToWait,
     clearSummary,
     /** True while any gallery whose key starts with `prefix` is uploading. */
