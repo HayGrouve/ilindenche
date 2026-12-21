@@ -11,6 +11,8 @@ import {
   CANONICAL_PASSTHROUGH_LEGACY_URLS,
   CURRENT_MENU_DOWNLOAD_IDS,
   DEFAULT_MEDIA_CDN_URL,
+  EDITOR_SHORTCUT_PATHS,
+  getEditorShortcutRedirects,
   getLegacyRedirects,
   POST_AUDIT_PAGE_REDIRECT_MAP,
   resolveLegacyQueryStripRedirect,
@@ -445,5 +447,25 @@ describe("redirectMissingGroupsToTeam", () => {
     expect(
       redirectMissingGroupsToTeam(getLegacyRedirects(), undefined)
     ).toEqual(getLegacyRedirects());
+  });
+});
+
+describe("short editor address (/redaktor)", () => {
+  // Same order as next.config.ts: legacy rules first, then the shortcuts.
+  const rules = [...getLegacyRedirects(), ...getEditorShortcutRedirects()];
+
+  it("sends /redaktor to the editor with a temporary redirect", () => {
+    expect(getEditorShortcutRedirects()).toEqual([
+      { source: "/redaktor", destination: "/admin", permanent: false },
+    ]);
+    expect(resolveRedirect(rules, "/redaktor")).toBe("/admin");
+  });
+
+  it("is not taken by a legacy rule, and /redaktor/ reaches it without the slash", () => {
+    for (const path of EDITOR_SHORTCUT_PATHS) {
+      expect(resolveRedirect(getLegacyRedirects(), path)).toBeNull();
+      // The legacy trailing-slash rule (`/:path+/` -> `/:path+`) drops it.
+      expect(resolveRedirect(rules, `${path}/`)).toBe("/:path+");
+    }
   });
 });

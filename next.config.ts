@@ -4,7 +4,10 @@ import {
   redirectMissingGroupsToTeam,
 } from "./src/lib/group-redirects";
 import { getImageRemotePatterns } from "./src/lib/media-url";
-import { getLegacyRedirects } from "./src/lib/redirects";
+import {
+  getEditorShortcutRedirects,
+  getLegacyRedirects,
+} from "./src/lib/redirects";
 
 const RESPONSE_HEADERS = [
   // Same-origin framing stays allowed for the page preview in /admin.
@@ -28,10 +31,10 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: RESPONSE_HEADERS }];
   },
   async redirects() {
-    return redirectMissingGroupsToTeam(
-      getLegacyRedirects(),
-      readGroupSlugs()
-    );
+    return [
+      ...redirectMissingGroupsToTeam(getLegacyRedirects(), readGroupSlugs()),
+      ...getEditorShortcutRedirects(),
+    ];
   },
   async rewrites() {
     return [
