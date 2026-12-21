@@ -23,7 +23,13 @@ import {
   findSingleDocument,
   singleDocumentFromResponse,
 } from "../tina/admin/shell/single-documents";
-import { closeNavAfterPick, routeStartEntry } from "../tina/admin/shell/nav-narrow";
+import {
+  closeNavAfterPick,
+  closeOverlayNav,
+  guardLogout,
+  LOGOUT_BUTTON_SELECTOR,
+  routeStartEntry,
+} from "../tina/admin/shell/nav-narrow";
 import { RELABEL_SKIPPED } from "../tina/admin/shell/relabel";
 import {
   installShellPlugins,
@@ -576,13 +582,13 @@ describe("history guard", () => {
     const fake = fakeWindow(`${ADMIN}#/collections/edit/menu/2026-12-21`);
     const state = { dirty };
     const confirmLeave = vi.fn(() => answer);
-    const uninstall = installHistoryGuard(fake.win, {
+    const { uninstall, confirmLeavingPage } = installHistoryGuard(fake.win, {
       hasUnsavedChanges: () => state.dirty,
       confirmLeave,
       rewriteUrl: (url) =>
         typeof url === "string" && url === "#/" ? START_HASH : url,
     });
-    return { ...fake, state, confirmLeave, uninstall };
+    return { ...fake, state, confirmLeave, uninstall, confirmLeavingPage };
   }
 
   it("lets a clean form go without asking", () => {
@@ -676,6 +682,22 @@ describe("history guard", () => {
     expect(fire("beforeunload").defaultPrevented).toBe(true);
     state.dirty = false;
     expect(fire("beforeunload").defaultPrevented).toBe(false);
+  });
+
+  it("asks before Log Out, which leaves without a URL change", () => {
+    const stay = setup(true, false);
+    expect(stay.confirmLeavingPage()).toBe(false);
+    expect(stay.confirmLeave).toHaveBeenCalledWith(UNSAVED_CHANGES_MESSAGE);
+    expect(stay.fire("beforeunload").defaultPrevented).toBe(true);
+
+    const leave = setup(true, true);
+    expect(leave.confirmLeavingPage()).toBe(true);
+    // No second, browser-worded prompt for the reload that follows.
+    expect(leave.fire("beforeunload").defaultPrevented).toBe(false);
+
+    const clean = setup(false, false);
+    expect(clean.confirmLeavingPage()).toBe(true);
+    expect(clean.confirmLeave).not.toHaveBeenCalled();
   });
 
   it("can be removed again", () => {
@@ -811,6 +833,104 @@ describe("Начало in the editing panel's menu", () => {
     const { win, event } = setup({ closest: () => null });
     expect(win.location.hash).toBe("#/collections/menu/~");
     expect(event.stopImmediatePropagation).not.toHaveBeenCalled();
+  });
+});
+
+describe("„Изход“ with unsaved changes", () => {
+  function setup(target: unknown, leave: boolean) {
+    let handler: ((event: Event) => void) | undefined;
+    const doc = {
+      addEventListener: (_type: string, fn: (event: Event) => void) => {
+        handler = fn;
+      },
+      removeEventListener: vi.fn(),
+    };
+    const confirmLeavingPage = vi.fn(() => leave);
+    guardLogout(doc as unknown as Document, { navSelector: "nav", confirmLeavingPage });
+    const event = { target, preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() };
+    handler?.(event as unknown as Event);
+    return { event, confirmLeavingPage };
+  }
+  const nav = {};
+  const logout = { closest: (s: string) => (s === "nav" ? nav : null) };
+  const icon = { closest: (s: string) => (s === LOGOUT_BUTTON_SELECTOR ? logout : null) };
+
+  it("stops Tina's log out when she wants to stay", () => {
+    const { event, confirmLeavingPage } = setup(icon, false);
+    expect(confirmLeavingPage).toHaveBeenCalledTimes(1);
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(event.stopImmediatePropagation).toHaveBeenCalled();
+  });
+
+  it("lets Tina log out when she agrees (or nothing is unsaved)", () => {
+    const { event } = setup(icon, true);
+    expect(event.stopImmediatePropagation).not.toHaveBeenCalled();
+  });
+
+  it("ignores other clicks", () => {
+    const { confirmLeavingPage } = setup({ closest: () => null }, false);
+    expect(confirmLeavingPage).not.toHaveBeenCalled();
+  });
+});
+
+describe("closing the narrow nav from outside", () => {
+  function setup(width: number, open = true) {
+    const close = { click: vi.fn() };
+    const backdrop = { click: vi.fn() };
+    const nav = {
+      querySelector: () => close,
+      getBoundingClientRect: () => ({ right: 320 }),
+    };
+    const handlers: Record<string, (event: Event) => void> = {};
+    const doc = {
+      addEventListener: (type: string, fn: (event: Event) => void) => {
+        handlers[type] = fn;
+      },
+      removeEventListener: vi.fn(),
+      querySelector: (s: string) => (s === "#backdrop" ? backdrop : open ? nav : null),
+    };
+    closeOverlayNav(doc as unknown as Document, { innerWidth: width }, {
+      navSelector: "nav",
+      desktopMinWidth: 1024,
+      panelMenuBackdropSelector: "#backdrop",
+    });
+    const click = (target: unknown, clientX: number) => {
+      const event = { target, clientX, preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() };
+      handlers.click(event as unknown as Event);
+      return event;
+    };
+    const key = (k: string) => handlers.keydown({ key: k } as unknown as Event);
+    return { nav, close, backdrop, click, key };
+  }
+
+  it("closes on a click on the dimmed backdrop", () => {
+    const t = setup(390);
+    const event = t.click(t.nav, 360);
+    expect(t.close.click).toHaveBeenCalledTimes(1);
+    expect(event.stopImmediatePropagation).toHaveBeenCalled();
+  });
+
+  it("keeps clicks inside the nav", () => {
+    const t = setup(390);
+    t.click(t.nav, 100);
+    t.click({}, 360);
+    expect(t.close.click).not.toHaveBeenCalled();
+  });
+
+  it("closes on Escape, also the editing panel's menu", () => {
+    const t = setup(390);
+    t.key("Escape");
+    expect(t.close.click).toHaveBeenCalledTimes(1);
+    expect(t.backdrop.click).toHaveBeenCalledTimes(1);
+    t.key("Enter");
+    expect(t.close.click).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the desktop sidebar open", () => {
+    const t = setup(1280);
+    t.click(t.nav, 360);
+    t.key("Escape");
+    expect(t.close.click).not.toHaveBeenCalled();
   });
 });
 
