@@ -61,7 +61,7 @@ export const FREQUENT_TASKS: readonly Task[] = [
     hint: "Лентата най-горе на сайта — при затваряне или срокове.",
     actions: [
       {
-        label: "Промени съобщението",
+        label: "Променете съобщението",
         target: { kind: "single", collection: "announcement" },
         primary: true,
       },
@@ -86,7 +86,7 @@ export const FREQUENT_TASKS: readonly Task[] = [
   {
     id: "albums",
     title: "Албуми",
-    hint: "Снимки в раздел „Галерия“ на сайта.",
+    hint: "Снимките в раздел „Галерия“ на сайта.",
     actions: [
       { label: "Нов албум", target: { kind: "new", collection: "album" }, primary: true },
       { label: "Всички албуми", target: { kind: "list", collection: "album" } },
@@ -98,7 +98,7 @@ export const FREQUENT_TASKS: readonly Task[] = [
     hint: "Всички качени снимки и файлове, по папки.",
     actions: [
       {
-        label: "Отвори снимките и файловете",
+        label: "Отворете снимките и файловете",
         target: { kind: "screen", screen: MEDIA_MANAGER_SCREEN_NAME },
         primary: true,
       },

@@ -26,15 +26,19 @@ export const SHELL_STYLE_ID = "ilindenche-admin-shell";
 /** Width of the always-open sidebar on desktop. */
 const NAV_WIDTH = "18rem";
 
+/** Below this width Tina's ☰ toggle is used and the nav lies over the page. */
+export const DESKTOP_MIN_WIDTH = 1024;
+
 const WRAPPER = "div.flex.items-stretch.h-dvh.overflow-hidden";
-const NAV = `${WRAPPER} > div.z-30.flex-col.border-r`;
+export const NAV_SELECTOR = `${WRAPPER} > div.z-30.flex-col.border-r`;
+const NAV = NAV_SELECTOR;
 const PAGE = `${WRAPPER} > div.w-full.relative`;
 const START_LINK = `a[href="${START_HASH}"]`;
 const LIST_TABLE = "div.w-full.overflow-x-auto > table.table-auto";
 
 export const SHELL_CSS = `
 /* ---------- sidebar: open on desktop, never pushes the page ---------- */
-@media (min-width: 1024px) {
+@media (min-width: ${DESKTOP_MIN_WIDTH}px) {
   ${NAV} {
     display: flex !important;
     flex: 0 0 ${NAV_WIDTH};
@@ -48,6 +52,20 @@ export const SHELL_CSS = `
   ${PAGE} {
     flex: 1 1 auto;
     min-width: 0;
+  }
+}
+/* Narrow screens: the opened nav lies over the page instead of squeezing
+   it (it is closed again after an entry is picked, see nav-narrow.ts). */
+@media (max-width: ${DESKTOP_MIN_WIDTH - 0.02}px) {
+  ${NAV}:not(.hidden) {
+    position: fixed !important;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    width: min(20rem, 85vw);
+    max-width: none !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
   }
 }
 /* "Начало" first in the nav, without the category heading. */

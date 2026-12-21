@@ -127,7 +127,7 @@ export function StartScreen({ usersUrl }: { usersUrl?: string }) {
           </p>
         </div>
         <a className="ilc-btn" href={siteUrl} target="_blank" rel="noopener">
-          Отвори сайта ↗
+          Отворете сайта ↗
         </a>
       </header>
 
@@ -144,7 +144,7 @@ export function StartScreen({ usersUrl }: { usersUrl?: string }) {
 
       <section className="ilc-rare" aria-labelledby="ilc-rare">
         <h2 id="ilc-rare" className="ilc-section-title">
-          Рядко
+          Други раздели
         </h2>
         <ul className="ilc-rare-list">
           {RARE_TASKS.flatMap((task) =>
@@ -175,7 +175,7 @@ export function StartScreen({ usersUrl }: { usersUrl?: string }) {
         </h2>
         <ul>
           <li>
-            След <strong>„Запази“</strong> промяната се появява на сайта
+            След <strong>„Запазване“</strong> промяната се появява на сайта
             след 2–3 минути. Обновете страницата на сайта, за да я видите.
           </li>
           <li>

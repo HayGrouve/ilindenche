@@ -22,6 +22,11 @@ import {
   findSingleDocument,
   singleDocumentFromResponse,
 } from "../tina/admin/shell/single-documents";
+import { closeNavAfterPick } from "../tina/admin/shell/nav-narrow";
+import {
+  installShellPlugins,
+  type ShellPluginState,
+} from "../tina/admin/shell/plugins";
 import { SHELL_CSS } from "../tina/admin/shell/styles";
 import {
   collectionsUsedByTasks,
@@ -34,9 +39,9 @@ import {
   anyFormHasUnsavedChanges,
   formHasUnsavedChanges,
   installHistoryGuard,
-  isBlankValue,
+  isEffectivelyEmpty,
+  sameContent,
   UNSAVED_CHANGES_MESSAGE,
-  valueAtPath,
   type TinaFormLike,
 } from "../tina/admin/shell/unsaved-changes";
 
@@ -261,7 +266,6 @@ describe("shell CSS", () => {
 
 function form(
   state: {
-    dirtyFields?: Record<string, boolean>;
     values?: Record<string, unknown>;
     initialValues?: Record<string, unknown>;
     submitting?: boolean;
@@ -278,40 +282,76 @@ describe("unsaved changes", () => {
       { type: "p", id: "K4wtKeRpVb", children: [{ type: "text", text: "" }] },
     ],
   };
+  const menu = () => ({
+    weekLabel: "05.01 – 09.01.2099",
+    breadNote: "Пълнозърнест хляб",
+    days: [
+      { dayKey: "mon", meals: { lunch: "Супа", snack: "" }, allergens: [1, 7] },
+      { dayKey: "tue", meals: { lunch: "Боб", snack: "" }, allergens: [] },
+    ],
+  });
 
   it("knows what counts as nothing entered", () => {
-    expect(isBlankValue(undefined)).toBe(true);
-    expect(isBlankValue("  ")).toBe(true);
-    expect(isBlankValue([])).toBe(true);
-    expect(isBlankValue(emptyRichText)).toBe(true);
-    expect(isBlankValue("a")).toBe(false);
-    expect(isBlankValue(0)).toBe(false);
-    expect(isBlankValue(true)).toBe(false);
+    expect(isEffectivelyEmpty(undefined)).toBe(true);
+    expect(isEffectivelyEmpty("  ")).toBe(true);
+    expect(isEffectivelyEmpty([])).toBe(true);
+    expect(isEffectivelyEmpty(emptyRichText)).toBe(true);
+    expect(isEffectivelyEmpty("a")).toBe(false);
+    expect(isEffectivelyEmpty(0)).toBe(false);
+    expect(isEffectivelyEmpty(true)).toBe(false);
     expect(
-      isBlankValue({
+      isEffectivelyEmpty({
         type: "root",
         children: [{ type: "p", children: [{ type: "text", text: "Здравейте" }] }],
       })
     ).toBe(false);
   });
 
-  it("reads nested field values", () => {
-    const values = { days: [{ meals: { lunch: "супа" } }] };
-    expect(valueAtPath(values, "days.0.meals.lunch")).toBe("супа");
-    expect(valueAtPath(values, "days[0].meals.lunch")).toBe("супа");
-    expect(valueAtPath(values, "days.3.meals")).toBeUndefined();
+  it("compares values deeply", () => {
+    expect(sameContent(menu(), menu())).toBe(true);
+    const changed = menu();
+    changed.days[1]!.meals.lunch = "Леща";
+    expect(sameContent(menu(), changed)).toBe(false);
+    const reordered = menu();
+    reordered.days.reverse();
+    expect(sameContent(menu(), reordered)).toBe(false);
+    const extraDay = menu();
+    extraDay.days.push({ dayKey: "wed", meals: { lunch: "Ориз", snack: "" }, allergens: [] });
+    expect(sameContent(menu(), extraDay)).toBe(false);
+    // Empty shapes are the same as missing values.
+    expect(sameContent({ a: undefined, b: [] }, { a: "", c: null })).toBe(true);
+    expect(sameContent({ filename: "a" }, { filename: "b" }, new Set(["filename"]))).toBe(
+      true
+    );
   });
 
   it("flags an edited field", () => {
     expect(
       formHasUnsavedChanges(
-        form({
-          dirtyFields: { title: true },
-          initialValues: { title: "Меню" },
-          values: { title: "Меню 2" },
-        })
+        form({ initialValues: { title: "Меню" }, values: { title: "Меню 2" } })
       )
     ).toBe(true);
+  });
+
+  it("flags an edit deep inside a list item (a day of the menu)", () => {
+    // While a day's panel is open, final-form's dirty flags miss the edit:
+    // only the value tree shows it.
+    const edited = menu();
+    edited.days[0]!.meals.lunch = "Супа топчета";
+    expect(formHasUnsavedChanges(form({ initialValues: menu(), values: edited }))).toBe(
+      true
+    );
+    const removedAllergen = menu();
+    removedAllergen.days[0]!.allergens = [1];
+    expect(
+      formHasUnsavedChanges(form({ initialValues: menu(), values: removedAllergen }))
+    ).toBe(true);
+  });
+
+  it("does not flag an untouched document", () => {
+    expect(formHasUnsavedChanges(form({ initialValues: menu(), values: menu() }))).toBe(
+      false
+    );
   });
 
   it("ignores what Tina fills in on a new, untouched form", () => {
@@ -319,53 +359,64 @@ describe("unsaved changes", () => {
       formHasUnsavedChanges(
         form(
           {
-            dirtyFields: { body: true, filename: true },
-            initialValues: {},
-            values: { body: emptyRichText, filename: "2026-12-21-sabitie" },
+            initialValues: { _template: "event", date: "2026-12-21" },
+            values: {
+              _template: "event",
+              date: "2026-12-21",
+              body: emptyRichText,
+              filename: "2026-12-21-sabitie",
+            },
           },
           "create"
         )
       )
     ).toBe(false);
+  });
+
+  it("compares a new form with its defaults, not with empty", () => {
+    const defaults = { ...menu(), _template: "menu" };
+    expect(
+      formHasUnsavedChanges(
+        form({ initialValues: defaults, values: { ...menu(), _template: "menu", filename: "2099-01-05" } }, "create")
+      )
+    ).toBe(false);
+    const changed = { ...menu(), _template: "menu", breadNote: "Добруджа" };
+    expect(formHasUnsavedChanges(form({ initialValues: defaults, values: changed }, "create"))).toBe(
+      true
+    );
   });
 
   it("flags a new form once something is typed", () => {
     expect(
       formHasUnsavedChanges(
         form(
-          {
-            dirtyFields: { name: true, filename: true },
-            initialValues: {},
-            values: { name: "Група", filename: "grupa" },
-          },
+          { initialValues: {}, values: { name: "Група", filename: "grupa" } },
           "create"
         )
       )
     ).toBe(true);
   });
 
-  it("does not ask while saving or after a save", () => {
+  it("does not flag a field typed in and cleared again", () => {
     expect(
-      formHasUnsavedChanges(
-        form({
-          submitting: true,
-          dirtyFields: { title: true },
-          values: { title: "x" },
-        })
-      )
-    ).toBe(false);
-    // Tina re-initialises the form with the saved values: nothing dirty.
-    expect(formHasUnsavedChanges(form({ dirtyFields: {} }))).toBe(false);
-    expect(
-      formHasUnsavedChanges(form({ dirtyFields: { title: false } }))
+      formHasUnsavedChanges(form({ initialValues: {}, values: { motto: "" } }))
     ).toBe(false);
   });
 
+  it("does not ask while saving or after a save", () => {
+    expect(
+      formHasUnsavedChanges(
+        form({ submitting: true, initialValues: {}, values: { title: "x" } })
+      )
+    ).toBe(false);
+    // Tina re-initialises the form with the saved values.
+    const saved = menu();
+    expect(formHasUnsavedChanges(form({ initialValues: saved, values: saved }))).toBe(false);
+  });
+
   it("checks every open form", () => {
-    const clean = { tinaForm: form({ dirtyFields: {} }) };
-    const dirty = {
-      tinaForm: form({ dirtyFields: { a: true }, values: { a: "x" } }),
-    };
+    const clean = { tinaForm: form({ initialValues: { a: "x" }, values: { a: "x" } }) };
+    const dirty = { tinaForm: form({ initialValues: {}, values: { a: "x" } }) };
     expect(anyFormHasUnsavedChanges(undefined)).toBe(false);
     expect(anyFormHasUnsavedChanges([clean])).toBe(false);
     expect(anyFormHasUnsavedChanges([clean, dirty])).toBe(true);
@@ -488,7 +539,7 @@ describe("history guard", () => {
     win.history.pushState({}, "", "#/collections/menu/~");
     expect(confirmLeave).toHaveBeenCalledWith(UNSAVED_CHANGES_MESSAGE);
     expect(UNSAVED_CHANGES_MESSAGE).toBe(
-      "Имате незапазени промени. Да ги изоставите ли?"
+      "Имате незапазени промени. Искате ли да излезете, без да ги запазите?"
     );
     expect(win.location.hash).toBe("#/collections/edit/menu/2026-12-21");
   });
@@ -562,5 +613,88 @@ describe("history guard", () => {
     expect(win.location.hash).toBe("#/collections/menu/~");
     expect(confirmLeave).not.toHaveBeenCalled();
     expect(listeners).toHaveLength(0);
+  });
+});
+
+describe("installing the shell plugins", () => {
+  function fakePlugins() {
+    const list: { __type: string; name: string; [key: string]: unknown }[] = [
+      { __type: "screen", name: "Media Manager" },
+      { __type: "screen", name: "Media Usage" },
+      {
+        __type: "cloud-config",
+        name: "User Management",
+        link: { href: "https://app.tina.io/projects/abc/collaborators" },
+      },
+      { __type: "cloud-config", name: "Support", link: { href: "https://tina.io" } },
+    ];
+    return {
+      list,
+      getType: (type: string) => ({ all: () => list.filter((p) => p.__type === type) }),
+      add: (plugin: (typeof list)[number]) => void list.push(plugin),
+      remove: (plugin: (typeof list)[number]) => void list.splice(list.indexOf(plugin), 1),
+    };
+  }
+
+  it("is safe to run twice and keeps the TinaCloud users link", () => {
+    const plugins = fakePlugins();
+    const state: ShellPluginState = {};
+    installShellPlugins(plugins, { layout: "fullscreen" }, state);
+    installShellPlugins(plugins, { layout: "fullscreen" }, state);
+    expect(state.usersUrl).toBe("https://app.tina.io/projects/abc/collaborators");
+    expect(plugins.list.map((p) => p.name)).toEqual(["Media Manager", "nachalo"]);
+  });
+
+  it("adds the start screen to a second CMS as well", () => {
+    const state: ShellPluginState = {};
+    installShellPlugins(fakePlugins(), {}, state);
+    const second = fakePlugins();
+    installShellPlugins(second, {}, state);
+    expect(second.list.filter((p) => p.name === "nachalo")).toHaveLength(1);
+  });
+});
+
+describe("narrow-screen nav", () => {
+  function setup(width: number, hidden = false) {
+    const close = { click: vi.fn() };
+    const nav = {
+      isConnected: true,
+      classList: { contains: (name: string) => name === "hidden" && hidden },
+      closest: () => nav,
+      querySelector: () => close,
+    };
+    const link = { closest: (selector: string) => (selector === "a[href]" ? link : nav) };
+    let handler: ((event: Event) => void) | undefined;
+    const doc = {
+      addEventListener: (_type: string, fn: (event: Event) => void) => {
+        handler = fn;
+      },
+      removeEventListener: vi.fn(),
+    };
+    const win = {
+      innerWidth: width,
+      setTimeout: (fn: () => void) => {
+        fn();
+        return 0;
+      },
+    };
+    closeNavAfterPick(doc as unknown as Document, win as unknown as Window, {
+      navSelector: "nav",
+      desktopMinWidth: 1024,
+    });
+    handler?.({ target: link } as unknown as Event);
+    return close;
+  }
+
+  it("closes the nav after an entry is picked on a phone", () => {
+    expect(setup(390).click).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the always-open desktop nav alone", () => {
+    expect(setup(1280).click).not.toHaveBeenCalled();
+  });
+
+  it("does nothing when the nav is already closed", () => {
+    expect(setup(390, true).click).not.toHaveBeenCalled();
   });
 });
