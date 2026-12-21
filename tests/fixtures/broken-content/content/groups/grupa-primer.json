@@ -1,0 +1,7 @@
+{
+  "name": "Група „Пример“",
+  "ageUnit": "kindergarten",
+  "building": "building-1",
+  "teachers": [{ "name": "Име Фамилия", "role": "Учител" }, { "name": "Без длъжност" }],
+  "order": 1
+}
