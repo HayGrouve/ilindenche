@@ -245,7 +245,7 @@ export const CURRENT_MENU_DOWNLOAD_IDS: readonly number[] = [
 export const CURRENT_MENU_DESTINATION = "/sedmichno-menyu";
 
 /**
- * Tier 2A — Exact legacy `/download-{id}` endpoints (33 working + broken 151)
+ * Tier 2A — Exact legacy `/download-{id}` endpoints (37 working + broken 151)
  * mapped to R2 object paths under `media.ilindenche.net`. `/download-168/`
  * (Стратегия 2026 – 2029, withdrawn until the document is finished) falls
  * through to the Document library.
@@ -283,6 +283,11 @@ export const TIER_2_DOWNLOAD_MAP: ReadonlyArray<
   [165, "/documents/obyava-dod-prilozhni-izkustva-2026.pdf"],
   [166, "/documents/protokol-1-dod-2026.pdf"],
   [167, "/documents/zapoved-dod-2026-10-12.pdf"],
+  // The old site re-uploaded four of these as new downloads (byte-identical)
+  [185, "/documents/zapoved-dod-2026-10-12.pdf"],
+  [186, "/documents/pridruzhitelno-pismo-dod-2026.pdf"],
+  [187, "/documents/obyava-dod-prilozhni-izkustva-2026.pdf"],
+  [188, "/documents/obyava-dod-angliyski-ezik-2026.pdf"],
 
   // Workshop presentation & broken admissions agreement link (404 -> working copy)
   [17, "/documents/agresiyata-i-tolerantnost.pptx"],

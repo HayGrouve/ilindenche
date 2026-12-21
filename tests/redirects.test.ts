@@ -36,10 +36,10 @@ const ALL_13_LEGACY_EVENT_SOURCES = [
   "/sabitiya/pozdrav-kam-rayon-ilinden.html",
 ] as const;
 
-const ALL_34_LEGACY_DOWNLOAD_IDS = [
+const ALL_38_LEGACY_DOWNLOAD_IDS = [
   4, 5, 7, 8, 9, 10, 11, 17, 48, 57, 58, 67, 98, 151, 154, 155, 156, 157, 158,
   159, 160, 162, 163, 164, 165, 166, 167, 169, 170, 171, 178, 179, 180,
-  181,
+  181, 185, 186, 187, 188,
 ] as const;
 
 describe("4-Tier 301 Legacy Redirects (ilindenche.net)", () => {
@@ -155,10 +155,10 @@ describe("4-Tier 301 Legacy Redirects (ilindenche.net)", () => {
     }
   });
 
-  it("covers all 34 legacy /download-{id} and /download-{id}/ endpoints (direct 1-hop 301 to R2 CDN)", () => {
-    expect(TIER_2_DOWNLOAD_MAP).toHaveLength(34);
+  it("covers all 38 legacy /download-{id} and /download-{id}/ endpoints (direct 1-hop 301 to R2 CDN)", () => {
+    expect(TIER_2_DOWNLOAD_MAP).toHaveLength(38);
 
-    for (const id of ALL_34_LEGACY_DOWNLOAD_IDS) {
+    for (const id of ALL_38_LEGACY_DOWNLOAD_IDS) {
       const rule = bySource.get(`/download-${id}`);
       const trailingSlashRule = bySource.get(`/download-${id}/`);
       expect(rule, `Missing redirect for /download-${id}`).toBeDefined();

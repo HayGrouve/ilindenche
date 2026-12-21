@@ -44,6 +44,41 @@
   },
   "admissionsRegulationUrl": "https://sofia.obshtini.bg/doc/5247734",
   "eDiaryUrl": "https://kids.onebook.bg/",
-  "specialists": [],
+  "specialists": [
+    {
+      "name": "Дафинка Иванова",
+      "role": "Логопед"
+    },
+    {
+      "name": "Мария Георгиева",
+      "role": "Ресурсен учител"
+    },
+    {
+      "name": "Иван Мечкаров",
+      "role": "Учител по музика"
+    },
+    {
+      "name": "Велина Деянова",
+      "role": "Медицинска сестра",
+      "building": "building-1"
+    },
+    {
+      "name": "Даниела Моку",
+      "role": "Медицинска сестра",
+      "building": "building-2"
+    },
+    {
+      "name": "Леонорка Шопова",
+      "role": "ЗАС"
+    },
+    {
+      "name": "Емилия Виденова",
+      "role": "Домакин"
+    },
+    {
+      "name": "Лили Миткова",
+      "role": "Счетоводител"
+    }
+  ],
   "closures": []
 }
