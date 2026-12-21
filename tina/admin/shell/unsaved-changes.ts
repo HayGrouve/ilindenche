@@ -15,17 +15,17 @@
  *   own wording there; custom text is not allowed).
  *
  * Which forms are open comes from `cms.state.forms` (Tina's reducer; each
- * entry is `{ tinaForm }`, `tinaForm.finalForm` is a final-form instance).
+ * entry is `{ tinaForm }`, `tinaForm.finalForm` is a final-form instance);
+ * their current values are compared with their initial values.
  */
 
 import { hashPathOfUrl } from "./routes";
 
 export const UNSAVED_CHANGES_MESSAGE =
-  "Имате незапазени промени. Да ги изоставите ли?";
+  "Имате незапазени промени. Искате ли да излезете, без да ги запазите?";
 
 interface FinalFormStateLike {
   submitting?: boolean;
-  dirtyFields?: Record<string, boolean | undefined>;
   values?: unknown;
   initialValues?: unknown;
 }
@@ -38,7 +38,7 @@ export interface TinaFormLike {
 /**
  * Fields Tina itself fills in on a new document: the file name is derived
  * from the title/date as soon as the form opens, so an untouched "new" form
- * is already dirty on that field.
+ * already differs there.
  */
 const AUTO_FILLED_ON_CREATE = new Set(["filename"]);
 
@@ -51,28 +51,60 @@ const RICH_TEXT_MARKER_KEYS = new Set(["type", "id"]);
  * [{ type: "p", id, children: [{ type: "text", text: "" }] }] }`), which the
  * rich-text editor writes into a new form as soon as it opens.
  */
-export function isBlankValue(value: unknown): boolean {
+export function isEffectivelyEmpty(value: unknown): boolean {
   if (value === undefined || value === null || value === false) return true;
   if (typeof value === "string") return value.trim() === "";
-  if (Array.isArray(value)) return value.every(isBlankValue);
+  if (Array.isArray(value)) return value.every(isEffectivelyEmpty);
   if (typeof value === "object") {
     return Object.entries(value as Record<string, unknown>).every(
-      ([key, item]) => RICH_TEXT_MARKER_KEYS.has(key) || isBlankValue(item)
+      ([key, item]) => RICH_TEXT_MARKER_KEYS.has(key) || isEffectivelyEmpty(item)
     );
   }
   return false;
 }
 
-/** final-form field name (`days.0.meals`, `days[0].meals`) → value. */
-export function valueAtPath(source: unknown, path: string): unknown {
-  let current = source;
-  for (const key of path.split(/[.[\]]+/).filter(Boolean)) {
-    if (current === null || typeof current !== "object") return undefined;
-    current = (current as Record<string, unknown>)[key];
+/**
+ * Deep comparison of saved and current values. Two "empty" values (missing,
+ * "", [], an empty rich-text document …) count as the same, so a field that
+ * is typed in and cleared again, or one an editor fills with its empty
+ * shape on open, is not a change. `ignoredKeys` apply to the top level only.
+ */
+export function sameContent(
+  saved: unknown,
+  current: unknown,
+  ignoredKeys: ReadonlySet<string> = new Set()
+): boolean {
+  if (Object.is(saved, current)) return true;
+  if (isEffectivelyEmpty(saved) && isEffectivelyEmpty(current)) return true;
+  if (Array.isArray(saved) || Array.isArray(current)) {
+    if (!Array.isArray(saved) || !Array.isArray(current)) return false;
+    if (saved.length !== current.length) return false;
+    return saved.every((item, index) => sameContent(item, current[index]));
   }
-  return current;
+  if (
+    saved !== null &&
+    current !== null &&
+    typeof saved === "object" &&
+    typeof current === "object"
+  ) {
+    const a = saved as Record<string, unknown>;
+    const b = current as Record<string, unknown>;
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    for (const key of keys) {
+      if (ignoredKeys.has(key)) continue;
+      if (!sameContent(a[key], b[key])) return false;
+    }
+    return true;
+  }
+  return false;
 }
 
+/**
+ * Compares the whole value tree with the form's initial values rather than
+ * final-form's `dirty` / `dirtyFields`: those only cover fields that are
+ * mounted, and while a list item's panel is open (a day of the menu) the
+ * fields of the main form are not, so edits made there were invisible.
+ */
 export function formHasUnsavedChanges(form: TinaFormLike): boolean {
   const state = form.finalForm?.getState();
   if (!state) return false;
@@ -81,15 +113,7 @@ export function formHasUnsavedChanges(form: TinaFormLike): boolean {
   if (state.submitting) return false;
   const ignored =
     form.crudType === "create" ? AUTO_FILLED_ON_CREATE : new Set<string>();
-  return Object.entries(state.dirtyFields ?? {}).some(([name, dirty]) => {
-    if (dirty !== true || ignored.has(name)) return false;
-    // Blank before and blank now (e.g. typed and deleted again, or filled
-    // in by an editor on open) loses nothing.
-    return !(
-      isBlankValue(valueAtPath(state.initialValues, name)) &&
-      isBlankValue(valueAtPath(state.values, name))
-    );
-  });
+  return !sameContent(state.initialValues, state.values, ignored);
 }
 
 export function anyFormHasUnsavedChanges(
