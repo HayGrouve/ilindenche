@@ -391,6 +391,7 @@ export default defineConfig({
   clientId: process.env.NEXT_PUBLIC_TINA_CLIENT_ID || null,
   token: process.env.TINA_TOKEN || null,
   cmsCallback: (cms) => setupAdmin(cms),
+  ui: { optOutOfUpdateCheck: true },
   build: {
     outputFolder: "admin",
     publicFolder: "public",
