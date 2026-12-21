@@ -33,6 +33,7 @@ import {
   type SiteSettings,
   type StaticPage,
   type WeeklyMenu,
+  withContentFile,
 } from "./types";
 import { resolveMediaCdnUrl, rewriteMediaUrlsInMarkdown } from "./media-url";
 import { selectRecentWeeklyMenus } from "./menu-week";
@@ -132,7 +133,7 @@ function describeContentError(error: unknown): string {
  */
 function loadOrSkip<T>(kind: string, file: string, load: () => T): T | null {
   try {
-    return load();
+    return withContentFile(`${kind} "${file}"`, load);
   } catch (error) {
     console.warn(
       `[content] Skipping ${kind} "${file}": ${describeContentError(error)}`
@@ -152,7 +153,9 @@ function isPresent<T>(value: T | null): value is T {
 export function getSiteSettings(): SiteSettings {
   const filePath = path.join(contentRoot(), "settings", "site.json");
   const raw = readJsonFile(filePath);
-  return siteSettingsSchema.parse(raw);
+  return withContentFile('settings "site.json"', () =>
+    siteSettingsSchema.parse(raw)
+  );
 }
 
 /** A banner the site cannot read is hidden rather than breaking every page. */

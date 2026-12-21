@@ -48,6 +48,7 @@ import {
   DOCUMENT_CONTENT_MESSAGE,
   hasDocumentContent,
 } from "./fields/document-content";
+import { findSaveProblems } from "./fields/save-checks";
 
 const GDPR_PHOTO_CONSENT_NOTE =
   "Публикувайте само снимки с писмено родителско съгласие; не изписвайте пълни имена на деца под снимките.";
@@ -373,10 +374,17 @@ function withCanonicalMediaFieldUi(fields: TinaField[]): TinaField[] {
   });
 }
 
+/** Required fields a collection's `beforeSubmit` fills in when empty. */
+const FILLED_ON_SAVE: Readonly<Record<string, readonly string[]>> = {
+  // `normalizeWeekDates`: Friday and the period follow from Monday.
+  menu: ["weekLabel", "weekEnd"],
+};
+
 /**
  * Required fields get a „*“ and a Bulgarian message, and Save is refused,
- * with the names of the empty fields, while one is empty. TinaCMS itself lets
- * a blank new form be saved, and the site cannot use such an entry.
+ * with the names of the empty fields and the collection's own checks
+ * (`save-checks.ts`), all in one message. TinaCMS itself lets a blank new
+ * form be saved, and the site cannot use such an entry.
  */
 function withRequiredFields(collections: Collection[]): Collection[] {
   const isHidden = (field: FieldShape) => field.ui?.component === HiddenField;
@@ -385,21 +393,32 @@ function withRequiredFields(collections: Collection[]): Collection[] {
       return collection;
     }
     const fields = collection.fields as unknown as FieldShape[];
+    const filledOnSave = new Set(FILLED_ON_SAVE[collection.name] ?? []);
     const existingBeforeSubmit = collection.ui?.beforeSubmit;
     return {
       ...collection,
-      fields: withRequiredFieldUi(fields, isHidden) as unknown as TinaField[],
+      fields: withRequiredFieldUi(fields, isHidden, (field) =>
+        filledOnSave.has(field.name)
+      ) as unknown as TinaField[],
       ui: {
         ...collection.ui,
+        // After the collection's own step, which may fill fields in (e.g. a
+        // menu's period and Friday from its Monday).
         beforeSubmit: async (args) => {
-          const problem = describeMissingRequiredFields(
-            findMissingRequiredFields(fields, args.values)
-          );
-          if (problem) {
-            args.cms.alerts.error(`Промените не са запазени. ${problem}`);
-            throw new Error(problem);
+          const values = ((await existingBeforeSubmit?.(args)) ??
+            args.values) as Record<string, unknown>;
+          const problems = [
+            describeMissingRequiredFields(
+              findMissingRequiredFields(fields, values)
+            ),
+            ...findSaveProblems(collection.name, values),
+          ].filter(Boolean);
+          if (problems.length > 0) {
+            const message = problems.join(" ");
+            args.cms.alerts.error(`Промените не са запазени. ${message}`);
+            throw new Error(message);
           }
-          return existingBeforeSubmit?.(args);
+          return values;
         },
       },
     } as Collection;
@@ -536,7 +555,8 @@ export default defineConfig({
             type: "string",
             name: "weekLabel",
             label: "Период на менюто (заглавие)",
-            description: "Напр. „07.12 – 11.12.2026“.",
+            description:
+              "Напр. „07.12 – 11.12.2026“. Попълва се само от датата на понеделника; ако го изтриете, се попълва отново при запазване.",
             isTitle: true,
             required: true,
           },
@@ -816,6 +836,13 @@ export default defineConfig({
                 name: "project",
                 label: "Проект",
                 collections: ["project"],
+                ui: {
+                  // The project's title instead of its file path.
+                  optionComponent: (values, sys) =>
+                    typeof values?.title === "string" && values.title.trim()
+                      ? values.title
+                      : sys?.filename,
+                },
               },
             ],
           },
@@ -850,15 +877,6 @@ export default defineConfig({
               slugifyBg(
                 typeof values?.title === "string" ? values.title : "dokument"
               ) || "dokument",
-          },
-          beforeSubmit: async ({ values, cms }) => {
-            if (!hasDocumentContent(values)) {
-              cms.alerts.error(
-                `Промените не са запазени. ${DOCUMENT_CONTENT_MESSAGE}`
-              );
-              throw new Error(DOCUMENT_CONTENT_MESSAGE);
-            }
-            return values;
           },
         },
         fields: [

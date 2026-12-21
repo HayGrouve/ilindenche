@@ -1,7 +1,11 @@
 import * as React from "react";
 import { useCMS, type Form } from "tinacms";
 import { getSofiaDateIso } from "../../src/lib/sofia-date";
-import { getDefaultWeeklyMenuItem, normalizeWeekDates } from "./menu-defaults";
+import {
+  deriveWeekFromStart,
+  getDefaultWeeklyMenuItem,
+  normalizeWeekDates,
+} from "./menu-defaults";
 import {
   describeMenuSchedule,
   getMenuSlug,
@@ -59,6 +63,10 @@ function syncNewMenuFilename(form: Form): void {
  * the form) starts on this week even when it has a menu. Once they are
  * known, move the untouched form to the first week without one. A duplicate
  * keeps its dates: the notice tells her what to change.
+ *
+ * The form is initialised with the new week rather than changed, so the
+ * week counts as how the form opened: nothing is „unsaved“ and „Reset“
+ * keeps it.
  */
 function moveUntouchedNewMenuToFreeWeek(form: Form, saved: readonly SavedMenu[]): void {
   const initialValues = form.initialValues as { days?: unknown } | undefined;
@@ -68,9 +76,35 @@ function moveUntouchedNewMenuToFreeWeek(form: Form, saved: readonly SavedMenu[])
   const free = getDefaultWeeklyMenuItem(new Date(), saved);
   const { weekStart } = normalizeWeekDates((form.values ?? {}) as EditedMenu);
   if (weekStart === free.weekStart) return;
-  form.change("weekStart", free.weekStart);
-  form.change("weekEnd", free.weekEnd);
-  form.change("weekLabel", free.weekLabel);
+  form.finalForm.initialize({
+    ...(form.finalForm.getState().values as Record<string, unknown>),
+    ...free,
+    filename: free.weekStart,
+  });
+}
+
+/**
+ * When the first day is changed, Friday, the period and the day dates follow
+ * it (see `deriveWeekFromStart`). Fields that already match are not touched.
+ */
+function followNewWeekStart(form: Form): void {
+  const values = (form.values ?? {}) as EditedMenu & {
+    days?: { dayKey?: string; date?: string }[];
+  };
+  const derived = deriveWeekFromStart(values.weekStart, values.days);
+  if (!derived) return;
+  const { weekEnd } = normalizeWeekDates({ weekEnd: values.weekEnd });
+  form.finalForm.batch(() => {
+    if (weekEnd !== derived.weekEnd) form.change("weekEnd", derived.weekEnd);
+    if (values.weekLabel !== derived.weekLabel) {
+      form.change("weekLabel", derived.weekLabel);
+    }
+    derived.days.forEach((day, index) => {
+      if (day?.date !== values.days?.[index]?.date) {
+        form.change(`days.${index}.date`, day.date);
+      }
+    });
+  });
 }
 
 /** Says when the site shows the menu in the form, and what it shows now. */
@@ -96,18 +130,28 @@ export function MenuScheduleNotice({ form }: { form: Form }) {
     };
   }, [cms, form, savedAt]);
 
-  React.useEffect(
-    () =>
-      form.subscribe(
-        ({ submitSucceeded, submitting }) => {
-          setMenu(readEditedMenu(form));
-          if (!submitting) syncNewMenuFilename(form);
-          if (submitSucceeded && !submitting) setSavedAt(Date.now());
-        },
-        { values: true, initialValues: true, submitting: true, submitSucceeded: true }
-      ),
-    [form]
-  );
+  React.useEffect(() => {
+    // `undefined` until the first call, which only records the week.
+    let lastWeekStart: string | null | undefined;
+    return form.subscribe(
+      ({ submitSucceeded, submitting, values, initialValues }) => {
+        const { weekStart } = normalizeWeekDates((values ?? {}) as EditedMenu);
+        const { weekStart: initialWeekStart } = normalizeWeekDates(
+          (initialValues ?? {}) as EditedMenu
+        );
+        const changedByHer =
+          lastWeekStart !== undefined &&
+          weekStart !== lastWeekStart &&
+          weekStart !== initialWeekStart;
+        lastWeekStart = weekStart ?? null;
+        if (changedByHer && !submitting) followNewWeekStart(form);
+        setMenu(readEditedMenu(form));
+        if (!submitting) syncNewMenuFilename(form);
+        if (submitSucceeded && !submitting) setSavedAt(Date.now());
+      },
+      { values: true, initialValues: true, submitting: true, submitSucceeded: true }
+    );
+  }, [form]);
 
   const schedule = saved && describeMenuSchedule(menu, saved, getSofiaDateIso());
   if (!schedule) return null;

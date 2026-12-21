@@ -11,6 +11,7 @@ import {
 } from "@/lib/menu-parser";
 import type { WeeklyMenu } from "@/lib/types";
 import {
+  deriveWeekFromStart,
   getDefaultWeeklyMenuItem,
   inferWeekRangeFromDays,
   normalizeWeeklyMenuDays,
@@ -759,6 +760,41 @@ describe("tina/fields/menu-defaults", () => {
         weekEnd: "2027-01-01",
         weekLabel: "28.12 – 01.01.2027",
       });
+    });
+  });
+
+  describe("deriveWeekFromStart", () => {
+    const days = [
+      { dayKey: "mon", date: "14.12", breakfast: { text: "Мляко" } },
+      { dayKey: "wed", date: "16.12" },
+      { dayKey: "fri", date: "18.12" },
+      { date: "?" },
+    ];
+
+    it("moves Friday, the period and the day dates with a new Monday", () => {
+      expect(deriveWeekFromStart("2026-12-28T00:00:00.000Z", days)).toEqual({
+        weekStart: "2026-12-28",
+        weekEnd: "2027-01-01",
+        weekLabel: "28.12 – 01.01.2027",
+        days: [
+          { dayKey: "mon", date: "28.12", breakfast: { text: "Мляко" } },
+          { dayKey: "wed", date: "30.12" },
+          { dayKey: "fri", date: "01.01" },
+          { date: "?" },
+        ],
+      });
+    });
+
+    it("keeps Friday for a week that starts on Tuesday", () => {
+      const derived = deriveWeekFromStart("2026-12-15", days);
+      expect(derived?.weekEnd).toBe("2026-12-18");
+      expect(derived?.weekLabel).toBe("15.12 – 18.12.2026");
+      expect(derived?.days[0].date).toBe("14.12");
+    });
+
+    it("leaves a weekend or unreadable date alone", () => {
+      expect(deriveWeekFromStart("2026-12-19", days)).toBeUndefined();
+      expect(deriveWeekFromStart("", days)).toBeUndefined();
     });
   });
 

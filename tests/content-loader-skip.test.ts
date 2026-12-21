@@ -48,7 +48,7 @@ describe("content loaders skip entries the site cannot use", () => {
     expect(albums.map((album) => album.slug)).toEqual(["proletno-tarzhestvo"]);
     expect(albums[0].photos).toHaveLength(1);
     expect(warnedAbout('album "album.json"')).toBe(true);
-    expect(warnedAbout("photo #2")).toBe(true);
+    expect(warnedAbout('photo #2 in album "proletno-tarzhestvo.json"')).toBe(true);
     expect(getAlbumBySlug("album")).toBeNull();
   });
 
@@ -57,6 +57,7 @@ describe("content loaders skip entries the site cannot use", () => {
     expect(groups.map((group) => group.slug)).toEqual(["grupa-primer"]);
     expect(groups[0].teachers).toEqual([{ name: "Име Фамилия", role: "Учител" }]);
     expect(warnedAbout('group "grupa-.json"')).toBe(true);
+    expect(warnedAbout('team member #2 in group "grupa-primer.json"')).toBe(true);
     expect(getGroupBySlug("grupa-primer")?.name).toBe("Група „Пример“");
   });
 

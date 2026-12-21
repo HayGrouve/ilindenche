@@ -130,21 +130,35 @@ export function createRequiredValidate(own?: Validate): Validate {
 /**
  * Marks every visible required field: „ *“ after its label in the form and
  * the Bulgarian check above (which replaces Tina's English „Required“).
- * `isHidden` tells which fields she never sees.
+ * `isHidden` tells which fields she never sees; `isFilledOnSave` which ones
+ * the collection fills in itself when they are empty (no mark, no message,
+ * so emptying one does not block Save).
  */
 export function withRequiredFieldUi<T extends FieldShape>(
   fields: readonly T[],
-  isHidden: (field: FieldShape) => boolean
+  isHidden: (field: FieldShape) => boolean,
+  isFilledOnSave: (field: FieldShape) => boolean = () => false
 ): T[] {
   return fields.map((field) => {
     if (field.type === "object" && field.fields) {
       return {
         ...field,
-        fields: withRequiredFieldUi(field.fields, isHidden),
+        fields: withRequiredFieldUi(field.fields, isHidden, isFilledOnSave),
       };
     }
     if (!field.required || isHidden(field) || field.type === "rich-text") {
       return field;
+    }
+    if (isFilledOnSave(field)) {
+      const own = field.ui?.validate as Validate | undefined;
+      return {
+        ...field,
+        ui: {
+          ...field.ui,
+          validate: (...args: Parameters<Validate>) =>
+            isBlankValue(args[0]) ? undefined : own?.(...args),
+        },
+      };
     }
     const label = plainLabel(field);
     return {

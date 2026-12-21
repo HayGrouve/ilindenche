@@ -57,6 +57,34 @@ export function applyNewestFirstDefaults(
  */
 const HIDE_RENAME_CSS = `[data-test="renameOverflowButton"] { display: none !important; }`;
 
+/**
+ * Fields worth sorting a list by; Tina offers every text, date, number and
+ * yes/no field („Поставете от Word“, bread notes, hidden fields …) and has no
+ * per-field switch. „Default“ has an empty name.
+ */
+export const SORTABLE_FIELDS = [
+  "",
+  "title",
+  "name",
+  "weekStart",
+  "date",
+  "publishedDate",
+  "category",
+  "ageUnit",
+  "status",
+] as const;
+
+/**
+ * Hides the other sort options. Option values are Tina's JSON sort keys
+ * (`{"name":"date","order":"desc"}`), which stay the same when the labels
+ * are translated. (Chrome and Firefox hide such options; Safari shows them.)
+ */
+export const HIDE_UNSORTABLE_CSS = `select[name="sort"] option${SORTABLE_FIELDS.map(
+  (name) => `:not([value*='"name":"${name}"'])`
+).join("")} { display: none; }`;
+
+const LIST_CSS = `${HIDE_RENAME_CSS}\n${HIDE_UNSORTABLE_CSS}`;
+
 function injectStyle(id: string, css: string): void {
   if (document.getElementById(id)) return;
   const style = document.createElement("style");
@@ -70,28 +98,53 @@ export function isMenuRoute(hash: string): boolean {
   return /^#\/collections\/(?:(?:new|duplicate)\/)?menu(?:[/?]|$)/.test(hash);
 }
 
-let installedFor: TinaCMS | undefined;
+/** The CMS of the last `installListSettings` call; listeners read this one. */
+let latestCms: TinaCMS | undefined;
+let listening = false;
+
+const STARTUP_RETRIES = 10;
+const RETRY_MS = 1000;
 
 /**
- * List order, hidden „Rename“, and the saved menus loaded whenever she opens
- * the menu list, so a new menu form opens on the first week without a menu.
+ * Loads the saved menus (kept by `loadSavedMenus` for the dates of a new
+ * menu form), trying again while the editor's API is not ready yet.
+ */
+function loadMenusWithRetry(attempt = 0): void {
+  const cms = latestCms;
+  if (!cms) return;
+  loadSavedMenus(cms).catch(() => {
+    if (attempt + 1 < STARTUP_RETRIES) {
+      setTimeout(() => loadMenusWithRetry(attempt + 1), RETRY_MS);
+    }
+  });
+}
+
+function refreshMenusOnMenuRoute(): void {
+  if (isMenuRoute(window.location.hash)) loadMenusWithRetry(STARTUP_RETRIES - 1);
+}
+
+/**
+ * List order, hidden „Rename“, and the saved menus: loaded once at startup,
+ * whatever the first screen, and again when a menu route is opened from the
+ * address bar or Back/Forward, so a new menu form opens on the first week
+ * without a menu. (In-app links use `pushState`, which fires no event; the
+ * menu form loads the list itself and after every save.) Safe to call again:
+ * the listeners are added once and use the newest CMS.
  */
 export function installListSettings(cms: TinaCMS): void {
-  if (installedFor === cms) return;
-  installedFor = cms;
+  const isNewCms = latestCms !== cms;
+  latestCms = cms;
   try {
     applyNewestFirstDefaults(window.localStorage);
   } catch {
     // Private mode without storage: Tina's own order stays.
   }
-  injectStyle("ilindenche-lists", HIDE_RENAME_CSS);
+  injectStyle("ilindenche-lists", LIST_CSS);
 
-  const refreshMenus = () => {
-    if (isMenuRoute(window.location.hash)) {
-      loadSavedMenus(cms).catch(() => undefined);
-    }
-  };
-  window.addEventListener("hashchange", refreshMenus);
-  // The API may not answer before the editor is ready; the list visit loads it again.
-  setTimeout(refreshMenus, 0);
+  if (!listening) {
+    listening = true;
+    window.addEventListener("hashchange", refreshMenusOnMenuRoute);
+    window.addEventListener("popstate", refreshMenusOnMenuRoute);
+  }
+  if (isNewCms) setTimeout(() => loadMenusWithRetry(), 0);
 }
