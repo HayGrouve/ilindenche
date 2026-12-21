@@ -8,6 +8,11 @@ import {
   summarizeUpload,
   type PhotoUploader,
 } from "./bulk-photo-upload";
+import {
+  formInstanceKey,
+  watchFormSaveAndReset,
+  type WatchableForm,
+} from "./form-watch";
 
 type GroupListProps = React.ComponentProps<typeof GroupListField>;
 
@@ -58,7 +63,7 @@ export function createBulkPhotoGalleryField({
       <div style={{ width: "100%", minWidth: 0 }}>
         <GroupListField {...props} field={field} />
         <BulkPhotoUpload
-          uploadKey={`${props.tinaForm.id}::${props.field.name}`}
+          tinaForm={props.tinaForm as unknown as WatchableForm}
           uploadFolder={uploadFolder}
           consentNote={consentNote}
           fieldName={props.field.name}
@@ -75,27 +80,26 @@ export function createBulkPhotoGalleryField({
 
 interface FinalFormLike {
   mutators: { push: (name: string, value: unknown) => void };
-  subscribe: (
-    listener: (state: { pristine?: boolean }) => void,
-    subscription: { pristine: true }
-  ) => () => void;
-  getState: () => { pristine?: boolean };
 }
 
 function BulkPhotoUpload({
-  uploadKey,
+  tinaForm,
   uploadFolder,
   consentNote,
   fieldName,
   form,
 }: {
-  uploadKey: string;
+  tinaForm: WatchableForm;
   uploadFolder: string;
   consentNote: string;
   fieldName: string;
   form: FinalFormLike;
 }) {
   const cms = useCMS();
+  // Keyed by the form object: every new document is a fresh form, so an
+  // abandoned upload in an earlier one never shows up or blocks here.
+  const formKey = `${formInstanceKey(tinaForm)}::`;
+  const uploadKey = `${formKey}${fieldName}`;
   const inputRef = React.useRef<HTMLInputElement>(null);
   const noteId = React.useId();
   const [isDragOver, setIsDragOver] = React.useState(false);
@@ -106,26 +110,11 @@ function BulkPhotoUpload({
   );
   const isUploading = state.status === "uploading";
 
-  // Saving or resetting the form makes it pristine again: the summary
-  // („Запазете промените…“) is then out of date.
+  // A real save or reset makes the summary („Запазете промените…“, failed
+  // files) out of date. Watched for the form's life, not this component's.
   React.useEffect(() => {
-    const current = registry.get(uploadKey);
-    if (
-      form.getState().pristine &&
-      current.status === "done" &&
-      current.result.added > 0
-    ) {
-      registry.clearSummary(uploadKey);
-    }
-    let wasPristine: boolean | undefined;
-    return form.subscribe(
-      ({ pristine }) => {
-        if (wasPristine === false && pristine) registry.clearSummary(uploadKey);
-        wasPristine = pristine;
-      },
-      { pristine: true }
-    );
-  }, [form, uploadKey]);
+    watchFormSaveAndReset(tinaForm, () => registry.clearSummaries(formKey));
+  }, [tinaForm, formKey]);
 
   const startUpload = (fileList: FileList | null) => {
     const files = fileList ? Array.from(fileList) : [];
@@ -171,7 +160,8 @@ function BulkPhotoUpload({
   const onDragOver = (event: React.DragEvent<HTMLDivElement>) => {
     if (!Array.from(event.dataTransfer.types).includes("Files")) return;
     event.preventDefault();
-    event.dataTransfer.dropEffect = isUploading ? "none" : "copy";
+    // Always "copy": a drop during an upload must arrive to explain the wait.
+    event.dataTransfer.dropEffect = "copy";
     if (!isUploading) setIsDragOver(true);
   };
 
