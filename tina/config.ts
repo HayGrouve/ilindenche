@@ -24,6 +24,7 @@ import {
 } from "./fields/email-validation";
 import { setupAdmin } from "./admin";
 import { getSearchConfig } from "./search";
+import { createBulkPhotoGalleryField } from "./fields/bulk-photos/BulkPhotoGalleryField";
 import { HiddenField } from "./fields/HiddenField";
 import {
   getDefaultWeeklyMenuItem,
@@ -310,15 +311,21 @@ function createBuildingContactFields(
 
 function createGalleryField(
   uploadFolder: string,
-  label = "Снимки към събитието"
+  label = "Снимки към събитието",
+  name = "gallery"
 ): TinaField {
   return {
     type: "object",
-    name: "gallery",
+    name,
     label,
     description: GDPR_PHOTO_CONSENT_NOTE,
     list: true,
     ui: {
+      // Tina's usual list plus „Добавете няколко снимки“ (upload many at once).
+      component: createBulkPhotoGalleryField({
+        uploadFolder,
+        consentNote: GDPR_PHOTO_CONSENT_NOTE,
+      }),
       itemProps: (item) => ({
         label: item?.caption || "Снимка",
       }),
@@ -1047,34 +1054,7 @@ export default defineConfig({
             description: GDPR_PHOTO_CONSENT_NOTE,
             uploadDir: () => "albums",
           },
-          {
-            type: "object",
-            name: "photos",
-            label: "Снимки в албума",
-            description: GDPR_PHOTO_CONSENT_NOTE,
-            list: true,
-            ui: {
-              itemProps: (item) => ({
-                label: item?.caption || "Снимка",
-              }),
-            },
-            fields: [
-              {
-                type: "image",
-                name: "src",
-                label: "Снимка",
-                description: GDPR_PHOTO_CONSENT_NOTE,
-                uploadDir: () => "albums",
-                required: true,
-              },
-              {
-                type: "string",
-                name: "caption",
-                label: "Надпис под снимката",
-                description: "Не изписвайте пълни имена на деца.",
-              },
-            ],
-          },
+          createGalleryField("albums", "Снимки в албума", "photos"),
         ],
       },
 
