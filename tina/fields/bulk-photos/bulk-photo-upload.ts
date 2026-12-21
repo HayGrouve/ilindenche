@@ -41,8 +41,31 @@ function formatMb(bytes: number): string {
   return (bytes / 1024 / 1024).toFixed(1).replace(".", ",");
 }
 
-export function wrongTypeMessage(fileName: string): string {
-  return `„${fileName}“ не е снимка във формат JPEG, PNG или WebP. Запишете я в един от тези формати и опитайте отново.`;
+const DOCUMENT_RE = /\.(pdf|docx?|xlsx?|pptx?|odt|ods|odp|rtf|txt|csv)$/i;
+const OTHER_IMAGE_RE = /\.(heic|heif|gif|tiff?|bmp|avif|svg|raw|cr2|nef|dng)$/i;
+
+/**
+ * Why a file cannot be added as a photo, with advice that fits the file:
+ * a document belongs in „Документи“, another photo format must be converted.
+ */
+export function wrongTypeMessage(
+  fileName: string,
+  type = ""
+): string {
+  const mime = type.toLowerCase();
+  if (
+    DOCUMENT_RE.test(fileName) ||
+    mime === "application/pdf" ||
+    mime.startsWith("application/vnd.") ||
+    mime.startsWith("application/msword") ||
+    mime.startsWith("text/")
+  ) {
+    return `„${fileName}“ не е снимка. Документи се качват в раздел „Документи“.`;
+  }
+  if (mime.startsWith("image/") || OTHER_IMAGE_RE.test(fileName)) {
+    return `„${fileName}“ е снимка във формат, който сайтът не приема. Запишете я като JPEG, PNG или WebP и опитайте отново.`;
+  }
+  return `„${fileName}“ не е снимка. Тук се добавят само снимки във формат JPEG, PNG или WebP.`;
 }
 
 export function tooBigMessage(fileName: string, bytes: number): string {
@@ -59,8 +82,11 @@ export function uploadFailedMessage(fileName: string, error: unknown): string {
   if (/твърде голям/i.test(raw)) {
     return `„${fileName}“ е твърде голяма дори след смаляване. Изберете по-малка снимка.`;
   }
-  if (/Поддържат се само снимки/i.test(raw)) {
-    return wrongTypeMessage(fileName);
+  if (/unauthori[sz]ed|access ?denied|forbidden|\b40[13]\b|expired/i.test(raw)) {
+    return `„${fileName}“ не беше качена. Нямате права да качвате файлове или сесията Ви е изтекла. Влезте отново в редактора и опитайте пак.`;
+  }
+  if (/Поддържат се само снимки|Unsupported file type/i.test(raw)) {
+    return wrongTypeMessage(fileName, "image/");
   }
   if (/EXIF|обработка/i.test(raw)) {
     return `„${fileName}“ не можа да бъде обработена. Опитайте с друга снимка.`;
@@ -76,7 +102,10 @@ export function sortPhotoFiles<F extends PhotoFile>(
   const problems: PhotoFileProblem[] = [];
   for (const file of files) {
     if (!isResizableRasterImage(file)) {
-      problems.push({ fileName: file.name, message: wrongTypeMessage(file.name) });
+      problems.push({
+        fileName: file.name,
+        message: wrongTypeMessage(file.name, file.type),
+      });
     } else if (file.size > MAX_BULK_PHOTO_MB * 1024 * 1024) {
       problems.push({
         fileName: file.name,
@@ -211,6 +240,9 @@ const IDLE: BulkUploadState = { status: "idle" };
  * React component: opening a photo mid-upload unmounts the list, and on
  * return it must show the same progress and refuse a second upload.
  */
+/** How long „Изчакайте да завърши качването.“ stays visible. */
+export const WAIT_NOTICE_MS = 4000;
+
 export function createBulkUploadRegistry() {
   const states = new Map<string, BulkUploadState>();
   const listeners = new Set<() => void>();
@@ -225,7 +257,16 @@ export function createBulkUploadRegistry() {
     const current = states.get(key);
     if (current?.status !== "uploading") return false;
     set(key, { ...current, notice: WAIT_FOR_UPLOAD_MESSAGE });
+    setTimeout(() => {
+      const latest = states.get(key);
+      if (latest?.notice) set(key, { ...latest, notice: undefined });
+    }, WAIT_NOTICE_MS);
     return true;
+  };
+
+  /** Forgets the summary once the form is saved or reset. */
+  const clearSummary = (key: string): void => {
+    if (states.get(key)?.status === "done") set(key, IDLE);
   };
 
   return {
@@ -239,9 +280,12 @@ export function createBulkUploadRegistry() {
       };
     },
     remindToWait,
-    /** Forgets the summary once the form is saved or reset. */
-    clearSummary(key: string): void {
-      if (states.get(key)?.status === "done") set(key, IDLE);
+    clearSummary,
+    /** Forgets the summaries of every gallery whose key starts with `prefix`. */
+    clearSummaries(prefix: string): void {
+      for (const key of [...states.keys()]) {
+        if (key.startsWith(prefix)) clearSummary(key);
+      }
     },
     /**
      * Checks the files, then uploads the accepted ones. Returns false (and

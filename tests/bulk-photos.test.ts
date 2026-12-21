@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next-tinacms-s3", () => ({
   TinaCloudS3MediaStore: class {
@@ -12,6 +12,8 @@ import {
   galleryItemLabel,
   MAX_BULK_PHOTO_MB,
   WAIT_FOR_UPLOAD_MESSAGE,
+  WAIT_NOTICE_MS,
+  wrongTypeMessage,
   sortPhotoFiles,
   summarizeUpload,
   toGalleryItem,
@@ -26,6 +28,10 @@ const MB = 1024 * 1024;
 beforeEach(() => {
   // Failed uploads are logged for debugging; keep the test output clean.
   vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 function photo(name: string, type = "image/jpeg", size = 2 * MB): PhotoFile {
@@ -158,9 +164,15 @@ describe("messages", () => {
     const generic =
       "„a.jpg“ не беше качена. Проверете интернет връзката и опитайте отново.";
     expect(uploadFailedMessage("a.jpg", new TypeError("Failed to fetch"))).toBe(generic);
+    const noRights =
+      "„a.jpg“ не беше качена. Нямате права да качвате файлове или сесията Ви е изтекла. Влезте отново в редактора и опитайте пак.";
     expect(
       uploadFailedMessage("a.jpg", new Error("Грешка при качване: 'Access Denied'"))
-    ).toBe(generic);
+    ).toBe(noRights);
+    expect(
+      uploadFailedMessage("a.jpg", new Error("sorry this user is unauthorized"))
+    ).toBe(noRights);
+    expect(uploadFailedMessage("a.jpg", new Error("Request failed: 403"))).toBe(noRights);
     expect(uploadFailedMessage("a.jpg", "boom")).toBe(generic);
     expect(
       uploadFailedMessage(
@@ -186,6 +198,22 @@ describe("messages", () => {
         problems: [{ fileName: "a.gif", message: "x" }],
       })
     ).toBe("Снимката не беше добавена.");
+  });
+});
+
+describe("wrongTypeMessage", () => {
+  it("sends documents to „Документи“ and asks to convert other photo formats", () => {
+    expect(wrongTypeMessage("menu.pdf", "application/pdf")).toBe(
+      "„menu.pdf“ не е снимка. Документи се качват в раздел „Документи“."
+    );
+    expect(wrongTypeMessage("Заповед.DOCX", "")).toContain("раздел „Документи“");
+    expect(wrongTypeMessage("IMG_1.HEIC", "image/heic")).toBe(
+      "„IMG_1.HEIC“ е снимка във формат, който сайтът не приема. Запишете я като JPEG, PNG или WebP и опитайте отново."
+    );
+    expect(wrongTypeMessage("scan.tif", "")).toContain("Запишете я като JPEG");
+    expect(wrongTypeMessage("video.mp4", "video/mp4")).toBe(
+      "„video.mp4“ не е снимка. Тук се добавят само снимки във формат JPEG, PNG или WebP."
+    );
   });
 });
 
@@ -287,6 +315,11 @@ describe("upload registry (state outside the list component)", () => {
     await flush();
     await first;
     expect(registry.remindToWait("f::gallery")).toBe(false);
+    await expect(registry.run("f::gallery", [], {
+      directory: "events",
+      uploader: store,
+      onItem: () => undefined,
+    })).resolves.toBe(false);
     const done = registry.get("f::gallery");
     expect(done.status === "done" && done.result.added).toBe(1);
     expect(done.notice).toBeUndefined();
@@ -306,6 +339,39 @@ describe("upload registry (state outside the list component)", () => {
     expect(
       done.status === "done" && done.result.problems.map((p) => p.fileName)
     ).toEqual(["menu.pdf", "IMG_1.HEIC"]);
+  });
+
+  it("hides the wait message after a few seconds", async () => {
+    vi.useFakeTimers();
+    const registry = createBulkUploadRegistry();
+    const { store, flush } = deferredStore();
+    const run = registry.run("f::gallery", [photo("a.jpg")], {
+      directory: "events",
+      uploader: store,
+      onItem: () => undefined,
+    });
+    registry.remindToWait("f::gallery");
+    expect(registry.get("f::gallery").notice).toBe(WAIT_FOR_UPLOAD_MESSAGE);
+    vi.advanceTimersByTime(WAIT_NOTICE_MS);
+    expect(registry.get("f::gallery")).toMatchObject({ status: "uploading" });
+    expect(registry.get("f::gallery").notice).toBeUndefined();
+    await flush();
+    await run;
+  });
+
+  it("clears failure-only summaries of one form, not of other forms", async () => {
+    const registry = createBulkUploadRegistry();
+    for (const key of ["form-1::gallery", "form-1::photos", "form-2::gallery"]) {
+      await registry.run(key, [photo("a.gif", "image/gif")], {
+        directory: "events",
+        uploader: { persist: vi.fn() },
+        onItem: () => undefined,
+      });
+    }
+    registry.clearSummaries("form-1::");
+    expect(registry.get("form-1::gallery")).toEqual({ status: "idle" });
+    expect(registry.get("form-1::photos")).toEqual({ status: "idle" });
+    expect(registry.get("form-2::gallery").status).toBe("done");
   });
 
   it("clears the summary once the form is saved or reset", async () => {
