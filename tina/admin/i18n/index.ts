@@ -1,4 +1,5 @@
 import { observeUiText, type UiTranslator } from "./dom";
+import { installBulgarianUiStyles } from "./styles";
 
 let translator: UiTranslator | null = null;
 
@@ -14,6 +15,7 @@ export function installBulgarianUi(): void {
   // Bulgarian spell-checking in text fields, and Bulgarian screen-reader voice.
   document.documentElement.lang = "bg";
   const start = () => {
+    installBulgarianUiStyles(document);
     translator ??= observeUiText(document.body);
   };
   if (document.body) start();

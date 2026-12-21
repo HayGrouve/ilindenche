@@ -1,6 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { observeUiText, translateTree, type UiTranslator } from "../tina/admin/i18n/dom";
+import {
+  BULGARIAN_UI_CSS,
+  installBulgarianUiStyles,
+  MEDIA_BREADCRUMB,
+} from "../tina/admin/i18n/styles";
 
 /** Lets the MutationObserver callbacks run. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -125,6 +130,45 @@ describe("translateTree", () => {
     expect(merge.style.whiteSpace).toBe("");
   });
 
+  it("keeps the names of list rows in a form but translates the rows' chrome", () => {
+    // Tina's group-list row (ItemHeader > ItemClickTarget > GroupLabel); the
+    // name comes from the entry ("Save" is a teacher's name here).
+    const row = (name: string, labelClass = "text-gray-600") => `
+      <div role="button" aria-roledescription="sortable" aria-describedby="DndDescribedBy-0">
+        <div><svg></svg></div>
+        <div class="group"><span class="${labelClass}">${name}</span><svg></svg></div>
+        <button type="button" title="Delete"><svg></svg></button>
+      </div>`;
+    root.innerHTML = `${row("Save")}${row("Delete")}${row(
+      "Invalid Block",
+      "text-red-500",
+    )}`;
+    translateTree(root);
+    const labels = [...root.querySelectorAll("[aria-roledescription] > div > span")];
+    expect(labels.map((label) => label.textContent)).toEqual(["Save", "Delete", "Невалиден блок"]);
+    expect(root.querySelector("button")!.title).toBe("Изтриване");
+  });
+
+  it("uses × in the table-size grid", () => {
+    // React renders `{rows}, " x ", {cols}` as three text nodes.
+    const grid = document.createElement("div");
+    grid.append("3", " x ", "4");
+    root.append(grid);
+    translateTree(root);
+    expect(root.textContent).toBe("3 × 4");
+  });
+
+  it("stops capitals on the translated reference link only", () => {
+    root.innerHTML = `
+      <a class="uppercase" href="#"><svg></svg>Edit in CMS</a>
+      <h4 class="uppercase">Collections</h4>`;
+    translateTree(root);
+    const link = root.querySelector("a")!;
+    expect(link.textContent).toBe("Отваряне на записа");
+    expect(link.style.textTransform).toBe("none");
+    expect(root.querySelector("h4")!.style.textTransform).toBe("");
+  });
+
   it("names reference-picker groups after the collection label", () => {
     root.innerHTML = `
       <div cmdk-group><div cmdk-group-heading>project</div>
@@ -182,6 +226,15 @@ describe("observeUiText", () => {
     expect(root.querySelector("a")!.textContent).toBe("Reset");
   });
 
+  it("keeps a form list row's name while she types it", async () => {
+    root.innerHTML = `<div aria-roledescription="sortable"><div><span>Служител</span></div></div>`;
+    translator = observeUiText(root);
+    const label = root.querySelector("span")!;
+    label.firstChild!.nodeValue = "Save";
+    await settle();
+    expect(label.textContent).toBe("Save");
+  });
+
   it("translates text and attributes that React changes later", async () => {
     root.innerHTML = `<span title="Close">No unsaved changes</span>`;
     translator = observeUiText(root);
@@ -228,5 +281,22 @@ describe("observeUiText", () => {
     root.innerHTML = `<button>Save</button>`;
     await settle();
     expect(root.textContent).toBe("Save");
+  });
+});
+
+describe("installBulgarianUiStyles", () => {
+  it("targets Tina's media breadcrumb row and adds the styles once", () => {
+    // Tina's exact classes (see the markup contract in admin-i18n-upgrade).
+    root.innerHTML = `<div class="w-full flex items-center text-[16px] text-gray-300">
+      <button class="capitalize pl-1.5">Media</button><span class="capitalize">events</span></div>`;
+    expect(root.firstElementChild!.matches(MEDIA_BREADCRUMB)).toBe(true);
+    expect(root.querySelectorAll(`${MEDIA_BREADCRUMB} > .capitalize`)).toHaveLength(2);
+
+    installBulgarianUiStyles(document);
+    installBulgarianUiStyles(document);
+    const styles = document.querySelectorAll("#bulgarian-ui-styles");
+    expect(styles).toHaveLength(1);
+    expect(styles[0].textContent).toBe(BULGARIAN_UI_CSS);
+    styles[0].remove();
   });
 });
