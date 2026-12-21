@@ -7,6 +7,30 @@
  * next paint (MutationObserver callbacks run as microtasks).
  */
 
+/**
+ * Never touched: what the editor is writing and form values. The same
+ * subtrees the interface translator skips (tina/admin/i18n/dom.ts), plus
+ * form controls.
+ */
+export const RELABEL_SKIPPED = [
+  '[contenteditable]:not([contenteditable="false"])',
+  "[data-slate-editor]",
+  '[translate="no"]',
+  "input",
+  "textarea",
+  "select",
+  "option",
+  "iframe",
+  "script",
+  "style",
+  "code",
+  "pre",
+].join(", ");
+
+interface ParentLike {
+  closest(selector: string): unknown;
+}
+
 export function relabelTextNodes(
   root: Node,
   from: string,
@@ -15,10 +39,11 @@ export function relabelTextNodes(
   const doc = root.ownerDocument ?? (root as Document);
   let changed = 0;
   const fix = (node: Node) => {
-    if (node.nodeType === 3 && node.nodeValue?.trim() === from) {
-      node.nodeValue = node.nodeValue.replace(from, to);
-      changed += 1;
-    }
+    if (node.nodeType !== 3 || node.nodeValue?.trim() !== from) return;
+    const parent = node.parentElement as ParentLike | null;
+    if (!parent || parent.closest(RELABEL_SKIPPED) !== null) return;
+    node.nodeValue = node.nodeValue.replace(from, to);
+    changed += 1;
   };
   fix(root);
   if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) {

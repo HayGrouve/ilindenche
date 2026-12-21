@@ -49,7 +49,7 @@ export const FREQUENT_TASKS: readonly Task[] = [
   {
     id: "event",
     title: "Събития",
-    hint: "Празници, тържества и новини от групите.",
+    hint: "Празници, тържества и събития от групите.",
     actions: [
       { label: "Ново събитие", target: { kind: "new", collection: "event" }, primary: true },
       { label: "Всички събития", target: { kind: "list", collection: "event" } },

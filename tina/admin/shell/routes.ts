@@ -88,3 +88,12 @@ export function hashPathOfUrl(
     return null;
   }
 }
+
+/** Tina's "new document" and "duplicate" forms. */
+export function isNewDocumentPath(path: string | null): boolean {
+  return (
+    path !== null &&
+    (path.startsWith("/collections/new/") ||
+      path.startsWith("/collections/duplicate/"))
+  );
+}

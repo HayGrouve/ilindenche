@@ -64,10 +64,45 @@ export function isEffectivelyEmpty(value: unknown): boolean {
 }
 
 /**
+ * A node of Tina's rich-text value (`{ type: "p", children: [...] }`, a text
+ * leaf `{ type: "text", text: "…" }`).
+ */
+function isRichTextNode(value: Record<string, unknown>): boolean {
+  return typeof value.type === "string" || Array.isArray(value.children);
+}
+
+function isEmptyTextLeaf(value: unknown): boolean {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+  const leaf = value as Record<string, unknown>;
+  return (
+    !Array.isArray(leaf.children) &&
+    (leaf.type === undefined || leaf.type === "text") &&
+    leaf.text === ""
+  );
+}
+
+/**
+ * The rich-text editor (Plate) rewrites the value as soon as it is clicked
+ * into, without any edit: it gives block nodes an `id` and may add empty
+ * text leaves (around links, at the end of a block). Tina does not save
+ * either, and its own Save button stays disabled, so they are not changes.
+ */
+function richTextChildren(children: unknown[]): unknown[] {
+  const kept = children.filter((child) => !isEmptyTextLeaf(child));
+  return kept.length > 0 ? kept : children;
+}
+
+const RICH_TEXT_EDITOR_KEYS = new Set(["id"]);
+
+/**
  * Deep comparison of saved and current values. Two "empty" values (missing,
- * "", [], an empty rich-text document …) count as the same, so a field that
- * is typed in and cleared again, or one an editor fills with its empty
- * shape on open, is not a change. `ignoredKeys` apply to the top level only.
+ * "", [], false, an empty rich-text document …) count as the same, so a
+ * field that is typed in and cleared again, or one an editor fills with its
+ * empty shape on open, is not a change; neither are the rich-text editor's
+ * own additions (see `richTextChildren`). `ignoredKeys` apply to the top
+ * level only.
  */
 export function sameContent(
   saved: unknown,
@@ -89,10 +124,18 @@ export function sameContent(
   ) {
     const a = saved as Record<string, unknown>;
     const b = current as Record<string, unknown>;
+    const richText = isRichTextNode(a) || isRichTextNode(b);
     const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
     for (const key of keys) {
       if (ignoredKeys.has(key)) continue;
-      if (!sameContent(a[key], b[key])) return false;
+      if (richText && RICH_TEXT_EDITOR_KEYS.has(key)) continue;
+      const before = a[key];
+      const after = b[key];
+      if (richText && key === "children" && Array.isArray(before) && Array.isArray(after)) {
+        if (!sameContent(richTextChildren(before), richTextChildren(after))) return false;
+        continue;
+      }
+      if (!sameContent(before, after)) return false;
     }
     return true;
   }
@@ -136,6 +179,8 @@ export interface HistoryGuardOptions {
   rewriteUrl?(
     url: string | URL | null | undefined
   ): string | URL | null | undefined;
+  /** Called after the URL changed (in-app navigation, back/forward). */
+  onNavigated?(href: string): void;
 }
 
 /** Remove everything `installHistoryGuard` added. */
@@ -177,6 +222,7 @@ export function installHistoryGuard(
       if (!mayLeave(pathOf(target))) return;
       original.call(history, data, unused, target);
       current = { url: win.location.href, state: history.state };
+      options.onNavigated?.(current.url);
     };
 
   history.pushState = wrap(originalPush);
@@ -195,6 +241,7 @@ export function installHistoryGuard(
       originalReplace.call(history, history.state, "", rewritten);
     }
     current = { url: win.location.href, state: history.state };
+    options.onNavigated?.(current.url);
   };
   win.addEventListener("popstate", onPopState, true);
 

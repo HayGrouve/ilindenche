@@ -14,6 +14,7 @@ import {
   hashPath,
   hashPathOfUrl,
   isDashboardHash,
+  isNewDocumentPath,
   screenHash,
   START_HASH,
   tinaScreenSlug,
@@ -22,7 +23,8 @@ import {
   findSingleDocument,
   singleDocumentFromResponse,
 } from "../tina/admin/shell/single-documents";
-import { closeNavAfterPick } from "../tina/admin/shell/nav-narrow";
+import { closeNavAfterPick, routeStartEntry } from "../tina/admin/shell/nav-narrow";
+import { RELABEL_SKIPPED } from "../tina/admin/shell/relabel";
 import {
   installShellPlugins,
   type ShellPluginState,
@@ -325,6 +327,62 @@ describe("unsaved changes", () => {
     );
   });
 
+  const savedBody = () => ({
+    type: "root",
+    children: [
+      { type: "h2", children: [{ type: "text", text: "Ден на водата" }] },
+      {
+        type: "p",
+        children: [
+          { type: "text", text: "Вижте " },
+          { type: "a", url: "https://example.org", children: [{ type: "text", text: "снимките" }] },
+          { type: "text", text: "." },
+        ],
+      },
+    ],
+  });
+
+  it("ignores what the rich-text editor adds when it is only clicked into", () => {
+    const clicked = savedBody() as ReturnType<typeof savedBody> & {
+      children: Record<string, unknown>[];
+    };
+    clicked.children[0]!.id = 1797879148818;
+    clicked.children[1]!.id = 1797879148818;
+    // Empty leaves around the link and at the end of a block.
+    (clicked.children[1]!.children as unknown[]).unshift({ type: "text", text: "" });
+    (clicked.children[0]!.children as unknown[]).push({ text: "" });
+    expect(sameContent(savedBody(), clicked)).toBe(true);
+    expect(
+      formHasUnsavedChanges(
+        form({ initialValues: { title: "Т", body: savedBody() }, values: { title: "Т", body: clicked } })
+      )
+    ).toBe(false);
+  });
+
+  it("still flags real rich-text edits", () => {
+    const typed = savedBody();
+    typed.children[0]!.children[0]!.text = "Ден на водата!";
+    expect(sameContent(savedBody(), typed)).toBe(false);
+    const bold = savedBody() as { children: { children: Record<string, unknown>[] }[] };
+    bold.children[0]!.children[0]!.bold = true;
+    expect(sameContent(savedBody(), bold)).toBe(false);
+    const extraParagraph = savedBody();
+    extraParagraph.children.push({
+      type: "p",
+      children: [{ type: "text", text: "Нов ред" }],
+    });
+    expect(sameContent(savedBody(), extraParagraph)).toBe(false);
+    const relinked = savedBody() as { children: { children: Record<string, unknown>[] }[] };
+    relinked.children[1]!.children[1]!.url = "https://example.com";
+    expect(sameContent(savedBody(), relinked)).toBe(false);
+  });
+
+  it("keeps id as content outside rich text", () => {
+    expect(sameContent({ staff: [{ id: 1, name: "А" }] }, { staff: [{ id: 2, name: "А" }] })).toBe(
+      false
+    );
+  });
+
   it("flags an edited field", () => {
     expect(
       formHasUnsavedChanges(
@@ -593,6 +651,20 @@ describe("history guard", () => {
     expect(fake.win.location.hash).toBe("#/collections/menu/~");
   });
 
+  it("reports each navigation", () => {
+    const fake = fakeWindow(`${ADMIN}#/collections/menu/~`);
+    const onNavigated = vi.fn();
+    installHistoryGuard(fake.win, {
+      hasUnsavedChanges: () => false,
+      confirmLeave: () => true,
+      onNavigated,
+    });
+    fake.win.history.pushState({}, "", "#/collections/new/menu");
+    expect(onNavigated).toHaveBeenLastCalledWith(`${ADMIN}#/collections/new/menu`);
+    fake.back();
+    expect(onNavigated).toHaveBeenLastCalledWith(`${ADMIN}#/collections/menu/~`);
+  });
+
   it("sends Tina's dashboard to the start screen", () => {
     const { win } = setup(false, true);
     win.history.pushState({}, "", "#/");
@@ -696,5 +768,65 @@ describe("narrow-screen nav", () => {
 
   it("does nothing when the nav is already closed", () => {
     expect(setup(390, true).click).not.toHaveBeenCalled();
+  });
+});
+
+describe("Начало in the editing panel's menu", () => {
+  function setup(target: { closest(selector: string): unknown }) {
+    let handler: ((event: Event) => void) | undefined;
+    const doc = {
+      addEventListener: (_type: string, fn: (event: Event) => void) => {
+        handler = fn;
+      },
+      removeEventListener: vi.fn(),
+    };
+    const win = { location: { hash: "#/collections/menu/~" } };
+    routeStartEntry(doc as unknown as Document, win, {
+      navSelector: "nav",
+      buttonSelector: 'button[value="nachalo"]',
+      startHash: START_HASH,
+    });
+    const event = {
+      target,
+      preventDefault: vi.fn(),
+      stopImmediatePropagation: vi.fn(),
+    };
+    handler?.(event as unknown as Event);
+    return { win, event };
+  }
+
+  it("goes to the start screen's route and closes the menu", () => {
+    const close = { click: vi.fn() };
+    const nav = { querySelector: () => close, closest: () => null };
+    const button = { closest: (s: string) => (s === "nav" ? nav : null) };
+    const target = { closest: (s: string) => (s.startsWith("button") ? button : null) };
+    const { win, event } = setup(target);
+    expect(win.location.hash).toBe(START_HASH);
+    // Tina's own handler (open the screen in a modal) must not run.
+    expect(event.stopImmediatePropagation).toHaveBeenCalled();
+    expect(close.click).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves other clicks alone", () => {
+    const { win, event } = setup({ closest: () => null });
+    expect(win.location.hash).toBe("#/collections/menu/~");
+    expect(event.stopImmediatePropagation).not.toHaveBeenCalled();
+  });
+});
+
+describe("new-document routes", () => {
+  it("recognises Tina's new and duplicate forms", () => {
+    expect(isNewDocumentPath("/collections/new/event")).toBe(true);
+    expect(isNewDocumentPath("/collections/duplicate/menu/~/2026-12-21")).toBe(true);
+    expect(isNewDocumentPath("/collections/edit/event/x")).toBe(false);
+    expect(isNewDocumentPath(null)).toBe(false);
+  });
+});
+
+describe("start screen relabelling", () => {
+  it("never touches what the editor writes", () => {
+    for (const selector of ["[contenteditable]", "[data-slate-editor]", "input", "textarea"]) {
+      expect(RELABEL_SKIPPED).toContain(selector);
+    }
   });
 });

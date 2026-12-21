@@ -68,6 +68,28 @@ describe("TinaCMS internals used by the editor shell", () => {
     expectInTina('"Extension"), /* @__PURE__ */ React__default.createElement("th", { className: tableHeadingCellStyle }, "Template")');
   });
 
+  it("the editing panel's menu, a second Nav (styles.ts, nav-narrow.ts)", () => {
+    expectInTina('className: "fixed left-0 top-0 z-overlay h-full"');
+    expectInTina("menuIsOpen: true,");
+    expectInTina("setActiveView(view);");
+    // Screens are buttons there, with the screen name as their value.
+    expectInTina("value: view.name,");
+    expectInTina("RenderNavSite: ({ view }) => /* @__PURE__ */ React.createElement(\n            SidebarSiteLink,");
+  });
+
+  it("media library preview panel (styles.ts)", () => {
+    expectInTina(
+      "`shrink-0 h-full flex flex-col items-start gap-3 overflow-y-auto bg-white border-l"
+    );
+    expectInTina('className: "w-full max-h-[75%]"');
+    expectInTina('className: "shrink-0 w-full flex flex-col justify-end items-start"');
+  });
+
+  it("form status dot (styles.ts)", () => {
+    expectInTina('role: "img",\n      "aria-label": label,\n      className: cn("w-3 h-3 fill-current", pristineClass)');
+    expectInTina('path: "collections/duplicate/:collectionName/*"');
+  });
+
   it("form registry and save flow (unsaved-changes.ts)", () => {
     expectInTina("cms.dispatch = dispatch;\n  cms.state = state;");
     expectInTina("{ ...state, forms: [...state.forms, { tinaForm: action.value }] }");
