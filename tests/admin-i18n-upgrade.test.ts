@@ -38,6 +38,13 @@ const SOURCES = [
   ...jsFiles(join(besideDayPicker("date-fns"), "locale/en-US/_lib")),
   // "Suggestions" (reference picker list label).
   join(besideTina("cmdk"), "dist/index.mjs"),
+  // Screen-reader drag-and-drop instructions and announcements.
+  join(besideTina("@dnd-kit/core"), "dist/core.esm.js"),
+  // "Unable to find record …" comes from the local content server (CLI).
+  join(
+    realpathSync(join(dirname(realpathSync(join(__dirname, "../node_modules/@tinacms/cli"))), "graphql")),
+    "dist/index.js",
+  ),
 ];
 
 const corpus = SOURCES.map((file) => readFileSync(file, "utf8")).join("\n");

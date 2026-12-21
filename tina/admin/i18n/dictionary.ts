@@ -416,9 +416,8 @@ export const UI_TEXT_GROUPS: Record<string, readonly Entry[]> = {
     ["Align", "Подравняване"],
     ["Value", "Стойност"],
     ["First row is a header", "Първият ред е заглавен"],
-    // Verb form on purpose: the table menu leaves 140px for the label and
-    // „Изтриване на таблица(та)“ wraps onto two lines.
-    ["Delete table", "Изтрий таблицата"],
+    // Too long for Tina's 180px table menu: dom.ts lets that menu grow.
+    ["Delete table", "Изтриване на таблицата"],
     ["Insert row before", "Вмъкване на ред отгоре"],
     ["Insert row after", "Вмъкване на ред отдолу"],
     ["Delete row", "Изтриване на реда"],
@@ -536,6 +535,12 @@ export const UI_TEXT_GROUPS: Record<string, readonly Entry[]> = {
     ],
     ["Let's try that again.", "Нека опитаме отново."],
     ["Error FAQ", "Често срещани грешки"],
+    // Screen shown when a form crashes while rendering.
+    [
+      `If you've just updated the form, undo your most recent changes and click "refresh". If after a few refreshes, you're still encountering this error. There is a bigger issue with the site. Please reach out to your site admin.`,
+      "Ако току-що сте променили формуляра, отменете последната промяна и натиснете „Опресняване“. Ако грешката остане и след няколко опита, свържете се с разработчика на сайта.",
+    ],
+    ["for more information.", "за повече информация."],
     ["Please wait...", "Моля, изчакайте…"],
     ["Unable to parse rich-text", "Текстът не може да бъде прочетен"],
     [
@@ -781,6 +786,66 @@ export const UI_PATTERNS: readonly Pattern[] = [
       text.replace(new RegExp(UPLOAD_ERROR_NAMES, "g"), (error) => UPLOAD_ERRORS[error]),
     example: "photo.heic: Invalid file type, File too large.",
     source: ["${fileRejection.file.name}: ${fileRejection.errors", "Invalid file type", "File too large", "File too small", "Too many files"],
+  },
+  {
+    // Alert when a list link points to a file that no longer exists.
+    pattern: /^\[\w+\] GetDocument failed: [^]*Unable to find record[^]*$/,
+    translate: () => "Записът не е намерен (може да е изтрит).",
+    example: "[Error] GetDocument failed: Unable to fetch, errors: \n\tUnable to find record content/events/x.mdx",
+    source: ["GetDocument failed: ${error2.message}", "Unable to find record "],
+  },
+  {
+    // Any other failure to load a document.
+    pattern: /^\[\w+\] GetDocument failed: [^]*$/,
+    translate: () =>
+      "Записът не можа да се зареди. Моля, опреснете страницата или се свържете с разработчика.",
+    example: "[Error] GetDocument failed: Unable to complete request, 500",
+    source: ["GetDocument failed: ${error2.message}"],
+  },
+  // Screen-reader instructions and announcements for drag-and-drop lists
+  // (@dnd-kit). The item ids are Tina's internal ones, so they are left out.
+  {
+    pattern:
+      /^To pick up a draggable item, press the space bar\.\s+While dragging, use the arrow keys to move the item\.\s+Press space again to drop the item in its new position, or press escape to cancel\.$/,
+    translate: () =>
+      "За да преместите елемент, натиснете интервал. Докато го местите, използвайте стрелките. Натиснете интервал отново, за да го пуснете на новото място, или Escape, за да се откажете.",
+    example:
+      "To pick up a draggable item, press the space bar.\n    While dragging, use the arrow keys to move the item.\n    Press space again to drop the item in its new position, or press escape to cancel.",
+    source: [
+      "To pick up a draggable item, press the space bar.",
+      "While dragging, use the arrow keys to move the item.",
+      "Press space again to drop the item in its new position, or press escape to cancel.",
+    ],
+  },
+  {
+    pattern: /^Picked up draggable item [^]*\.$/,
+    translate: () => "Елементът е вдигнат.",
+    example: "Picked up draggable item 3.",
+    source: ["Picked up draggable item "],
+  },
+  {
+    pattern: /^Draggable item [^]* was moved over droppable area [^]*\.$/,
+    translate: () => "Елементът е над ново място.",
+    example: "Draggable item 3 was moved over droppable area 1.",
+    source: [" was moved over droppable area "],
+  },
+  {
+    pattern: /^Draggable item [^]* is no longer over a droppable area\.$/,
+    translate: () => "Елементът не е над място, където може да бъде пуснат.",
+    example: "Draggable item 3 is no longer over a droppable area.",
+    source: [" is no longer over a droppable area."],
+  },
+  {
+    pattern: /^Dragging was cancelled\. Draggable item [^]* was dropped\.$/,
+    translate: () => "Преместването е отменено.",
+    example: "Dragging was cancelled. Draggable item 3 was dropped.",
+    source: ["Dragging was cancelled. Draggable item "],
+  },
+  {
+    pattern: /^Draggable item [^]* was dropped( over droppable area [^]*)?\.?$/,
+    translate: () => "Елементът е пуснат на новото място.",
+    example: "Draggable item 3 was dropped over droppable area 1",
+    source: [" was dropped over droppable area ", " was dropped."],
   },
   {
     pattern: /^Failed to upload file\(s\) ([^]*?)\.\s+([^]*)$/,

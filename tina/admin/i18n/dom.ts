@@ -6,12 +6,14 @@ export const TRANSLATED_ATTRIBUTES = ["placeholder", "title", "aria-label", "alt
 
 /**
  * Never look inside these: the text the editor is writing (rich text is a
- * contenteditable Slate editor), code, the site preview iframe, and anything
- * marked `translate="no"`.
+ * contenteditable Slate editor), the entries offered in a reference picker
+ * (their titles), code, the site preview iframe, and anything marked
+ * `translate="no"`.
  */
 const SKIPPED_SUBTREES = [
   '[contenteditable]:not([contenteditable="false"])',
   "[data-slate-editor]",
+  "[cmdk-item]",
   '[translate="no"]',
   "iframe",
   "script",
@@ -68,6 +70,22 @@ function translateText(node: Text): void {
   // Tina title-cases some labels with CSS (`capitalize`), which is wrong
   // for Bulgarian („Снимки И Файлове“).
   if (parent.classList.contains("capitalize")) parent.style.textTransform = "none";
+  if (WIDE_MENU_ITEMS.has(bulgarian.trim())) fitMenuItem(parent);
+}
+
+/**
+ * Menu items whose Bulgarian is longer than the fixed-width menu Tina puts
+ * them in (the rich-text table menu is 180px wide).
+ */
+const WIDE_MENU_ITEMS = new Set(["Изтриване на таблицата"]);
+
+/** Lets the menu grow to fit the item on one line instead of wrapping. */
+function fitMenuItem(element: HTMLElement): void {
+  const item = element.closest<HTMLElement>('[role="menuitem"]');
+  const menu = item?.closest<HTMLElement>('[role="menu"]');
+  if (!item || !menu) return;
+  item.style.whiteSpace = "nowrap";
+  menu.style.width = "max-content";
 }
 
 function translateAttribute(element: Element, name: string): void {

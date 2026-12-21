@@ -162,3 +162,23 @@ describe("reference picker headings", () => {
     }
   });
 });
+
+describe("error and screen-reader texts", () => {
+  it("says a missing record was not found", () => {
+    expect(
+      translateUiText(
+        "[Error] GetDocument failed: Unable to fetch, errors: \n\tUnable to find record content/events/x.mdx",
+      ),
+    ).toBe("Записът не е намерен (може да е изтрит).");
+  });
+
+  it("translates the drag-and-drop instructions with their odd spacing", () => {
+    const instructions =
+      "\n    To pick up a draggable item, press the space bar.\n    While dragging, use the arrow keys to move the item.\n    Press space again to drop the item in its new position, or press escape to cancel.\n  ";
+    expect(translateUiText(instructions)?.trim()).toMatch(/^За да преместите елемент/);
+    expect(translateUiText("Draggable item 2 was dropped.")).toBe("Елементът е пуснат на новото място.");
+    expect(translateUiText("Dragging was cancelled. Draggable item 2 was dropped.")).toBe(
+      "Преместването е отменено.",
+    );
+  });
+});

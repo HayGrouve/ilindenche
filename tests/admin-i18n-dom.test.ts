@@ -99,6 +99,32 @@ describe("translateTree", () => {
     expect(menu.querySelector("button")!.getAttribute("aria-label")).toBe("Още действия");
   });
 
+  it("leaves the entries offered in a reference picker alone", () => {
+    root.innerHTML = `
+      <div cmdk-list aria-label="Suggestions"><div cmdk-group>
+        <div cmdk-group-heading>project</div>
+        <div cmdk-item role="option"><span>Delete</span></div>
+      </div></div>`;
+    translateTree(root);
+    expect(root.querySelector("[cmdk-item]")!.textContent).toBe("Delete");
+    expect(root.querySelector("[cmdk-group-heading]")!.textContent).toBe("Проекти");
+    expect(root.querySelector("[cmdk-list]")!.getAttribute("aria-label")).toBe("Предложения");
+  });
+
+  it("widens the table menu instead of wrapping its long Bulgarian label", () => {
+    root.innerHTML = `
+      <div role="menu" class="w-[180px]">
+        <div role="menuitem">Merge cells</div>
+        <div role="menuitem"><svg></svg>Delete table</div>
+      </div>`;
+    translateTree(root);
+    const [merge, remove] = root.querySelectorAll<HTMLElement>("[role=menuitem]");
+    expect(remove.textContent).toBe("Изтриване на таблицата");
+    expect(remove.style.whiteSpace).toBe("nowrap");
+    expect(root.querySelector<HTMLElement>("[role=menu]")!.style.width).toBe("max-content");
+    expect(merge.style.whiteSpace).toBe("");
+  });
+
   it("names reference-picker groups after the collection label", () => {
     root.innerHTML = `
       <div cmdk-group><div cmdk-group-heading>project</div>
