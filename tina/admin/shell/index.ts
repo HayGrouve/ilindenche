@@ -7,10 +7,21 @@ import {
   type ShellPluginState,
 } from "./plugins";
 import { watchAndRelabel } from "./relabel";
-import { hashPathOfUrl, START_HASH, START_SCREEN_NAME } from "./routes";
+import {
+  hashPathOfUrl,
+  isNewDocumentPath,
+  START_HASH,
+  START_SCREEN_NAME,
+} from "./routes";
 import { StartScreen } from "./start-screen";
-import { closeNavAfterPick } from "./nav-narrow";
-import { DESKTOP_MIN_WIDTH, ensureShellStyles, NAV_SELECTOR } from "./styles";
+import { closeNavAfterPick, routeStartEntry } from "./nav-narrow";
+import {
+  ANY_NAV_SELECTOR,
+  DESKTOP_MIN_WIDTH,
+  ensureShellStyles,
+  NAV_SELECTOR,
+  NEW_DOCUMENT_ATTRIBUTE,
+} from "./styles";
 import {
   anyFormHasUnsavedChanges,
   installHistoryGuard,
@@ -59,13 +70,17 @@ export function installAdminShell(cms: TinaCMS): void {
   if (pageInstalled) return;
   pageInstalled = true;
 
-  document.documentElement.lang = "bg";
   document.title = ADMIN_TITLE;
   ensureShellStyles(document);
   watchAndRelabel(document, START_SCREEN_NAME, START_SCREEN_LABEL);
   closeNavAfterPick(document, window, {
     navSelector: NAV_SELECTOR,
     desktopMinWidth: DESKTOP_MIN_WIDTH,
+  });
+  routeStartEntry(document, window, {
+    navSelector: ANY_NAV_SELECTOR,
+    buttonSelector: `button[value="${START_SCREEN_NAME}"]`,
+    startHash: START_HASH,
   });
 
   installHistoryGuard(window, {
@@ -79,7 +94,9 @@ export function installAdminShell(cms: TinaCMS): void {
     },
     confirmLeave: (message) => window.confirm(message),
     rewriteUrl: toStartScreen,
+    onNavigated: markNewDocumentRoute,
   });
+  markNewDocumentRoute(window.location.href);
 
   // Tina opens its English dashboard (`#/`); show the start screen instead,
   // also when the router is already on the page.
@@ -91,6 +108,18 @@ export function installAdminShell(cms: TinaCMS): void {
       new PopStateEvent("popstate", { state: window.history.state })
     );
   }
+}
+
+/**
+ * Marks <html> while a "new document" form is open: Tina's red "unsaved
+ * changes" dot is lit there from the start (it counts the file name it fills
+ * in), which contradicts the guard; styles.ts hides it on those forms.
+ */
+function markNewDocumentRoute(href: string): void {
+  document.documentElement.toggleAttribute(
+    NEW_DOCUMENT_ATTRIBUTE,
+    isNewDocumentPath(hashPathOfUrl(href, href))
+  );
 }
 
 /** Sends Tina's dashboard route to the start screen; other URLs unchanged. */

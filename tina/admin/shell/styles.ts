@@ -19,7 +19,7 @@
  *   own category so its entry can be moved to the top with `order`.
  */
 
-import { START_HASH } from "./routes";
+import { START_HASH, START_SCREEN_NAME } from "./routes";
 
 export const SHELL_STYLE_ID = "ilindenche-admin-shell";
 
@@ -30,11 +30,29 @@ const NAV_WIDTH = "18rem";
 export const DESKTOP_MIN_WIDTH = 1024;
 
 const WRAPPER = "div.flex.items-stretch.h-dvh.overflow-hidden";
-export const NAV_SELECTOR = `${WRAPPER} > div.z-30.flex-col.border-r`;
+/**
+ * Tina's `Nav` markup. It is rendered twice: as the admin sidebar (inside
+ * `WRAPPER`) and as the menu of Tina's editing panel, which opens over the
+ * page (`div.fixed.left-0.top-0.z-overlay`). The clean-up applies to both.
+ */
+export const ANY_NAV_SELECTOR = "div.z-30.flex-col.border-r";
+/** The admin sidebar only. */
+export const NAV_SELECTOR = `${WRAPPER} > ${ANY_NAV_SELECTOR}`;
 const NAV = NAV_SELECTOR;
+const ANY_NAV = ANY_NAV_SELECTOR;
 const PAGE = `${WRAPPER} > div.w-full.relative`;
-const START_LINK = `a[href="${START_HASH}"]`;
+/**
+ * The "Начало" entry: a link in the admin sidebar, a button (with the screen
+ * name as its value) in the editing panel's menu.
+ */
+export const START_ENTRY_SELECTOR = `:is(a[href="${START_HASH}"], button[value="${START_SCREEN_NAME}"])`;
+const START_LINK = START_ENTRY_SELECTOR;
 const LIST_TABLE = "div.w-full.overflow-x-auto > table.table-auto";
+const MEDIA_PREVIEW =
+  "div.shrink-0.h-full.flex.flex-col.items-start.overflow-y-auto.border-l";
+
+/** Set on <html> while a "new document" form is open (see index.ts). */
+export const NEW_DOCUMENT_ATTRIBUTE = "data-ilindenche-new-document";
 
 export const SHELL_CSS = `
 /* ---------- sidebar: open on desktop, never pushes the page ---------- */
@@ -69,21 +87,27 @@ export const SHELL_CSS = `
   }
 }
 /* "Начало" first in the nav, without the category heading. */
-${NAV} div:has(> ul ${START_LINK}) {
+${ANY_NAV} div:has(> ul ${START_LINK}) {
   order: -1;
   margin-top: 1.5rem;
 }
-${NAV} div:has(> ul ${START_LINK}) > h4 {
+${ANY_NAV} div:has(> ul ${START_LINK}) > h4 {
   display: none;
 }
-${NAV} ${START_LINK} {
+${ANY_NAV} ${START_LINK} {
   font-weight: 600;
 }
 /* Version line and "See latest Releases" (optOutOfUpdateCheck only hides
    the update check itself); "what is a collection" docs link. */
-${NAV} span:has(> a[href^="https://tina.io/whats-new"]),
-${NAV} a[href^="https://tina.io/docs/r/content-modelling-collections"] {
+${ANY_NAV} span:has(> a[href^="https://tina.io/whats-new"]),
+${ANY_NAV} a[href^="https://tina.io/docs/r/content-modelling-collections"] {
   display: none !important;
+}
+/* Tina's form status dot (\`FormStatus\`: svg[role=img].w-3.h-3.fill-current)
+   is red on an untouched new form because Tina fills in the file name; the
+   unsaved-changes guard is the reliable signal there. */
+html[${NEW_DOCUMENT_ATTRIBUTE}] svg[role="img"].w-3.h-3.fill-current {
+  display: none;
 }
 /* Name of the start screen that Tina prints above it below 1280px. */
 div.xl\\:hidden:has(+ div > [data-ilindenche-start]) {
@@ -103,6 +127,29 @@ ${LIST_TABLE} :is(th, td):nth-last-child(3):nth-child(n + 2) {
 ${LIST_TABLE} td .truncate {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+/* ---------- media library: keep "Insert" on screen ----------
+   The preview panel of a selected file (\`ActiveItemPreview\`: a scrolling
+   \`div.shrink-0.h-full.flex.flex-col.overflow-y-auto.border-l\`) shows the
+   picture at up to 75% of its height, which pushed the Insert / Delete row
+   below the fold at 1280x720 (worse for portrait photos). Cap the picture
+   and keep the action row pinned to the bottom of the panel. */
+${MEDIA_PREVIEW} > div.w-full:has(> img) {
+  flex: 0 0 auto;
+  max-height: 34vh !important;
+}
+${MEDIA_PREVIEW} > div.w-full:has(> img) > img {
+  max-height: 34vh;
+  width: auto;
+  object-fit: contain;
+}
+${MEDIA_PREVIEW} div.shrink-0.w-full.flex.flex-col.justify-end {
+  position: sticky;
+  bottom: -1rem;
+  padding: 0.75rem 0 1rem;
+  background: #fff;
+  z-index: 1;
 }
 
 /* ---------- start screen ---------- */
