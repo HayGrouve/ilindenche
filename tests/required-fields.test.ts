@@ -101,6 +101,21 @@ describe("withRequiredFieldUi", () => {
     expect(title.label).toBe("Заглавие на албума");
   });
 
+  it("never shows a field error inside a list item, so she can still open the row", () => {
+    const [title, , , photos] = withRequiredFieldUi(ALBUM_FIELDS, () => false);
+    const insideList = photos.fields?.[0].ui?.validate as unknown as (...args: unknown[]) => unknown;
+    // Tina would disable Save and refuse to open the row on any field error here.
+    expect(insideList(undefined, {}, { modified: true, touched: true }, {})).toBeUndefined();
+    expect(insideList("", {}, { modified: true }, {})).toBeUndefined();
+    // Outside lists the Bulgarian message still shows once she has emptied a field.
+    const outside = title.ui?.validate as unknown as (...args: unknown[]) => unknown;
+    expect(outside("", {}, { modified: true }, {})).toBe(REQUIRED_FIELD_MESSAGE);
+    // The Save check names the empty photo slot instead.
+    expect(
+      findMissingRequiredFields(ALBUM_FIELDS, { title: "А", date: "2026-01-01", photos: [{}] })
+    ).toEqual(["Снимки в албума (№ 1) › Снимка"]);
+  });
+
   it("neither marks nor blocks a field the collection fills in on Save", () => {
     const fields: FieldShape[] = [
       { type: "string", name: "weekLabel", label: "Период", required: true },

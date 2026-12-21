@@ -7,6 +7,7 @@ import {
 } from "../../src/lib/menu-week";
 import { toCanonicalMediaUrls } from "../../src/lib/media-url";
 import { toSofiaCalendarDate } from "../../src/lib/sofia-date";
+import { quoted } from "./button-labels";
 import { parseDayMonthString } from "./menu-defaults";
 
 /** A saved menu, as the editor needs it to say what the site shows when. */
@@ -95,61 +96,75 @@ function readPdf(value: unknown): string | undefined {
   return toCanonicalMediaUrls(value.trim());
 }
 
+function joinProblems(problems: readonly string[]): string | undefined {
+  return problems.length > 0 ? problems.join(" ") : undefined;
+}
+
 /**
- * A PDF of another week's menu in this one, in Bulgarian, or undefined.
- * „Duplicate“ copies last week's PDFs, which would put a stale, signed menu
- * on the site under the new dates. A PDF that was already saved with this
- * menu is not checked again.
+ * Each PDF of another week's menu in this one, in Bulgarian. „Duplicate“
+ * copies last week's PDFs, which would put a stale, signed menu on the site
+ * under the new dates. A PDF that was already saved with this menu is not
+ * checked again.
  */
-export function findStalePdfProblem(
+export function findStalePdfProblems(
   menu: EditedMenu,
   saved: readonly SavedMenu[]
-): string | undefined {
-  for (const field of PDF_FIELDS) {
+): string[] {
+  return PDF_FIELDS.flatMap((field) => {
     const pdf = readPdf(menu[field.key]);
-    if (!pdf || (menu.slug && pdf === readPdf(menu[field.saved]))) continue;
+    if (!pdf || (menu.slug && pdf === readPdf(menu[field.saved]))) return [];
     const owner = saved.find(
       (other) =>
         other.slug !== menu.slug &&
         (readPdf(other.pdfKindergarten) === pdf ||
           readPdf(other.pdfNursery) === pdf)
     );
-    if (owner) {
-      return `PDF документът за ${field.label} е от менюто за седмица ${formatWeek(getMenuMondayIso(owner))}. Махнете го (кошчето до файла) или качете PDF документа за тази седмица.`;
-    }
-  }
-  return undefined;
+    return owner
+      ? [
+          `PDF документът за ${field.label} е от менюто за седмица ${formatWeek(getMenuMondayIso(owner))}. Махнете го (кошчето до файла) или качете PDF документа за тази седмица.`,
+        ]
+      : [];
+  });
 }
 
-/**
- * Why this menu must not be saved as it is, in Bulgarian, or undefined. Every
- * week needs its own entry: saving another week over an old one would take the
- * old menu off the site.
- */
-export function findMenuWeekProblem(
+/** All of `findStalePdfProblems` in one message, or undefined. */
+export function findStalePdfProblem(
   menu: EditedMenu,
   saved: readonly SavedMenu[]
 ): string | undefined {
+  return joinProblems(findStalePdfProblems(menu, saved));
+}
+
+/**
+ * Every reason this menu must not be saved as it is, in Bulgarian, so Save
+ * names them all at once. Every week needs its own entry: saving another week
+ * over an old one would take the old menu off the site.
+ */
+export function findMenuWeekProblems(
+  menu: EditedMenu,
+  saved: readonly SavedMenu[]
+): string[] {
   const weekStart = readDate(menu.weekStart);
-  if (!weekStart) return undefined; // The required date field says so itself.
+  if (!weekStart) return []; // The required check names the empty date.
   const monday = getMenuMondayIso({ weekStart });
   const week = formatWeek(monday);
+  const problems: string[] = [];
 
   const savedWeekStart = menu.slug ? readDate(menu.savedWeekStart) : undefined;
   if (savedWeekStart) {
     const savedMonday = getMenuMondayIso({ weekStart: savedWeekStart });
     if (savedMonday !== monday) {
-      return `Това е менюто за седмица ${formatWeek(savedMonday)}. Ако го запазите за седмица ${week}, старото меню ще изчезне от сайта. Натиснете „Reset“ и направете ново меню: „Седмично меню“ → „Add File“. Ако само датата е сгрешена, направете ново меню с вярната дата и изтрийте това.`;
+      problems.push(`Това е менюто за седмица ${formatWeek(savedMonday)}. Ако го запазите за седмица ${week}, старото меню ще изчезне от сайта. Натиснете ${quoted("reset")} и направете ново меню: „Седмично меню“ → ${quoted("create")}. Ако само датата е сгрешена, направете ново меню с вярната дата и изтрийте това.`);
     }
   }
 
   if (!menu.slug && getOthersInWeek(monday, undefined, saved).length > 0) {
-    return `За седмица ${week} вече има меню. За да го промените, отворете го от списъка. За друга седмица поставете нейната таблица или сменете датите.`;
+    problems.push(`За седмица ${week} вече има меню. За да го промените, отворете го от списъка. За друга седмица поставете нейната таблица или сменете датите.`);
   }
 
   const weekEnd = readDate(menu.weekEnd);
   if (weekEnd && (weekEnd < weekStart || getWeekMondayIso(weekEnd) !== monday)) {
-    return `Двете дати не са от една седмица: ${formatDate(weekStart)} и ${formatDate(weekEnd)}. Поправете „Понеделник“ и „Петък“.`;
+    problems.push(`Двете дати не са от една седмица: ${formatDate(weekStart)} и ${formatDate(weekEnd)}. Поправете „Понеделник“ и „Петък“.`);
   }
 
   const labelDate =
@@ -157,7 +172,7 @@ export function findMenuWeekProblem(
       ? /^\s*(\d{2}\.\d{2})(?!\d)/.exec(menu.weekLabel)?.[1]
       : undefined;
   if (labelDate && labelDate !== formatDate(weekStart).slice(0, 5)) {
-    return `Периодът „${String(menu.weekLabel).trim()}“ не отговаря на началната дата ${formatDate(weekStart)}. Поправете едното от двете.`;
+    problems.push(`Периодът „${String(menu.weekLabel).trim()}“ не отговаря на началната дата ${formatDate(weekStart)}. Поправете едното от двете.`);
   }
 
   const wrongDate = findDateOutsideWeek(menu.days, monday);
@@ -165,9 +180,17 @@ export function findMenuWeekProblem(
   const wasSaved =
     menu.slug && findDateOutsideWeek(menu.savedDays, monday) === wrongDate;
   if (wrongDate && !wasSaved) {
-    return `В дните от менюто има дата ${wrongDate}, а менюто е за седмица ${week}. Поставете таблицата за тази седмица или поправете датите в „Дни от седмицата“.`;
+    problems.push(`В дните от менюто има дата ${wrongDate}, а менюто е за седмица ${week}. Поставете таблицата за тази седмица или поправете датите в „Дни от седмицата“.`);
   }
-  return findStalePdfProblem(menu, saved);
+  return [...problems, ...findStalePdfProblems(menu, saved)];
+}
+
+/** All of `findMenuWeekProblems` in one message, or undefined. */
+export function findMenuWeekProblem(
+  menu: EditedMenu,
+  saved: readonly SavedMenu[]
+): string | undefined {
+  return joinProblems(findMenuWeekProblems(menu, saved));
 }
 
 export interface MenuSchedule {
@@ -225,7 +248,7 @@ export function describeMenuSchedule(
     const isUsed = pickOneMenuPerWeek([self, ...others])[0].slug === menu.slug;
     return {
       tone: "problem",
-      message: `За седмица ${formatWeek(monday)} има повече от едно меню. Сайтът използва само ${isUsed ? "това" : "другото"}. Изтрийте излишното от списъка (⋮ → „Delete“).`,
+      message: `За седмица ${formatWeek(monday)} има повече от едно меню. Сайтът използва само ${isUsed ? "това" : "другото"}. Изтрийте излишното от списъка (⋮ → ${quoted("delete")}).`,
       ...base,
     };
   }

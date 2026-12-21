@@ -2,5 +2,8 @@
   "weekLabel": "14.12 – 18.12.2026",
   "weekStart": "2026-12-14",
   "weekEnd": "2026-12-18",
-  "days": []
+  "days": [],
+  "pdfKindergarten": null,
+  "pdfNursery": null,
+  "breadNoteKindergarten": null
 }
