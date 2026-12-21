@@ -1,5 +1,6 @@
 import * as React from "react";
 import { wrapFieldsWithMeta } from "tinacms";
+import { quoted } from "./button-labels";
 import { MenuScheduleNotice } from "./MenuScheduleNotice";
 import {
   buildNurseryOverridesFromDays,
@@ -102,10 +103,10 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form, tinaForm }) => {
 
       setRawText("");
       const nextStep = needsNurseryTable
-        ? "Поставете отново и таблицата за Ясла (Стъпка 2), преди да натиснете „Save“."
+        ? `Поставете отново и таблицата за Ясла (Стъпка 2), преди да натиснете ${quoted("save")}.`
         : range
-          ? "Натиснете „Save“, за да публикувате."
-          : "Проверете периода по-долу и натиснете „Save“, за да публикувате.";
+          ? `Натиснете ${quoted("save")}, за да публикувате.`
+          : `Проверете периода по-долу и натиснете ${quoted("save")}, за да публикувате.`;
       setStatusMessage(
         `Успешно попълнихте менюто за Детска градина (${range ? range.weekLabel : "Понеделник – Петък"}). ${nextStep}`
       );
@@ -137,8 +138,8 @@ const WrappedWordMenuPasteField = wrapFieldsWithMeta(({ form, tinaForm }) => {
     const diffCount = merged.filter((day) => Boolean(day.nurseryOverride)).length;
     setStatusMessage(
       diffCount > 0
-        ? `Открити и попълнени са разлики за Ясла в ${diffCount} от 5 дни. Натиснете „Save“, за да публикувате.`
-        : "Не са открити разлики спрямо менюто за Детска градина. Натиснете „Save“, за да публикувате."
+        ? `Открити и попълнени са разлики за Ясла в ${diffCount} от 5 дни. Натиснете ${quoted("save")}, за да публикувате.`
+        : `Не са открити разлики спрямо менюто за Детска градина. Натиснете ${quoted("save")}, за да публикувате.`
     );
   };
 

@@ -1,0 +1,15 @@
+{
+  "title": "Пролетно тържество",
+  "date": "2026-03-20T10:00:00.000Z",
+  "photos": [
+    {
+      "src": "https://media.example.bg/albums/a.webp",
+      "caption": "Танц"
+    },
+    {
+      "caption": "Празен слот без снимка"
+    }
+  ],
+  "description": null,
+  "coverImage": null
+}

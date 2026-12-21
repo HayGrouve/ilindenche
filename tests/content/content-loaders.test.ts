@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   getAlbumBySlug,
   getAllAlbums,
@@ -156,6 +156,29 @@ describe("Typed filesystem content loaders & Zod seed validation", () => {
     }
     for (const project of getAllProjects()) {
       if (project.coverImage) expect(project.coverAlt.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  // The site skips an entry it cannot use instead of failing; this lists any
+  // published file that is being skipped so someone can fix it in the CMS.
+  it("uses every published entry (none skipped as unusable)", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      getSiteSettings();
+      getAnnouncementBanner();
+      getAllWeeklyMenus();
+      getAllEvents();
+      getAllDocuments({ includeArchived: true });
+      getAllProjects();
+      getAllGroups();
+      getAllAlbums();
+      getAllStaticPages();
+      const skipped = warn.mock.calls
+        .map((call) => String(call[0]))
+        .filter((message) => message.startsWith("[content]"));
+      expect(skipped).toEqual([]);
+    } finally {
+      warn.mockRestore();
     }
   });
 });

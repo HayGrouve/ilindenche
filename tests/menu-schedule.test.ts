@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  createSaveWatcher,
   describeMenuSchedule,
   findMenuWeekProblem,
+  findStalePdfProblems,
+  getRememberedSavedMenus,
   loadSavedMenus,
   type SavedMenu,
 } from "../tina/fields/menu-schedule";
@@ -42,7 +45,7 @@ describe("findMenuWeekProblem", () => {
       MENUS
     );
     expect(problem).toContain("Това е менюто за седмица 14.12 – 18.12.2026.");
-    expect(problem).toContain("„Add File“");
+    expect(problem).toContain("„Нов запис“");
   });
 
   it("refuses a second new menu for the same week, whatever its first day", () => {
@@ -129,6 +132,9 @@ describe("describeMenuSchedule", () => {
     const open = describeMenuSchedule({ ...menu, isUntouched: true }, MENUS, THURSDAY);
     expect(open?.tone).toBe("start");
     expect(open?.message).toContain("За седмица 14.12 – 18.12.2026 вече има меню.");
+    // Friday and the period follow Monday, so only Monday is named.
+    expect(open?.message).toContain("„Понеделник (начална дата)“");
+    expect(open?.message).not.toContain("сменете датите");
     expect(describeMenuSchedule(menu, MENUS, THURSDAY)?.tone).toBe("problem");
     expect(
       describeMenuSchedule(
@@ -201,5 +207,118 @@ describe("loadSavedMenus", () => {
       api: { tina: { request: async () => ({ menuConnection: { edges } }) } },
     };
     expect(await loadSavedMenus(cms)).toEqual([saved("2026-12-14")]);
+    // Kept for the dates of the next new menu form.
+    expect(getRememberedSavedMenus()).toEqual([saved("2026-12-14")]);
+  });
+
+  it("reads the PDFs in one spelling (staging r2.dev → canonical)", async () => {
+    const edges = [
+      {
+        node: {
+          weekStart: "2026-12-14",
+          pdfKindergarten: "https://pub-abc123.r2.dev/menus/kg.pdf",
+          pdfNursery: "",
+          _sys: { filename: "2026-12-14" },
+        },
+      },
+    ];
+    const cms = {
+      api: { tina: { request: async () => ({ menuConnection: { edges } }) } },
+    };
+    expect(await loadSavedMenus(cms)).toEqual([
+      {
+        ...saved("2026-12-14"),
+        pdfKindergarten: "https://media.ilindenche.net/menus/kg.pdf",
+      },
+    ]);
+  });
+});
+
+describe("findStalePdfProblems", () => {
+  const findStalePdfProblem = (...args: Parameters<typeof findStalePdfProblems>) =>
+    findStalePdfProblems(...args).join(" ") || undefined;
+
+  const LAST_WEEK = {
+    ...saved("2026-12-14"),
+    pdfKindergarten: "https://media.ilindenche.net/menus/2026-12-14-kg.pdf",
+    pdfNursery: "https://media.ilindenche.net/menus/2026-12-14-yasla.pdf",
+  };
+
+  it("refuses last week's PDF in a duplicated menu", () => {
+    const problem = findStalePdfProblem(
+      {
+        weekStart: "2026-12-21",
+        pdfNursery: "https://pub-abc123.r2.dev/menus/2026-12-14-yasla.pdf",
+      },
+      [LAST_WEEK]
+    );
+    expect(problem).toContain("Ясла");
+    expect(problem).toContain("14.12 – 18.12.2026");
+    // findMenuWeekProblem reports it too, so Save and the notice say so.
+    expect(
+      findMenuWeekProblem(
+        {
+          weekStart: "2026-12-21",
+          pdfKindergarten: LAST_WEEK.pdfKindergarten,
+        },
+        [LAST_WEEK]
+      )
+    ).toContain("Детска градина");
+  });
+
+  it("lets a new PDF, no PDF, and a menu's own saved PDF through", () => {
+    expect(
+      findStalePdfProblem(
+        { weekStart: "2026-12-21", pdfKindergarten: "https://media.ilindenche.net/menus/new.pdf" },
+        [LAST_WEEK]
+      )
+    ).toBeUndefined();
+    expect(findStalePdfProblem({ weekStart: "2026-12-21" }, [LAST_WEEK])).toBeUndefined();
+    expect(
+      findStalePdfProblem(
+        {
+          slug: "2026-12-14",
+          weekStart: "2026-12-14",
+          pdfKindergarten: LAST_WEEK.pdfKindergarten,
+          savedPdfKindergarten: LAST_WEEK.pdfKindergarten,
+        },
+        [LAST_WEEK]
+      )
+    ).toBeUndefined();
+  });
+
+  it("refuses another menu's PDF picked into an existing menu", () => {
+    expect(
+      findStalePdfProblem(
+        {
+          slug: "2026-12-21",
+          weekStart: "2026-12-21",
+          pdfKindergarten: LAST_WEEK.pdfKindergarten,
+          savedPdfKindergarten: undefined,
+        },
+        [LAST_WEEK, saved("2026-12-21")]
+      )
+    ).toContain("14.12 – 18.12.2026");
+  });
+});
+
+describe("createSaveWatcher", () => {
+  it("fires once when a save goes through, not on every keystroke after a refusal", () => {
+    const isSaveDone = createSaveWatcher();
+    // She types; nothing is being saved.
+    expect(isSaveDone({ submitting: false, pristine: false })).toBe(false);
+    // A refused save: submitting, then back with her changes still unsaved.
+    expect(isSaveDone({ submitting: true, pristine: false })).toBe(false);
+    expect(isSaveDone({ submitting: false, pristine: false })).toBe(false);
+    // Typing after the refusal (final-form's submitSucceeded is true here).
+    expect(isSaveDone({ submitting: false, pristine: false })).toBe(false);
+    expect(isSaveDone({ submitting: false, pristine: false })).toBe(false);
+    // A real save: Tina re-initialises the form before submitting ends.
+    expect(isSaveDone({ submitting: true, pristine: false })).toBe(false);
+    expect(isSaveDone({ submitting: true, pristine: true })).toBe(false);
+    expect(isSaveDone({ submitting: false, pristine: true })).toBe(true);
+    // Later changes do not count as another save.
+    expect(isSaveDone({ submitting: false, pristine: true })).toBe(false);
+    expect(isSaveDone({ submitting: false, pristine: false })).toBe(false);
   });
 });

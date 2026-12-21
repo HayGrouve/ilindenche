@@ -1,5 +1,6 @@
 import { CANONICAL_DAY_META } from "../../src/lib/menu-parser";
 import { toSofiaCalendarDate } from "../../src/lib/sofia-date";
+import { getMenuMondayIso } from "../../src/lib/menu-week";
 import type { DayKey } from "../../src/lib/types";
 
 function pad2(value: number): string {
@@ -83,13 +84,20 @@ function isCanonicalDayKey(value: string | undefined): value is DayKey {
   );
 }
 
+/** The most weeks ahead a new menu skips over weeks that already have one. */
+const MAX_WEEKS_AHEAD = 52;
+
 /**
  * Returns sensible defaults for a new WeeklyMenu document in TinaCMS:
- * Monday–Friday of the current work week (or the upcoming week on Sat/Sun).
- * The bread notes stay empty: they differ from week to week and would be
- * published unchecked.
+ * Monday–Friday of the first week from the current work week on (the upcoming
+ * week on Sat/Sun) that has no menu yet among `savedMenus`. So after this
+ * week's menu is in, „Add File“ opens on next week. The bread notes stay
+ * empty: they differ from week to week and would be published unchecked.
  */
-export function getDefaultWeeklyMenuItem(now: Date = new Date()): {
+export function getDefaultWeeklyMenuItem(
+  now: Date = new Date(),
+  savedMenus: readonly { weekStart: string }[] = []
+): {
   weekStart: string;
   weekEnd: string;
   weekLabel: string;
@@ -101,7 +109,24 @@ export function getDefaultWeeklyMenuItem(now: Date = new Date()): {
   const jsDay = safeNow.getDay(); // 0 = Sun, 1 = Mon, ..., 5 = Fri, 6 = Sat
 
   // Mon–Fri -> this week's Monday; Sat (+2) and Sun (+1) -> upcoming Monday
-  const offsetToMonday = jsDay === 0 ? 1 : jsDay === 6 ? 2 : 1 - jsDay;
+  let offsetToMonday = jsDay === 0 ? 1 : jsDay === 6 ? 2 : 1 - jsDay;
+
+  const takenMondays = new Set(
+    savedMenus.flatMap((menu) => {
+      const weekStart = readSofiaDate(menu.weekStart);
+      return weekStart ? [getMenuMondayIso({ weekStart })] : [];
+    })
+  );
+  for (
+    let weeks = 0;
+    weeks < MAX_WEEKS_AHEAD &&
+    takenMondays.has(
+      formatLocalIsoDate(new Date(year, month, day + offsetToMonday, 12))
+    );
+    weeks += 1
+  ) {
+    offsetToMonday += 7;
+  }
 
   const monday = new Date(year, month, day + offsetToMonday, 12, 0, 0, 0);
   const friday = new Date(year, month, day + offsetToMonday + 4, 12, 0, 0, 0);
@@ -300,4 +325,55 @@ export function normalizeWeeklyMenuDays<
       shortLabel: meta.shortLabel,
     } as T;
   });
+}
+
+const DAY_OFFSETS: Readonly<Record<DayKey, number>> = {
+  mon: 0,
+  tue: 1,
+  wed: 2,
+  thu: 3,
+  fri: 4,
+};
+
+function addDaysToIso(iso: string, days: number): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days))
+    .toISOString()
+    .slice(0, 10);
+}
+
+function toDayMonth(iso: string): string {
+  const [, month, day] = iso.split("-");
+  return `${day}.${month}`;
+}
+
+/**
+ * What follows from a new first day: Friday of that week, the period label
+ * and each day's date (from its weekday). Used when the first day changes in
+ * the form, e.g. in a copied menu, so she does not have to fix four fields
+ * one refusal at a time. A start on Tuesday (holiday Monday) keeps Friday.
+ * Returns undefined for a date it cannot read or a weekend start.
+ */
+export function deriveWeekFromStart<T extends { dayKey?: string; date?: string }>(
+  weekStartValue: unknown,
+  days: readonly T[] | undefined
+): { weekStart: string; weekEnd: string; weekLabel: string; days: T[] } | undefined {
+  const weekStart = readSofiaDate(weekStartValue);
+  if (!weekStart) return undefined;
+  const weekday = new Date(`${weekStart}T12:00:00Z`).getUTCDay(); // 0 = Sun
+  if (weekday === 0 || weekday === 6) return undefined;
+  const monday = addDaysToIso(weekStart, 1 - weekday);
+  const weekEnd = addDaysToIso(monday, 4);
+  const toLocalNoon = (iso: string) => new Date(`${iso}T12:00:00`);
+  return {
+    weekStart,
+    weekEnd,
+    weekLabel: formatWeekLabel(toLocalNoon(weekStart), toLocalNoon(weekEnd)),
+    days: (Array.isArray(days) ? days : []).map((day) => {
+      const dayKey: string | undefined = day?.dayKey;
+      return isCanonicalDayKey(dayKey)
+        ? { ...day, date: toDayMonth(addDaysToIso(monday, DAY_OFFSETS[dayKey])) }
+        : day;
+    }),
+  };
 }

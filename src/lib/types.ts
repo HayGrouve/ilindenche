@@ -101,10 +101,51 @@ export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 // Helper schemas
 // ---------------------------------------------------------------------------
 
+/*
+ * TinaCMS saves `null` for an optional field she empties, e.g. a PDF, photo or
+ * date removed with its trash icon. Every optional field below accepts `null`
+ * and treats it as missing, so emptying a field never hides the whole entry.
+ */
+
+/** Optional text: blank or `null` means missing. */
 const optionalNonEmptyString = z
   .string()
-  .transform((value) => value.trim() || undefined)
+  .nullish()
+  .transform((value) => value?.trim() || undefined)
   .optional();
+
+/** Text that may be left empty: missing or `null` means "". */
+const textOrEmpty = z
+  .string()
+  .nullish()
+  .transform((value) => value ?? "");
+
+/** Any optional value; `null` means missing. */
+function optionalField<T extends z.ZodType>(schema: T) {
+  return schema
+    .nullish()
+    .transform((value) => value ?? undefined)
+    .optional();
+}
+
+/** An on/off switch; missing or `null` means off. */
+const switchOff = z
+  .boolean()
+  .nullish()
+  .transform((value) => value === true);
+
+/** A list that may be missing or `null`, meaning empty. */
+function listOrEmpty<T extends z.ZodType>(item: T) {
+  return z
+    .array(item)
+    .nullish()
+    .transform((items): z.output<T>[] => items ?? []);
+}
+
+/** A group of fields that may be missing or `null`, meaning all empty. */
+function groupOrEmpty<T extends z.ZodType>(schema: T) {
+  return z.preprocess((value) => value ?? {}, schema);
+}
 
 const safeHttpUrlSchema = z
   .url()
@@ -178,6 +219,52 @@ const dateStringSchema = z
     message: "Датата трябва да е във формат YYYY-MM-DD",
   });
 
+/** An optional CMS date; empty, missing or `null` means no date. */
+const optionalDateStringSchema = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  optionalField(dateStringSchema)
+);
+
+/**
+ * A list in which an item the site cannot use (e.g. a photo slot left empty
+ * in the CMS) is dropped with a build warning, instead of failing the whole
+ * entry, page or build. A missing list is empty.
+ */
+let currentContentFile: string | undefined;
+
+/**
+ * Runs `load` with `file` (e.g. `album "prolet.json"`) named in the warnings
+ * of skipped list items, so the log says where to fix them.
+ */
+export function withContentFile<T>(file: string, load: () => T): T {
+  const previous = currentContentFile;
+  currentContentFile = file;
+  try {
+    return load();
+  } finally {
+    currentContentFile = previous;
+  }
+}
+
+function lenientListSchema<T extends z.ZodType>(item: T, what: string) {
+  return z
+    .array(z.unknown())
+    .nullish()
+    .transform((items) =>
+      (items ?? []).flatMap((raw, index): z.output<T>[] => {
+        const result = item.safeParse(raw);
+        if (result.success) return [result.data];
+        const where = currentContentFile ? ` in ${currentContentFile}` : "";
+        console.warn(
+          `[content] Skipping ${what} #${index + 1}${where}: ${result.error.issues
+            .map((issue) => `${issue.path.join(".") || "item"}: ${issue.message}`)
+            .join("; ")}`
+        );
+        return [];
+      })
+    );
+}
+
 export const allergenKeySchema = z.enum(ALLERGEN_KEYS);
 
 export const mediaPhotoSchema = z.object({
@@ -219,7 +306,7 @@ export const ANNOUNCEMENT_KINDS = ["urgent", "info"] as const;
 export type AnnouncementKind = (typeof ANNOUNCEMENT_KINDS)[number];
 
 export const announcementConfigSchema = z.object({
-  active: z.boolean().default(false),
+  active: switchOff,
   /** Missing, null or blank ("" from Tina's empty option) means urgent. */
   kind: z.preprocess(
     blankSelectToUndefined,
@@ -228,7 +315,7 @@ export const announcementConfigSchema = z.object({
       .optional()
       .transform((value) => value ?? "urgent")
   ),
-  message: z.string().default(""),
+  message: textOrEmpty,
   linkHref: optionalNonEmptyString,
   linkLabel: optionalNonEmptyString,
   /** Last day (Sofia time, inclusive) on which the banner is shown. */
@@ -310,7 +397,10 @@ export const siteSettingsSchema = z.object({
   building2: buildingContactSchema,
   director: z.object({
     name: z.string().min(1),
-    title: z.string().default("Директор"),
+    title: z
+      .string()
+      .nullish()
+      .transform((value) => value?.trim() || "Директор"),
     visitingHours: z.string().min(1),
     phone: optionalNonEmptyString,
   }),
@@ -319,8 +409,8 @@ export const siteSettingsSchema = z.object({
     email: emailSchema,
     phone: optionalNonEmptyString,
   }),
-  specialists: z.array(specialistSchema).nullish().transform((v) => v ?? []),
-  closures: z.array(closureSchema).nullish().transform((v) => v ?? []),
+  specialists: lenientListSchema(specialistSchema, "specialist"),
+  closures: lenientListSchema(closureSchema, "closure"),
 });
 
 export type SiteSettings = z.infer<typeof siteSettingsSchema>;
@@ -330,8 +420,8 @@ export type SiteSettings = z.infer<typeof siteSettingsSchema>;
 // ---------------------------------------------------------------------------
 
 export const mealEntrySchema = z.object({
-  text: z.string().default(""),
-  allergens: z.array(allergenKeySchema).default([]),
+  text: textOrEmpty,
+  allergens: listOrEmpty(allergenKeySchema),
 });
 
 export type MealEntry = z.infer<typeof mealEntrySchema>;
@@ -344,25 +434,25 @@ export type BreakfastEntry = z.infer<typeof breakfastEntrySchema>;
 
 export const mealOverrideSchema = z.object({
   text: optionalNonEmptyString,
-  allergens: z.array(allergenKeySchema).optional(),
-  clearAllergens: z.boolean().optional(),
+  allergens: optionalField(z.array(allergenKeySchema)),
+  clearAllergens: optionalField(z.boolean()),
 });
 
 export type MealOverride = z.infer<typeof mealOverrideSchema>;
 
 export const breakfastOverrideSchema = mealOverrideSchema.extend({
   snack10: optionalNonEmptyString,
-  clearSnack10: z.boolean().optional(),
+  clearSnack10: optionalField(z.boolean()),
 });
 
 export type BreakfastOverride = z.infer<typeof breakfastOverrideSchema>;
 
 export const nurseryOverrideSchema = z.object({
-  breakfast: breakfastOverrideSchema.optional(),
-  lunchFirst: mealOverrideSchema.optional(),
-  lunchSecond: mealOverrideSchema.optional(),
-  lunchThird: mealOverrideSchema.optional(),
-  afternoonSnack: mealOverrideSchema.optional(),
+  breakfast: optionalField(breakfastOverrideSchema),
+  lunchFirst: optionalField(mealOverrideSchema),
+  lunchSecond: optionalField(mealOverrideSchema),
+  lunchThird: optionalField(mealOverrideSchema),
+  afternoonSnack: optionalField(mealOverrideSchema),
 });
 
 export type NurseryOverride = z.infer<typeof nurseryOverrideSchema>;
@@ -373,12 +463,12 @@ export const weeklyMenuDaySchema = z.object({
   shortLabel: z.string().min(1),
   date: z.string().min(1),
   // Meals may be left empty on a closed day (`closedNote`).
-  breakfast: breakfastEntrySchema.prefault({}),
-  lunchFirst: mealEntrySchema.prefault({}),
-  lunchSecond: mealEntrySchema.prefault({}),
-  lunchThird: mealEntrySchema.prefault({}),
-  afternoonSnack: mealEntrySchema.prefault({}),
-  nurseryOverride: nurseryOverrideSchema.optional(),
+  breakfast: groupOrEmpty(breakfastEntrySchema),
+  lunchFirst: groupOrEmpty(mealEntrySchema),
+  lunchSecond: groupOrEmpty(mealEntrySchema),
+  lunchThird: groupOrEmpty(mealEntrySchema),
+  afternoonSnack: groupOrEmpty(mealEntrySchema),
+  nurseryOverride: optionalField(nurseryOverrideSchema),
   /** Optional „Неучебен ден – Коледа“: the kindergarten is closed that day. */
   closedNote: optionalNonEmptyString,
 });
@@ -389,12 +479,12 @@ export const weeklyMenuFileSchema = z.object({
   weekStart: dateStringSchema,
   weekEnd: dateStringSchema,
   weekLabel: z.string().min(1),
-  breadNoteKindergarten: z.string().default(""),
-  breadNoteNursery: z.string().default(""),
+  breadNoteKindergarten: textOrEmpty,
+  breadNoteNursery: textOrEmpty,
   pdfKindergarten: optionalSafeAssetHrefSchema,
   pdfNursery: optionalSafeAssetHrefSchema,
   wordPasteHelper: optionalNonEmptyString,
-  days: z.array(weeklyMenuDaySchema).default([]),
+  days: listOrEmpty(weeklyMenuDaySchema),
 });
 
 export const weeklyMenuSchema = weeklyMenuFileSchema.extend({
@@ -428,11 +518,11 @@ export const eventFrontmatterSchema = z.object({
   date: dateStringSchema,
   summary: z.string().min(1),
   coverImage: optionalNonEmptyString,
-  gallery: z.array(mediaPhotoSchema).default([]),
+  gallery: lenientListSchema(mediaPhotoSchema, "photo"),
   /** Free-text start time for upcoming events, e.g. "17:00". */
   time: optionalNonEmptyString,
   building: optionalBuildingSchema,
-  isParentMeeting: z.boolean().nullish().transform((value) => value === true),
+  isParentMeeting: switchOff,
   projects: z.array(eventProjectRefSchema.nullable()).nullish(),
 });
 
@@ -467,7 +557,7 @@ export const documentFileSchema = z
     description: optionalNonEmptyString,
     file: optionalSafeAssetHrefSchema,
     externalUrl: optionalSafeHttpUrlSchema,
-    archived: z.boolean().default(false),
+    archived: switchOff,
   })
   .refine((doc) => Boolean(doc.file || doc.externalUrl || doc.description), {
     message:
@@ -493,7 +583,7 @@ export const projectFrontmatterSchema = z.object({
   fundingSource: optionalNonEmptyString,
   summary: z.string().min(1),
   coverImage: optionalNonEmptyString,
-  gallery: z.array(mediaPhotoSchema).default([]),
+  gallery: lenientListSchema(mediaPhotoSchema, "photo"),
 });
 
 export const projectSchema = projectFrontmatterSchema.extend({
@@ -521,11 +611,15 @@ export const classroomGroupFileSchema = z.object({
   ageUnit: z.enum(AGE_UNITS),
   ageGroupLabel: optionalNonEmptyString,
   building: z.enum(BUILDINGS),
-  teachers: z.array(groupTeacherSchema).default([]),
+  teachers: lenientListSchema(groupTeacherSchema, "team member"),
   motto: optionalNonEmptyString,
   description: optionalNonEmptyString,
   photo: optionalNonEmptyString,
-  order: z.number().int().default(100),
+  order: z
+    .number()
+    .int()
+    .nullish()
+    .transform((value) => value ?? 100),
 });
 
 export const classroomGroupSchema = classroomGroupFileSchema.extend({
@@ -544,7 +638,7 @@ export const galleryAlbumFileSchema = z.object({
   date: dateStringSchema,
   description: optionalNonEmptyString,
   coverImage: optionalNonEmptyString,
-  photos: z.array(mediaPhotoSchema).default([]),
+  photos: lenientListSchema(mediaPhotoSchema, "photo"),
 });
 
 export const galleryAlbumSchema = galleryAlbumFileSchema.extend({
@@ -562,8 +656,8 @@ export type GalleryAlbum = z.infer<typeof galleryAlbumSchema>;
 export const staticPageFrontmatterSchema = z.object({
   title: z.string().min(1),
   subtitle: optionalNonEmptyString,
-  updatedAt: dateStringSchema.optional(),
-  gallery: z.array(mediaPhotoSchema).nullish().transform((v) => v ?? []),
+  updatedAt: optionalDateStringSchema,
+  gallery: lenientListSchema(mediaPhotoSchema, "photo"),
 });
 
 export const staticPageSchema = staticPageFrontmatterSchema.extend({
