@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   describeMenuSchedule,
   findMenuWeekProblem,
+  findStalePdfProblem,
+  getRememberedSavedMenus,
   loadSavedMenus,
   type SavedMenu,
 } from "../tina/fields/menu-schedule";
@@ -201,5 +203,94 @@ describe("loadSavedMenus", () => {
       api: { tina: { request: async () => ({ menuConnection: { edges } }) } },
     };
     expect(await loadSavedMenus(cms)).toEqual([saved("2026-12-14")]);
+    // Kept for the dates of the next new menu form.
+    expect(getRememberedSavedMenus()).toEqual([saved("2026-12-14")]);
+  });
+
+  it("reads the PDFs in one spelling (staging r2.dev → canonical)", async () => {
+    const edges = [
+      {
+        node: {
+          weekStart: "2026-12-14",
+          pdfKindergarten: "https://pub-abc123.r2.dev/menus/kg.pdf",
+          pdfNursery: "",
+          _sys: { filename: "2026-12-14" },
+        },
+      },
+    ];
+    const cms = {
+      api: { tina: { request: async () => ({ menuConnection: { edges } }) } },
+    };
+    expect(await loadSavedMenus(cms)).toEqual([
+      {
+        ...saved("2026-12-14"),
+        pdfKindergarten: "https://media.ilindenche.net/menus/kg.pdf",
+      },
+    ]);
+  });
+});
+
+describe("findStalePdfProblem", () => {
+  const LAST_WEEK = {
+    ...saved("2026-12-14"),
+    pdfKindergarten: "https://media.ilindenche.net/menus/2026-12-14-kg.pdf",
+    pdfNursery: "https://media.ilindenche.net/menus/2026-12-14-yasla.pdf",
+  };
+
+  it("refuses last week's PDF in a duplicated menu", () => {
+    const problem = findStalePdfProblem(
+      {
+        weekStart: "2026-12-21",
+        pdfNursery: "https://pub-abc123.r2.dev/menus/2026-12-14-yasla.pdf",
+      },
+      [LAST_WEEK]
+    );
+    expect(problem).toContain("Ясла");
+    expect(problem).toContain("14.12 – 18.12.2026");
+    // findMenuWeekProblem reports it too, so Save and the notice say so.
+    expect(
+      findMenuWeekProblem(
+        {
+          weekStart: "2026-12-21",
+          pdfKindergarten: LAST_WEEK.pdfKindergarten,
+        },
+        [LAST_WEEK]
+      )
+    ).toContain("Детска градина");
+  });
+
+  it("lets a new PDF, no PDF, and a menu's own saved PDF through", () => {
+    expect(
+      findStalePdfProblem(
+        { weekStart: "2026-12-21", pdfKindergarten: "https://media.ilindenche.net/menus/new.pdf" },
+        [LAST_WEEK]
+      )
+    ).toBeUndefined();
+    expect(findStalePdfProblem({ weekStart: "2026-12-21" }, [LAST_WEEK])).toBeUndefined();
+    expect(
+      findStalePdfProblem(
+        {
+          slug: "2026-12-14",
+          weekStart: "2026-12-14",
+          pdfKindergarten: LAST_WEEK.pdfKindergarten,
+          savedPdfKindergarten: LAST_WEEK.pdfKindergarten,
+        },
+        [LAST_WEEK]
+      )
+    ).toBeUndefined();
+  });
+
+  it("refuses another menu's PDF picked into an existing menu", () => {
+    expect(
+      findStalePdfProblem(
+        {
+          slug: "2026-12-21",
+          weekStart: "2026-12-21",
+          pdfKindergarten: LAST_WEEK.pdfKindergarten,
+          savedPdfKindergarten: undefined,
+        },
+        [LAST_WEEK, saved("2026-12-21")]
+      )
+    ).toContain("14.12 – 18.12.2026");
   });
 });

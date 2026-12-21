@@ -178,6 +178,29 @@ const dateStringSchema = z
     message: "Датата трябва да е във формат YYYY-MM-DD",
   });
 
+/**
+ * A list in which an item the site cannot use (e.g. a photo slot left empty
+ * in the CMS) is dropped with a build warning, instead of failing the whole
+ * entry, page or build. A missing list is empty.
+ */
+function lenientListSchema<T extends z.ZodType>(item: T, what: string) {
+  return z
+    .array(z.unknown())
+    .nullish()
+    .transform((items) =>
+      (items ?? []).flatMap((raw, index): z.output<T>[] => {
+        const result = item.safeParse(raw);
+        if (result.success) return [result.data];
+        console.warn(
+          `[content] Skipping ${what} #${index + 1}: ${result.error.issues
+            .map((issue) => `${issue.path.join(".") || "item"}: ${issue.message}`)
+            .join("; ")}`
+        );
+        return [];
+      })
+    );
+}
+
 export const allergenKeySchema = z.enum(ALLERGEN_KEYS);
 
 export const mediaPhotoSchema = z.object({
@@ -319,8 +342,8 @@ export const siteSettingsSchema = z.object({
     email: emailSchema,
     phone: optionalNonEmptyString,
   }),
-  specialists: z.array(specialistSchema).nullish().transform((v) => v ?? []),
-  closures: z.array(closureSchema).nullish().transform((v) => v ?? []),
+  specialists: lenientListSchema(specialistSchema, "specialist"),
+  closures: lenientListSchema(closureSchema, "closure"),
 });
 
 export type SiteSettings = z.infer<typeof siteSettingsSchema>;
@@ -428,7 +451,7 @@ export const eventFrontmatterSchema = z.object({
   date: dateStringSchema,
   summary: z.string().min(1),
   coverImage: optionalNonEmptyString,
-  gallery: z.array(mediaPhotoSchema).default([]),
+  gallery: lenientListSchema(mediaPhotoSchema, "photo"),
   /** Free-text start time for upcoming events, e.g. "17:00". */
   time: optionalNonEmptyString,
   building: optionalBuildingSchema,
@@ -493,7 +516,7 @@ export const projectFrontmatterSchema = z.object({
   fundingSource: optionalNonEmptyString,
   summary: z.string().min(1),
   coverImage: optionalNonEmptyString,
-  gallery: z.array(mediaPhotoSchema).default([]),
+  gallery: lenientListSchema(mediaPhotoSchema, "photo"),
 });
 
 export const projectSchema = projectFrontmatterSchema.extend({
@@ -521,7 +544,7 @@ export const classroomGroupFileSchema = z.object({
   ageUnit: z.enum(AGE_UNITS),
   ageGroupLabel: optionalNonEmptyString,
   building: z.enum(BUILDINGS),
-  teachers: z.array(groupTeacherSchema).default([]),
+  teachers: lenientListSchema(groupTeacherSchema, "team member"),
   motto: optionalNonEmptyString,
   description: optionalNonEmptyString,
   photo: optionalNonEmptyString,
@@ -544,7 +567,7 @@ export const galleryAlbumFileSchema = z.object({
   date: dateStringSchema,
   description: optionalNonEmptyString,
   coverImage: optionalNonEmptyString,
-  photos: z.array(mediaPhotoSchema).default([]),
+  photos: lenientListSchema(mediaPhotoSchema, "photo"),
 });
 
 export const galleryAlbumSchema = galleryAlbumFileSchema.extend({
@@ -563,7 +586,7 @@ export const staticPageFrontmatterSchema = z.object({
   title: z.string().min(1),
   subtitle: optionalNonEmptyString,
   updatedAt: dateStringSchema.optional(),
-  gallery: z.array(mediaPhotoSchema).nullish().transform((v) => v ?? []),
+  gallery: lenientListSchema(mediaPhotoSchema, "photo"),
 });
 
 export const staticPageSchema = staticPageFrontmatterSchema.extend({

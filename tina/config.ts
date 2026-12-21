@@ -23,6 +23,7 @@ import {
   validateEmail,
 } from "./fields/email-validation";
 import { setupAdmin } from "./admin";
+import { getSearchConfig } from "./search";
 import { HiddenField } from "./fields/HiddenField";
 import {
   getDefaultWeeklyMenuItem,
@@ -32,9 +33,20 @@ import {
 import {
   findMenuWeekProblem,
   getMenuSlug,
+  getRememberedSavedMenus,
   loadSavedMenus,
 } from "./fields/menu-schedule";
 import { WordMenuPasteField } from "./fields/WordMenuPasteField";
+import {
+  describeMissingRequiredFields,
+  findMissingRequiredFields,
+  withRequiredFieldUi,
+  type FieldShape,
+} from "./fields/required-fields";
+import {
+  DOCUMENT_CONTENT_MESSAGE,
+  hasDocumentContent,
+} from "./fields/document-content";
 
 const GDPR_PHOTO_CONSENT_NOTE =
   "Публикувайте само снимки с писмено родителско съгласие; не изписвайте пълни имена на деца под снимките.";
@@ -355,6 +367,39 @@ function withCanonicalMediaFieldUi(fields: TinaField[]): TinaField[] {
 }
 
 /**
+ * Required fields get a „*“ and a Bulgarian message, and Save is refused,
+ * with the names of the empty fields, while one is empty. TinaCMS itself lets
+ * a blank new form be saved, and the site cannot use such an entry.
+ */
+function withRequiredFields(collections: Collection[]): Collection[] {
+  const isHidden = (field: FieldShape) => field.ui?.component === HiddenField;
+  return collections.map((collection) => {
+    if (!("fields" in collection) || !Array.isArray(collection.fields)) {
+      return collection;
+    }
+    const fields = collection.fields as unknown as FieldShape[];
+    const existingBeforeSubmit = collection.ui?.beforeSubmit;
+    return {
+      ...collection,
+      fields: withRequiredFieldUi(fields, isHidden) as unknown as TinaField[],
+      ui: {
+        ...collection.ui,
+        beforeSubmit: async (args) => {
+          const problem = describeMissingRequiredFields(
+            findMissingRequiredFields(fields, args.values)
+          );
+          if (problem) {
+            args.cms.alerts.error(`Промените не са запазени. ${problem}`);
+            throw new Error(problem);
+          }
+          return existingBeforeSubmit?.(args);
+        },
+      },
+    } as Collection;
+  });
+}
+
+/**
  * Makes every collection save media under the canonical
  * `https://media.ilindenche.net/...` origin. The staging media handler hands
  * out `https://pub-<id>.r2.dev/...` URLs, which break once the R2 development
@@ -386,12 +431,15 @@ const branch =
   process.env.HEAD ||
   "main";
 
+const search = getSearchConfig();
+
 export default defineConfig({
   branch,
   clientId: process.env.NEXT_PUBLIC_TINA_CLIENT_ID || null,
   token: process.env.TINA_TOKEN || null,
   cmsCallback: (cms) => setupAdmin(cms),
   ui: { optOutOfUpdateCheck: true },
+  ...(search ? { search } : {}),
   build: {
     outputFolder: "admin",
     publicFolder: "public",
@@ -405,14 +453,16 @@ export default defineConfig({
     },
   },
   schema: {
-    collections: withCanonicalMediaUrls([
+    collections: withCanonicalMediaUrls(withRequiredFields([
       // 1. WeeklyMenu (Седмично меню)
       {
         name: "menu",
         label: "Седмично меню",
         path: "content/menus",
         format: "json",
-        defaultItem: () => getDefaultWeeklyMenuItem(),
+        // The first week without a menu (the list loads the saved ones).
+        defaultItem: () =>
+          getDefaultWeeklyMenuItem(new Date(), getRememberedSavedMenus()),
         ui: {
           allowedActions: NO_FOLDERS_ALLOWED_ACTIONS,
           filename: {
@@ -435,6 +485,8 @@ export default defineConfig({
                 slug: isNew ? undefined : getMenuSlug(form.path),
                 savedWeekStart: form.initialValues?.weekStart,
                 savedDays: form.initialValues?.days,
+                savedPdfKindergarten: form.initialValues?.pdfKindergarten,
+                savedPdfNursery: form.initialValues?.pdfNursery,
               },
               // Without the list the other checks still run.
               await loadSavedMenus(cms).catch(() => [])
@@ -792,6 +844,15 @@ export default defineConfig({
                 typeof values?.title === "string" ? values.title : "dokument"
               ) || "dokument",
           },
+          beforeSubmit: async ({ values, cms }) => {
+            if (!hasDocumentContent(values)) {
+              cms.alerts.error(
+                `Промените не са запазени. ${DOCUMENT_CONTENT_MESSAGE}`
+              );
+              throw new Error(DOCUMENT_CONTENT_MESSAGE);
+            }
+            return values;
+          },
         },
         fields: [
           {
@@ -831,19 +892,15 @@ export default defineConfig({
               "По избор, ако качите PDF документ или въведете външен адрес. Без тях това е информационен запис (напр. актуален състав на Обществения съвет) и текстът тук е задължителен.",
             ui: {
               component: "textarea",
-              validate: (value, allValues) => {
-                const hasText =
-                  typeof value === "string" && value.trim().length > 0;
-                const hasUrl =
-                  typeof allValues?.externalUrl === "string" &&
-                  allValues.externalUrl.trim().length > 0;
-                const hasFile =
-                  typeof allValues?.file === "string" &&
-                  allValues.file.trim().length > 0;
-                if (!hasText && !hasUrl && !hasFile) {
-                  return "Моля, качете PDF документ, въведете външен адрес или напишете кратко пояснение.";
+              // Shown once she has typed here; before that Save explains it.
+              validate: (value, allValues, meta) => {
+                if (hasDocumentContent({ ...allValues, description: value })) {
+                  return undefined;
                 }
-                return undefined;
+                const state = meta as { modified?: boolean; touched?: boolean };
+                return state?.modified || state?.touched
+                  ? DOCUMENT_CONTENT_MESSAGE
+                  : undefined;
               },
             },
           },
@@ -930,6 +987,9 @@ export default defineConfig({
             label: "Показване до (по избор)",
             description:
               "Последният ден, в който съобщението се вижда. След тази дата то се скрива само, дори превключвателят да е включен. Оставете празно, ако ще го изключите ръчно.",
+            // Without `false` Tina shows today's date in an empty field and
+            // puts today back when the date is cleared.
+            required: false,
             ui: {
               dateFormat: "DD.MM.YYYY",
             },
@@ -1510,6 +1570,8 @@ export default defineConfig({
               itemProps: (item) => ({
                 label: closureItemLabel(item),
               }),
+              // The date picker shows today for an empty start date, so save it.
+              defaultItem: () => ({ from: localNoonIso() }),
             },
             fields: [
               {
@@ -1526,6 +1588,8 @@ export default defineConfig({
                 name: "to",
                 label: "До дата (включително)",
                 description: "Оставете празно, ако е само един ден.",
+                // An empty date shows as empty, not as today.
+                required: false,
                 ui: {
                   dateFormat: "DD.MM.YYYY",
                 },
@@ -1560,6 +1624,6 @@ export default defineConfig({
           },
         ],
       },
-    ]),
+    ])),
   },
 });

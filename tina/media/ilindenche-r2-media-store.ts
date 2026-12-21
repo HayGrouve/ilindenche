@@ -20,6 +20,20 @@ const RASTER_IMAGE_MIME_TYPES = new Set([
 
 const RASTER_IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp"]);
 
+/**
+ * What the media manager lets her upload: photos, PDFs, and Word and
+ * PowerPoint files. Tina hands every entry to the file picker as a MIME
+ * type, so file extensions (`.pdf`) here only cause console warnings.
+ */
+export const MEDIA_ACCEPT = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+].join(",");
+
 const S3_ERROR_RE = /<Error>.*<Code>(.+)<\/Code>.*<Message>(.+)<\/Message>.*/;
 
 function isStringRecord(value: unknown): value is Record<string, string> {
@@ -237,8 +251,7 @@ export async function preprocessRasterImage(file: File): Promise<{
 export class IlindencheR2MediaStore extends TinaCloudS3MediaStore {
   constructor(client: Client) {
     super(client);
-    this.accept =
-      "image/jpeg,image/png,image/webp,application/pdf,.pdf,.pptx,.docx";
+    this.accept = MEDIA_ACCEPT;
   }
 
   override async persist(media: MediaUploadOptions[]): Promise<Media[]> {
