@@ -44,7 +44,7 @@ describe("findMenuWeekProblem", () => {
       MENUS
     );
     expect(problem).toContain("Това е менюто за седмица 14.12 – 18.12.2026.");
-    expect(problem).toContain("„Add File“");
+    expect(problem).toContain("„Нов запис“");
   });
 
   it("refuses a second new menu for the same week, whatever its first day", () => {

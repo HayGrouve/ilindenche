@@ -94,6 +94,22 @@ describe("content loaders skip entries the site cannot use", () => {
     expect(warnedAbout('menu "2026-12-21.json"')).toBe(true);
   });
 
+  it("keeps entries whose PDF, photo or date was emptied in the CMS (saved as null)", () => {
+    // The good fixtures carry Tina's `"pdfKindergarten": null`, `coverImage: null`, …
+    // tests/content-loader-nulls.test.ts checks every optional field of every collection.
+    const menu = getWeeklyMenuBySlug("2026-12-14");
+    expect(menu?.pdfKindergarten).toBeUndefined();
+    expect(menu?.breadNoteKindergarten).toBe("");
+    expect(getAlbumBySlug("proletno-tarzhestvo")?.coverImage).toBeUndefined();
+    expect(getGroupBySlug("grupa-primer")?.photo).toBeUndefined();
+    expect(getDocumentBySlug("primeren-dokument")?.file).toBeUndefined();
+    expect(getEventBySlug("2026-05-01-primerno-sabitie")?.coverImage).toBeUndefined();
+    expect(getProjectBySlug("primeren-proekt")?.period).toBeUndefined();
+    expect(getStaticPageBySlug("primerna-stranitsa")?.updatedAt).toBeUndefined();
+    expect(warnedAbout("primeren")).toBe(false);
+    expect(warnedAbout("2026-12-14")).toBe(false);
+  });
+
   it("hides an announcement whose file cannot be read", () => {
     const banner = getAnnouncementBanner();
     expect(banner.active).toBe(false);

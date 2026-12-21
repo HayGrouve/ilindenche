@@ -127,27 +127,52 @@ export function createRequiredValidate(own?: Validate): Validate {
   };
 }
 
+const noFieldError: Validate = () => undefined;
+
 /**
  * Marks every visible required field: „ *“ after its label in the form and
  * the Bulgarian check above (which replaces Tina's English „Required“).
  * `isHidden` tells which fields she never sees; `isFilledOnSave` which ones
  * the collection fills in itself when they are empty (no mark, no message,
  * so emptying one does not block Save).
+ *
+ * A required field inside a list item (a photo, a team member, a day) gets
+ * the mark but never a field error: Tina treats any such error as a form
+ * error she cannot see from the list, disables Save and will not open the
+ * row („Не можете да излезете, докато във формуляра има грешки.“). The save
+ * check names the empty field instead (see `findMissingRequiredFields`).
  */
 export function withRequiredFieldUi<T extends FieldShape>(
   fields: readonly T[],
   isHidden: (field: FieldShape) => boolean,
-  isFilledOnSave: (field: FieldShape) => boolean = () => false
+  isFilledOnSave: (field: FieldShape) => boolean = () => false,
+  insideListItem = false
 ): T[] {
   return fields.map((field) => {
     if (field.type === "object" && field.fields) {
       return {
         ...field,
-        fields: withRequiredFieldUi(field.fields, isHidden, isFilledOnSave),
+        fields: withRequiredFieldUi(
+          field.fields,
+          isHidden,
+          isFilledOnSave,
+          insideListItem || field.list === true
+        ),
       };
     }
     if (!field.required || isHidden(field) || field.type === "rich-text") {
       return field;
+    }
+    if (insideListItem) {
+      return {
+        ...field,
+        ui: {
+          ...field.ui,
+          label: `${field.ui?.label ?? plainLabel(field)}${REQUIRED_LABEL_MARK}`,
+          // Replaces Tina's own English „Required“ check as well.
+          validate: noFieldError,
+        },
+      };
     }
     if (isFilledOnSave(field)) {
       const own = field.ui?.validate as Validate | undefined;

@@ -32,7 +32,7 @@ import {
   normalizeWeeklyMenuDays,
 } from "./fields/menu-defaults";
 import {
-  findMenuWeekProblem,
+  findMenuWeekProblems,
   getMenuSlug,
   getRememberedSavedMenus,
   loadSavedMenus,
@@ -49,6 +49,7 @@ import {
   hasDocumentContent,
 } from "./fields/document-content";
 import { findSaveProblems } from "./fields/save-checks";
+import { refuseSave, SaveRefusal } from "./fields/save-refusal";
 
 const GDPR_PHOTO_CONSENT_NOTE =
   "Публикувайте само снимки с писмено родителско съгласие; не изписвайте пълни имена на деца под снимките.";
@@ -378,11 +379,41 @@ const FILLED_ON_SAVE: Readonly<Record<string, readonly string[]>> = {
   menu: ["weekLabel", "weekEnd"],
 };
 
+type BeforeSubmitArgs = Parameters<
+  NonNullable<NonNullable<Collection["ui"]>["beforeSubmit"]>
+>[0];
+
+/**
+ * A collection's checks on Save that need more than the values (the saved
+ * entries, the form): their problems join the others in one message.
+ */
+const COLLECTION_SAVE_CHECKS: Readonly<
+  Record<
+    string,
+    (args: BeforeSubmitArgs, values: Record<string, unknown>) => Promise<string[]>
+  >
+> = {
+  menu: async ({ cms, form }, values) =>
+    findMenuWeekProblems(
+      {
+        ...values,
+        slug: form.crudType === "create" ? undefined : getMenuSlug(form.path),
+        savedWeekStart: form.initialValues?.weekStart,
+        savedDays: form.initialValues?.days,
+        savedPdfKindergarten: form.initialValues?.pdfKindergarten,
+        savedPdfNursery: form.initialValues?.pdfNursery,
+      },
+      // Without the list the other checks still run.
+      await loadSavedMenus(cms).catch(() => [])
+    ),
+};
+
 /**
  * Required fields get a „*“ and a Bulgarian message, and Save is refused,
  * with the names of the empty fields and the collection's own checks
- * (`save-checks.ts`), all in one message. TinaCMS itself lets a blank new
- * form be saved, and the site cannot use such an entry.
+ * (`save-checks.ts`, `COLLECTION_SAVE_CHECKS`), all in one message. TinaCMS
+ * itself lets a blank new form be saved, and the site cannot use such an
+ * entry.
  */
 function withRequiredFields(collections: Collection[]): Collection[] {
   const isHidden = (field: FieldShape) => field.ui?.component === HiddenField;
@@ -403,19 +434,27 @@ function withRequiredFields(collections: Collection[]): Collection[] {
         // After the collection's own step, which may fill fields in (e.g. a
         // menu's period and Friday from its Monday).
         beforeSubmit: async (args) => {
-          const values = ((await existingBeforeSubmit?.(args)) ??
-            args.values) as Record<string, unknown>;
+          let values = args.values as Record<string, unknown>;
+          const ownProblems: string[] = [];
+          try {
+            values = ((await existingBeforeSubmit?.(args)) ?? values) as Record<
+              string,
+              unknown
+            >;
+          } catch (error) {
+            if (!(error instanceof SaveRefusal)) throw error;
+            ownProblems.push(...error.problems);
+          }
+          const ownChecks = COLLECTION_SAVE_CHECKS[collection.name];
           const problems = [
             describeMissingRequiredFields(
               findMissingRequiredFields(fields, values)
             ),
+            ...ownProblems,
+            ...(ownChecks ? await ownChecks(args, values) : []),
             ...findSaveProblems(collection.name, values),
-          ].filter(Boolean);
-          if (problems.length > 0) {
-            const message = problems.join(" ");
-            args.cms.alerts.error(`Промените не са запазени. ${message}`);
-            throw new Error(message);
-          }
+          ].filter((problem): problem is string => Boolean(problem));
+          if (problems.length > 0) refuseSave(args.cms, problems);
           return values;
         },
       },
@@ -497,28 +536,14 @@ export default defineConfig({
               return weekStart ?? slugifyDatedBg(undefined, "menyu");
             },
           },
-          beforeSubmit: async ({ values, cms, form }) => {
+          beforeSubmit: async ({ values, form }) => {
             const nextValues: Record<string, unknown> = {
               ...values,
               ...normalizeWeekDates(values),
             };
             const isNew = form.crudType === "create";
-            const problem = findMenuWeekProblem(
-              {
-                ...nextValues,
-                slug: isNew ? undefined : getMenuSlug(form.path),
-                savedWeekStart: form.initialValues?.weekStart,
-                savedDays: form.initialValues?.days,
-                savedPdfKindergarten: form.initialValues?.pdfKindergarten,
-                savedPdfNursery: form.initialValues?.pdfNursery,
-              },
-              // Without the list the other checks still run.
-              await loadSavedMenus(cms).catch(() => [])
-            );
-            if (problem) {
-              cms.alerts.error(`Менюто не е запазено. ${problem}`);
-              throw new Error(problem);
-            }
+            // The week checks run with the other save checks
+            // (`COLLECTION_SAVE_CHECKS`), so all problems come in one message.
 
             // TinaCMS keeps the old name once a save has been refused.
             if (isNew && nextValues.weekStart) {
@@ -854,7 +879,73 @@ export default defineConfig({
         ],
       },
 
-      // 3. Document (Документи) — named `officialDocument` because `document`
+      // 3. AnnouncementBanner (Извънредно съобщение — singleton)
+      {
+        name: "announcement",
+        label: "Извънредно съобщение",
+        path: "content/announcement",
+        format: "json",
+        ui: {
+          allowedActions: FIXED_COLLECTION_ALLOWED_ACTIONS,
+          filename: {
+            readonly: true,
+            description: LOCKED_FILENAME_DESCRIPTION,
+          },
+        },
+        fields: [
+          {
+            type: "boolean",
+            name: "active",
+            label: "Показване на извънредното съобщение",
+            description:
+              "Включете при извънредни промени, срокове за прием, Ден на отворените врати или важни уведомления към родителите.",
+          },
+          {
+            type: "string",
+            name: "kind",
+            label: "Вид на съобщението",
+            description:
+              "„Извънредно“ – затваряне, авария, грипна ваканция. „Информация“ – Ден на отворените врати, срокове за прием и други планирани новини. Видът се изписва пред текста. Ако оставите полето празно, съобщението се показва като „Извънредно“.",
+            options: [
+              { value: "urgent", label: "Извънредно" },
+              { value: "info", label: "Информация" },
+            ],
+          },
+          {
+            type: "string",
+            name: "message",
+            label: "Текст на съобщението",
+            description: "Пишете кратко и учтиво във формално „Вие“.",
+            ui: { component: "textarea" },
+          },
+          {
+            type: "string",
+            name: "linkHref",
+            label: "Връзка за подробности (по избор)",
+            description: "Напр. /za-roditelite/priem или https://kg.sofia.bg/",
+          },
+          {
+            type: "string",
+            name: "linkLabel",
+            label: "Текст на връзката (по избор)",
+          },
+          {
+            type: "datetime",
+            name: "showUntil",
+            label: "Показване до (по избор)",
+            description:
+              "Последният ден, в който съобщението се вижда. След тази дата то се скрива само, дори превключвателят да е включен. Оставете празно, ако ще го изключите ръчно.",
+            // Without `false` Tina shows today's date in an empty field and
+            // puts today back when the date is cleared.
+            required: false,
+            ui: {
+              dateFormat: "DD.MM.YYYY",
+            },
+          },
+        ],
+      },
+
+      // 4. Document (Документи) — named `officialDocument` because `document`
       // is a reserved root field in TinaCMS's built-in GraphQL schema.
       {
         name: "officialDocument",
@@ -950,72 +1041,6 @@ export default defineConfig({
             label: "Преместете в „Архив“",
             description:
               "Отметнете за по-стари отчети и стратегии. Архивираните документи остават достъпни чрез превключвателя „Архив“.",
-          },
-        ],
-      },
-
-      // 4. AnnouncementBanner (Извънредно съобщение — singleton)
-      {
-        name: "announcement",
-        label: "Извънредно съобщение",
-        path: "content/announcement",
-        format: "json",
-        ui: {
-          allowedActions: FIXED_COLLECTION_ALLOWED_ACTIONS,
-          filename: {
-            readonly: true,
-            description: LOCKED_FILENAME_DESCRIPTION,
-          },
-        },
-        fields: [
-          {
-            type: "boolean",
-            name: "active",
-            label: "Показване на извънредното съобщение",
-            description:
-              "Включете при извънредни промени, срокове за прием, Ден на отворените врати или важни уведомления към родителите.",
-          },
-          {
-            type: "string",
-            name: "kind",
-            label: "Вид на съобщението",
-            description:
-              "„Извънредно“ – затваряне, авария, грипна ваканция. „Информация“ – Ден на отворените врати, срокове за прием и други планирани новини. Видът се изписва пред текста. Ако оставите полето празно, съобщението се показва като „Извънредно“.",
-            options: [
-              { value: "urgent", label: "Извънредно" },
-              { value: "info", label: "Информация" },
-            ],
-          },
-          {
-            type: "string",
-            name: "message",
-            label: "Текст на съобщението",
-            description: "Пишете кратко и учтиво във формално „Вие“.",
-            ui: { component: "textarea" },
-          },
-          {
-            type: "string",
-            name: "linkHref",
-            label: "Връзка за подробности (по избор)",
-            description: "Напр. /za-roditelite/priem или https://kg.sofia.bg/",
-          },
-          {
-            type: "string",
-            name: "linkLabel",
-            label: "Текст на връзката (по избор)",
-          },
-          {
-            type: "datetime",
-            name: "showUntil",
-            label: "Показване до (по избор)",
-            description:
-              "Последният ден, в който съобщението се вижда. След тази дата то се скрива само, дори превключвателят да е включен. Оставете празно, ако ще го изключите ръчно.",
-            // Without `false` Tina shows today's date in an empty field and
-            // puts today back when the date is cleared.
-            required: false,
-            ui: {
-              dateFormat: "DD.MM.YYYY",
-            },
           },
         ],
       },
@@ -1269,6 +1294,13 @@ export default defineConfig({
           filename: {
             readonly: true,
             description: LOCKED_FILENAME_DESCRIPTION,
+            // The list offers no new page, but a new-page address still opens
+            // the form. Without a name Tina greys out Save and says nothing;
+            // with one, Save says which field is missing.
+            slugify: (values) =>
+              slugifyBg(
+                typeof values?.title === "string" ? values.title : "stranitsa"
+              ) || "stranitsa",
           },
           beforeSubmit: async ({ values }) => ({
             ...values,
@@ -1322,15 +1354,13 @@ export default defineConfig({
             readonly: true,
             description: LOCKED_FILENAME_DESCRIPTION,
           },
-          beforeSubmit: async ({ values, cms }) => {
+          beforeSubmit: async ({ values }) => {
             let nextValues: Record<string, unknown>;
             try {
               nextValues = cleanSettingsEmails(values);
             } catch (error) {
-              cms.alerts.error(
-                `Промените не са запазени. ${(error as Error).message}`
-              );
-              throw error;
+              // Shown with the other problems (`withRequiredFields`).
+              throw new SaveRefusal([(error as Error).message]);
             }
             const email = nextValues.email;
             const workingHours = nextValues.workingHours;
