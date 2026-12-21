@@ -238,13 +238,17 @@ export const POST_AUDIT_PAGE_REDIRECT_MAP: ReadonlyArray<
  * Map any newer menu download found by the cutover re-crawl here
  * (see `docs/LAUNCH-RUNBOOK.md`).
  */
-export const CURRENT_MENU_DOWNLOAD_IDS: readonly number[] = [182, 183, 184];
+export const CURRENT_MENU_DOWNLOAD_IDS: readonly number[] = [
+  182, 183, 184, 189, 190,
+];
 
 export const CURRENT_MENU_DESTINATION = "/sedmichno-menyu";
 
 /**
- * Tier 2A — Exact legacy `/download-{id}` endpoints (34 working + broken 151)
- * mapped to R2 object paths under `media.ilindenche.net`.
+ * Tier 2A — Exact legacy `/download-{id}` endpoints (33 working + broken 151)
+ * mapped to R2 object paths under `media.ilindenche.net`. `/download-168/`
+ * (Стратегия 2026 – 2029, withdrawn until the document is finished) falls
+ * through to the Document library.
  */
 export const TIER_2_DOWNLOAD_MAP: ReadonlyArray<
   readonly [downloadId: number, r2Path: string]
@@ -252,7 +256,6 @@ export const TIER_2_DOWNLOAD_MAP: ReadonlyArray<
   // Administrative & historical docs
   [4, "/documents/strategiya-2023-2028.pdf"],
   [5, "/documents/pravilnik-za-deynostta-2024-2025.pdf"],
-  [168, "/documents/strategiya-2026-2029.pdf"],
   [169, "/documents/pravilnik-za-deynostta-2026-2027.pdf"],
   [170, "/documents/etichen-kodeks-2026-2027.pdf"],
 

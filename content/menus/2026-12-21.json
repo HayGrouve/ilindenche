@@ -1,0 +1,182 @@
+{
+  "weekStart": "2026-12-21",
+  "weekEnd": "2026-12-25",
+  "weekLabel": "21.12 – 25.12.2026",
+  "breadNoteKindergarten": "Пон. и Сряда – Пълнозърнест хляб; Вт., Четв. и Петък – Добруджа хляб",
+  "breadNoteNursery": "Пон., Вт., Сряда, Четв. и Петък – Добруджа хляб",
+  "days": [
+    {
+      "dayKey": "mon",
+      "dayLabel": "Понеделник",
+      "shortLabel": "Пон",
+      "date": "21.12",
+      "breakfast": {
+        "text": "Корнфлейкс с прясно мляко",
+        "allergens": [
+          "gluten",
+          "dairy"
+        ]
+      },
+      "lunchFirst": {
+        "text": "Супа топчета",
+        "allergens": [
+          "gluten",
+          "dairy",
+          "egg"
+        ]
+      },
+      "lunchSecond": {
+        "text": "Спанак с ориз, кисело мляко",
+        "allergens": [
+          "gluten",
+          "dairy"
+        ]
+      },
+      "lunchThird": {
+        "text": "Плод",
+        "allergens": []
+      },
+      "afternoonSnack": {
+        "text": "Сандвич с масло и мармалад, айрян",
+        "allergens": [
+          "gluten",
+          "dairy"
+        ]
+      }
+    },
+    {
+      "dayKey": "tue",
+      "dayLabel": "Вторник",
+      "shortLabel": "Вт",
+      "date": "22.12",
+      "breakfast": {
+        "text": "Кус-кус с масло и сирене",
+        "allergens": [
+          "gluten",
+          "dairy"
+        ]
+      },
+      "lunchFirst": {
+        "text": "Доматена супа",
+        "allergens": [
+          "gluten",
+          "dairy",
+          "egg"
+        ]
+      },
+      "lunchSecond": {
+        "text": "Пиле с картофи",
+        "allergens": [
+          "gluten",
+          "dairy"
+        ]
+      },
+      "lunchThird": {
+        "text": "Плод",
+        "allergens": []
+      },
+      "afternoonSnack": {
+        "text": "Сандвич с лютеница, айрян",
+        "allergens": [
+          "gluten",
+          "dairy"
+        ]
+      }
+    },
+    {
+      "dayKey": "wed",
+      "dayLabel": "Сряда",
+      "shortLabel": "Ср",
+      "date": "23.12",
+      "breakfast": {
+        "text": "Сандвич с шопски пастет, чай с лимон",
+        "allergens": [
+          "gluten",
+          "dairy",
+          "egg"
+        ]
+      },
+      "lunchFirst": {
+        "text": "Супа от риба",
+        "allergens": [
+          "gluten",
+          "dairy",
+          "egg",
+          "fish"
+        ]
+      },
+      "lunchSecond": {
+        "text": "Грах яхния, кисело мляко",
+        "allergens": [
+          "gluten",
+          "dairy"
+        ]
+      },
+      "lunchThird": {
+        "text": "Плод",
+        "allergens": []
+      },
+      "afternoonSnack": {
+        "text": "Прясно мляко с грис",
+        "allergens": [
+          "gluten",
+          "dairy"
+        ]
+      }
+    },
+    {
+      "dayKey": "thu",
+      "dayLabel": "Четвъртък",
+      "shortLabel": "Чт",
+      "date": "24.12",
+      "closedNote": "Официален празник – Бъдни вечер",
+      "breakfast": {
+        "text": "",
+        "allergens": []
+      },
+      "lunchFirst": {
+        "text": "",
+        "allergens": []
+      },
+      "lunchSecond": {
+        "text": "",
+        "allergens": []
+      },
+      "lunchThird": {
+        "text": "",
+        "allergens": []
+      },
+      "afternoonSnack": {
+        "text": "",
+        "allergens": []
+      }
+    },
+    {
+      "dayKey": "fri",
+      "dayLabel": "Петък",
+      "shortLabel": "Пт",
+      "date": "25.12",
+      "closedNote": "Официален празник – Коледа",
+      "breakfast": {
+        "text": "",
+        "allergens": []
+      },
+      "lunchFirst": {
+        "text": "",
+        "allergens": []
+      },
+      "lunchSecond": {
+        "text": "",
+        "allergens": []
+      },
+      "lunchThird": {
+        "text": "",
+        "allergens": []
+      },
+      "afternoonSnack": {
+        "text": "",
+        "allergens": []
+      }
+    }
+  ]
+}
