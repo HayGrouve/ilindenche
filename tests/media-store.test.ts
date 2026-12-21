@@ -11,6 +11,7 @@ import {
   calculateConstrainedDimensions,
   IlindencheR2MediaStore,
   isResizableRasterImage,
+  MEDIA_ACCEPT,
   MAX_IMAGE_DIMENSION,
   MAX_UPLOAD_MB,
   preprocessRasterImage,
@@ -61,6 +62,26 @@ describe("IlindencheR2MediaStore — portrait & EXIF-strip safety", () => {
     expect(isResizableRasterImage({ name: "logo.svg", type: "image/svg+xml" })).toBe(
       false
     );
+  });
+
+  it("accepts photos, PDF, Word and PowerPoint, listed only as MIME types", () => {
+    // Tina passes each entry to react-dropzone as a MIME type; a ".pdf"
+    // entry is skipped with a console warning.
+    const entries = MEDIA_ACCEPT.split(",");
+    for (const entry of entries) {
+      expect(entry).toMatch(/^[a-z]+\/[a-z0-9.+-]+$/);
+    }
+    expect(entries).toEqual(
+      expect.arrayContaining([
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      ])
+    );
+    expect(new IlindencheR2MediaStore({} as never).accept).toBe(MEDIA_ACCEPT);
   });
 
   it("refuses a file over the size limit before asking for an upload address", async () => {
