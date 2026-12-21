@@ -17,14 +17,6 @@ export const BUTTON_LABELS = {
   delete: TINA_BUTTON_LABELS.delete,
 } as const;
 
-/** The English text Tina renders for each button above. */
-export const TINA_BUTTON_TEXT: Readonly<Record<keyof typeof BUTTON_LABELS, readonly string[]>> = {
-  save: ["Save"],
-  reset: ["Reset"],
-  create: ["Add File", "Create New"],
-  delete: ["Delete"],
-};
-
 /** „Запазване“ with the Bulgarian quotation marks, for use inside a message. */
 export function quoted(label: keyof typeof BUTTON_LABELS): string {
   return `„${BUTTON_LABELS[label]}“`;

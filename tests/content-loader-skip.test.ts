@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -14,6 +16,7 @@ import {
   getEventBySlug,
   getGroupBySlug,
   getProjectBySlug,
+  getSiteSettings,
   getStaticPageBySlug,
   getWeeklyMenuBySlug,
 } from "@/lib/content";
@@ -139,6 +142,28 @@ describe("site settings lists", () => {
       expect(warn).toHaveBeenCalledTimes(3);
     } finally {
       warn.mockRestore();
+    }
+  });
+});
+
+describe("site settings file", () => {
+  it("names the file when it cannot be read", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "ilindenche-settings-"));
+    try {
+      fs.mkdirSync(path.join(root, "content", "settings"), { recursive: true });
+      vi.spyOn(process, "cwd").mockReturnValue(root);
+      const file = path.join(root, "content", "settings", "site.json");
+
+      fs.writeFileSync(file, '{ "kindergartenName": ');
+      expect(() => getSiteSettings()).toThrow(
+        /content\/settings\/site\.json: .*JSON/
+      );
+
+      fs.writeFileSync(file, JSON.stringify({ ...SITE_SETTINGS_FIXTURE, email: "" }));
+      expect(() => getSiteSettings()).toThrow(/content\/settings\/site\.json: email/);
+    } finally {
+      vi.restoreAllMocks();
+      fs.rmSync(root, { recursive: true, force: true });
     }
   });
 });

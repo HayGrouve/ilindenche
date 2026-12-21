@@ -7,6 +7,7 @@ import {
   normalizeWeekDates,
 } from "./menu-defaults";
 import {
+  createSaveWatcher,
   describeMenuSchedule,
   getMenuSlug,
   loadSavedMenus,
@@ -133,8 +134,9 @@ export function MenuScheduleNotice({ form }: { form: Form }) {
   React.useEffect(() => {
     // `undefined` until the first call, which only records the week.
     let lastWeekStart: string | null | undefined;
+    const isSaveDone = createSaveWatcher();
     return form.subscribe(
-      ({ submitSucceeded, submitting, values, initialValues }) => {
+      ({ submitting, pristine, values, initialValues }) => {
         const { weekStart } = normalizeWeekDates((values ?? {}) as EditedMenu);
         const { weekStart: initialWeekStart } = normalizeWeekDates(
           (initialValues ?? {}) as EditedMenu
@@ -147,9 +149,9 @@ export function MenuScheduleNotice({ form }: { form: Form }) {
         if (changedByHer && !submitting) followNewWeekStart(form);
         setMenu(readEditedMenu(form));
         if (!submitting) syncNewMenuFilename(form);
-        if (submitSucceeded && !submitting) setSavedAt(Date.now());
+        if (isSaveDone({ submitting, pristine })) setSavedAt(Date.now());
       },
-      { values: true, initialValues: true, submitting: true, submitSucceeded: true }
+      { values: true, initialValues: true, submitting: true, pristine: true }
     );
   }, [form]);
 

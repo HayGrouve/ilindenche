@@ -1,5 +1,6 @@
 import type { TinaCMS } from "tinacms";
 import { loadSavedMenus } from "../../fields/menu-schedule";
+import { loadProjectTitles } from "../../fields/project-titles";
 
 /**
  * The key under which TinaCMS 3.15 keeps the sort order a list was last shown
@@ -83,7 +84,25 @@ export const HIDE_UNSORTABLE_CSS = `select[name="sort"] option${SORTABLE_FIELDS.
   (name) => `:not([value*='"name":"${name}"'])`
 ).join("")} { display: none; }`;
 
-const LIST_CSS = `${HIDE_RENAME_CSS}\n${HIDE_UNSORTABLE_CSS}`;
+/**
+ * Hides „Default“ (Tina's order by the title text) in the dated lists, which
+ * open newest first. The select does not say which list it belongs to, so a
+ * dated list is told by its date field among the options.
+ */
+export const HIDE_DEFAULT_ORDER_IN_DATED_LISTS_CSS = `${[
+  ...new Set(Object.values(NEWEST_FIRST_LISTS)),
+]
+  .map(
+    (field) =>
+      `select[name="sort"]:has(option[value*='"name":"${field}"']) option[value*='"name":""']`
+  )
+  .join(",\n")} { display: none; }`;
+
+const LIST_CSS = [
+  HIDE_RENAME_CSS,
+  HIDE_UNSORTABLE_CSS,
+  HIDE_DEFAULT_ORDER_IN_DATED_LISTS_CSS,
+].join("\n");
 
 function injectStyle(id: string, css: string): void {
   if (document.getElementById(id)) return;
@@ -105,18 +124,26 @@ let listening = false;
 const STARTUP_RETRIES = 10;
 const RETRY_MS = 1000;
 
+/** Runs `load` with the newest CMS, trying again while its API is not ready. */
+function loadWithRetry(
+  load: (cms: TinaCMS) => Promise<unknown>,
+  attempt = 0
+): void {
+  const cms = latestCms;
+  if (!cms) return;
+  load(cms).catch(() => {
+    if (attempt + 1 < STARTUP_RETRIES) {
+      setTimeout(() => loadWithRetry(load, attempt + 1), RETRY_MS);
+    }
+  });
+}
+
 /**
  * Loads the saved menus (kept by `loadSavedMenus` for the dates of a new
  * menu form), trying again while the editor's API is not ready yet.
  */
 function loadMenusWithRetry(attempt = 0): void {
-  const cms = latestCms;
-  if (!cms) return;
-  loadSavedMenus(cms).catch(() => {
-    if (attempt + 1 < STARTUP_RETRIES) {
-      setTimeout(() => loadMenusWithRetry(attempt + 1), RETRY_MS);
-    }
-  });
+  loadWithRetry(loadSavedMenus, attempt);
 }
 
 function refreshMenusOnMenuRoute(): void {
@@ -124,7 +151,8 @@ function refreshMenusOnMenuRoute(): void {
 }
 
 /**
- * List order, hidden „Rename“, and the saved menus: loaded once at startup,
+ * List order, hidden „Rename“, and the saved menus and project titles:
+ * loaded once at startup,
  * whatever the first screen, and again when a menu route is opened from the
  * address bar or Back/Forward, so a new menu form opens on the first week
  * without a menu. (In-app links use `pushState`, which fires no event; the
@@ -146,5 +174,11 @@ export function installListSettings(cms: TinaCMS): void {
     window.addEventListener("hashchange", refreshMenusOnMenuRoute);
     window.addEventListener("popstate", refreshMenusOnMenuRoute);
   }
-  if (isNewCms) setTimeout(() => loadMenusWithRetry(), 0);
+  if (isNewCms) {
+    setTimeout(() => {
+      loadMenusWithRetry();
+      // Titles for the related-project rows of an event.
+      loadWithRetry(loadProjectTitles);
+    }, 0);
+  }
 }

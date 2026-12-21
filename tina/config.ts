@@ -48,6 +48,7 @@ import {
   DOCUMENT_CONTENT_MESSAGE,
   hasDocumentContent,
 } from "./fields/document-content";
+import { projectRowLabel } from "./fields/project-titles";
 import { findSaveProblems } from "./fields/save-checks";
 import { refuseSave, SaveRefusal } from "./fields/save-refusal";
 
@@ -844,14 +845,7 @@ export default defineConfig({
               "Ако събитието е част от проект, изберете го тук. Събитието ще се покаже на страницата на проекта в „Свързани събития“.",
             list: true,
             ui: {
-              itemProps: (item) => ({
-                label:
-                  typeof item?.project === "string" && item.project
-                    ? item.project
-                        .replace(/^.*\//, "")
-                        .replace(/\.mdx?$/, "")
-                    : "Проект",
-              }),
+              itemProps: (item) => ({ label: projectRowLabel(item?.project) }),
             },
             fields: [
               {

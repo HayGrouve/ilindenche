@@ -32,6 +32,12 @@ describe("TinaCMS internals used by the list settings", () => {
                     order: "desc"
                   })`);
     expectInTina('name: "sort",');
+    // „Default“ (hidden in the dated lists by its empty name).
+    expectInTina(`label: "Default",
+                value: JSON.stringify({
+                  order: "asc",
+                  name: ""
+                })`);
   });
 
   it("marks the row action Rename as renameOverflowButton", () => {
