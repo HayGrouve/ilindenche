@@ -195,9 +195,25 @@ describe("messages", () => {
     expect(
       summarizeUpload({
         added: 0,
-        problems: [{ fileName: "a.gif", message: "x" }],
+        problems: [{ fileName: "a.jpg", message: "x", kind: "uploadFailed" }],
       })
     ).toBe("Снимката не беше добавена.");
+    // No photo among the files (e.g. a lone PDF): a „файл“, not a „снимка“.
+    expect(
+      summarizeUpload({
+        added: 0,
+        problems: [{ fileName: "menu.pdf", message: "x", kind: "notPhoto" }],
+      })
+    ).toBe("Файлът не беше добавен.");
+    expect(
+      summarizeUpload({
+        added: 0,
+        problems: [
+          { fileName: "a.pdf", message: "x", kind: "notPhoto" },
+          { fileName: "b.docx", message: "x", kind: "notPhoto" },
+        ],
+      })
+    ).toBe("Нито един от файловете не беше добавен.");
   });
 });
 
@@ -339,6 +355,45 @@ describe("upload registry (state outside the list component)", () => {
     expect(
       done.status === "done" && done.result.problems.map((p) => p.fileName)
     ).toEqual(["menu.pdf", "IMG_1.HEIC"]);
+  });
+
+  it("restarts one wait timer per gallery instead of stacking timers", async () => {
+    vi.useFakeTimers();
+    const registry = createBulkUploadRegistry();
+    const { store, flush } = deferredStore();
+    const run = registry.run("f::gallery", [photo("a.jpg")], {
+      directory: "events",
+      uploader: store,
+      onItem: () => undefined,
+    });
+    registry.remindToWait("f::gallery");
+    vi.advanceTimersByTime(WAIT_NOTICE_MS - 1000);
+    registry.remindToWait("f::gallery");
+    expect(vi.getTimerCount()).toBe(1);
+    // The first timer would have fired here; the restarted one has not.
+    vi.advanceTimersByTime(1500);
+    expect(registry.get("f::gallery").notice).toBe(WAIT_FOR_UPLOAD_MESSAGE);
+    vi.advanceTimersByTime(WAIT_NOTICE_MS);
+    expect(registry.get("f::gallery").notice).toBeUndefined();
+    await flush();
+    await run;
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("drops the wait timer when the upload ends", async () => {
+    vi.useFakeTimers();
+    const registry = createBulkUploadRegistry();
+    const { store, flush } = deferredStore();
+    const run = registry.run("f::gallery", [photo("a.jpg")], {
+      directory: "events",
+      uploader: store,
+      onItem: () => undefined,
+    });
+    registry.remindToWait("f::gallery");
+    await flush();
+    await run;
+    expect(vi.getTimerCount()).toBe(0);
+    expect(registry.get("f::gallery").notice).toBeUndefined();
   });
 
   it("hides the wait message after a few seconds", async () => {

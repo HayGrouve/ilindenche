@@ -10,7 +10,7 @@
 
 interface FormStateLike {
   submitting?: boolean;
-  submitSucceeded?: boolean;
+  initialValues?: unknown;
 }
 
 /** The parts of Tina's `Form` this module uses. */
@@ -18,7 +18,7 @@ export interface WatchableForm {
   finalForm: {
     subscribe: (
       listener: (state: FormStateLike) => void,
-      subscription: { submitting: true; submitSucceeded: true }
+      subscription: { submitting: true; initialValues: true }
     ) => () => void;
   };
   reset: () => Promise<void> | void;
@@ -51,13 +51,26 @@ export function watchFormSaveAndReset(
   if (watchedForms.has(form)) return;
   watchedForms.add(form);
 
+  // A real save ends with Tina calling `form.initialize(values)`, which gives
+  // the form new initial values. A refused save (a `beforeSubmit` that
+  // throws, see tina/fields/save-refusal.ts) does not, and final-form may
+  // still report it as `submitSucceeded`, so that flag is not used.
+  // The initial values are compared with the last ones seen before the
+  // submit started (final-form may already report the new ones together
+  // with `submitting: true`).
   let wasSubmitting = false;
+  let initialValuesBeforeSubmit: unknown;
   form.finalForm.subscribe(
-    ({ submitting, submitSucceeded }) => {
-      if (wasSubmitting && !submitting && submitSucceeded) onSavedOrReset();
+    ({ submitting, initialValues }) => {
+      if (!submitting) {
+        if (wasSubmitting && initialValues !== initialValuesBeforeSubmit) {
+          onSavedOrReset();
+        }
+        initialValuesBeforeSubmit = initialValues;
+      }
       wasSubmitting = Boolean(submitting);
     },
-    { submitting: true, submitSucceeded: true }
+    { submitting: true, initialValues: true }
   );
 
   // Tina's „Отмяна на промените“ ends in `tinaForm.reset()`; final-form has

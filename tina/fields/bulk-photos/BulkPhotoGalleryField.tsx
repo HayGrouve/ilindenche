@@ -8,6 +8,7 @@ import {
   summarizeUpload,
   type PhotoUploader,
 } from "./bulk-photo-upload";
+import { installStrayFileDropGuard, isFileDrag } from "./stray-drop-guard";
 import {
   formInstanceKey,
   watchFormSaveAndReset,
@@ -60,18 +61,18 @@ export function createBulkPhotoGalleryField({
       }),
     };
     return (
-      <div style={{ width: "100%", minWidth: 0 }}>
+      <BulkPhotoUpload
+        tinaForm={props.tinaForm as unknown as WatchableForm}
+        uploadFolder={uploadFolder}
+        consentNote={consentNote}
+        fieldName={props.field.name}
+        form={props.form}
+      >
         <GroupListField {...props} field={field} />
-        <BulkPhotoUpload
-          tinaForm={props.tinaForm as unknown as WatchableForm}
-          uploadFolder={uploadFolder}
-          consentNote={consentNote}
-          fieldName={props.field.name}
-          form={props.form}
-        />
-      </div>
+      </BulkPhotoUpload>
     );
   }
+  if (typeof window !== "undefined") installStrayFileDropGuard(window);
   Object.assign(BulkPhotoGalleryField, {
     [BULK_PHOTO_UPLOAD_FOLDER]: uploadFolder,
   });
@@ -83,12 +84,15 @@ interface FinalFormLike {
 }
 
 function BulkPhotoUpload({
+  children,
   tinaForm,
   uploadFolder,
   consentNote,
   fieldName,
   form,
 }: {
+  /** Tina's photo list: part of the drop area, so a near miss still lands. */
+  children: React.ReactNode;
   tinaForm: WatchableForm;
   uploadFolder: string;
   consentNote: string;
@@ -152,13 +156,20 @@ function BulkPhotoUpload({
   };
 
   const onDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    if (!isFileDrag(event.nativeEvent)) return;
     event.preventDefault();
     setIsDragOver(false);
     void startUpload(event.dataTransfer.files);
   };
 
+  const onDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
+    const next = event.relatedTarget;
+    if (next instanceof Node && event.currentTarget.contains(next)) return;
+    setIsDragOver(false);
+  };
+
   const onDragOver = (event: React.DragEvent<HTMLDivElement>) => {
-    if (!Array.from(event.dataTransfer.types).includes("Files")) return;
+    if (!isFileDrag(event.nativeEvent)) return;
     event.preventDefault();
     // Always "copy": a drop during an upload must arrive to explain the wait.
     event.dataTransfer.dropEffect = "copy";
@@ -172,101 +183,114 @@ function BulkPhotoUpload({
 
   return (
     <div
-      data-bulk-photo-upload={fieldName}
+      data-bulk-photo-field={fieldName}
       onDragOver={onDragOver}
-      onDragLeave={() => setIsDragOver(false)}
+      onDragLeave={onDragLeave}
       onDrop={onDrop}
       style={{
-        boxSizing: "border-box",
-        // Lines up with Tina's field padding (px-2) under the list.
-        margin: "-8px 8px 20px",
-        width: "calc(100% - 16px)",
-        padding: "12px",
-        borderRadius: "6px",
-        border: `1.5px dashed ${isDragOver ? "#C2410C" : "#E5E7EB"}`,
-        backgroundColor: isDragOver ? "#FFF7ED" : "#FFFFFF",
-        display: "flex",
-        flexDirection: "column",
-        gap: "8px",
-        color: "#374151",
+        width: "100%",
+        minWidth: 0,
+        borderRadius: "8px",
+        outline: isDragOver ? "2px dashed #C2410C" : "none",
+        outlineOffset: "2px",
+        backgroundColor: isDragOver ? "#FFF7ED" : undefined,
       }}
     >
-      <input
-        ref={inputRef}
-        type="file"
-        multiple
-        accept={BULK_PHOTO_ACCEPT}
-        onChange={onInputChange}
-        tabIndex={-1}
-        aria-hidden="true"
-        style={{ display: "none" }}
-      />
+      {children}
       <div
+        data-bulk-photo-upload={fieldName}
         style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          gap: "8px 12px",
-        }}
-      >
-        {/* Tina's own primary (Save) button style. Not `disabled` while
-            uploading, so a click can still explain why nothing happens. */}
-        <Button
-          type="button"
-          variant="primary"
-          size="small"
-          onClick={onButtonClick}
-          aria-disabled={isUploading || undefined}
-          aria-describedby={noteId}
-          className={isUploading ? "opacity-70 cursor-wait" : ""}
-        >
-          Добавете няколко снимки
-        </Button>
-        <span style={{ ...TEXT_STYLE, color: "#6B7280" }}>
-          …или плъзнете снимките тук (JPEG, PNG или WebP, до {MAX_BULK_PHOTO_MB}{" "}
-          MB)
-        </span>
-      </div>
-      <p
-        id={noteId}
-        style={{
-          ...TEXT_STYLE,
-          padding: "6px 8px",
+          boxSizing: "border-box",
+          // Lines up with Tina's field padding (px-2) under the list.
+          margin: "-8px 8px 20px",
+          width: "calc(100% - 16px)",
+          padding: "12px",
           borderRadius: "6px",
-          border: "1px solid #FCD34D",
-          backgroundColor: "#FFFBEB",
-          color: "#78350F",
+          border: `1.5px dashed ${isDragOver ? "#C2410C" : "#E5E7EB"}`,
+          backgroundColor: isDragOver ? "#FFF7ED" : "#FFFFFF",
+          display: "flex",
+          flexDirection: "column",
+          gap: "8px",
+          color: "#374151",
         }}
       >
-        {consentNote}
-      </p>
-      <div role="status" aria-live="polite" style={TEXT_STYLE}>
-        {state.status === "uploading"
-          ? `Качване ${state.current} от ${state.total}…`
-          : state.status === "done"
-            ? summarizeUpload(state.result)
-            : null}
-        {state.notice ? (
-          <strong style={{ display: "block", fontWeight: 600 }}>
-            {state.notice}
-          </strong>
-        ) : null}
-      </div>
-      {state.status === "done" && state.result.problems.length > 0 ? (
-        <ul
-          role="alert"
+        <input
+          ref={inputRef}
+          type="file"
+          multiple
+          accept={BULK_PHOTO_ACCEPT}
+          onChange={onInputChange}
+          tabIndex={-1}
+          aria-hidden="true"
+          style={{ display: "none" }}
+        />
+        <div
           style={{
-            ...TEXT_STYLE,
-            paddingLeft: "18px",
-            listStyle: "disc",
-            color: "#B91C1C",
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: "8px 12px",
           }}
         >
-          {state.result.problems.map((problem, index) => (
-            <li key={`${problem.fileName}-${index}`}>{problem.message}</li>
-          ))}
-        </ul>
-      ) : null}
+          {/* Tina's own primary (Save) button style. Not `disabled` while
+              uploading, so a click can still explain why nothing happens. */}
+          <Button
+            type="button"
+            variant="primary"
+            size="small"
+            onClick={onButtonClick}
+            aria-disabled={isUploading || undefined}
+            aria-describedby={noteId}
+            className={isUploading ? "opacity-70 cursor-wait" : ""}
+          >
+            Добавете няколко снимки
+          </Button>
+          <span style={{ ...TEXT_STYLE, color: "#6B7280" }}>
+            …или плъзнете снимките тук (JPEG, PNG или WebP, до {MAX_BULK_PHOTO_MB}{" "}
+            MB)
+          </span>
+        </div>
+        <p
+          id={noteId}
+          style={{
+            ...TEXT_STYLE,
+            padding: "6px 8px",
+            borderRadius: "6px",
+            border: "1px solid #FCD34D",
+            backgroundColor: "#FFFBEB",
+            color: "#78350F",
+          }}
+        >
+          {consentNote}
+        </p>
+        <div role="status" aria-live="polite" style={TEXT_STYLE}>
+          {state.status === "uploading"
+            ? `Качване ${state.current} от ${state.total}…`
+            : state.status === "done"
+              ? summarizeUpload(state.result)
+              : null}
+          {state.notice ? (
+            <strong style={{ display: "block", fontWeight: 600 }}>
+              {state.notice}
+            </strong>
+          ) : null}
+        </div>
+        {state.status === "done" && state.result.problems.length > 0 ? (
+          <ul
+            role="alert"
+            style={{
+              ...TEXT_STYLE,
+              paddingLeft: "18px",
+              listStyle: "disc",
+              color: "#B91C1C",
+            }}
+          >
+            {state.result.problems.map((problem, index) => (
+              <li key={`${problem.fileName}-${index}`}>{problem.message}</li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
     </div>
   );
 }
