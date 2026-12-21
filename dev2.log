@@ -1,0 +1,27 @@
+
+> ilindenche@0.1.0 dev /home/tsvetomir/projects/ilindenche
+> next dev --turbopack --port 3157
+
+   ▲ Next.js 15.5.29 (Turbopack)
+   - Local:        http://localhost:3157
+   - Network:      http://10.255.255.254:3157
+   - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Compiled middleware in 189ms
+ ✓ Ready in 1206ms
+ ○ Compiling /za-roditelite/eplr ...
+ ✓ Compiled /za-roditelite/eplr in 3.1s
+ GET /za-roditelite/eplr 200 in 3952ms
+ ✓ Compiled /icon.svg in 387ms
+ GET /icon.svg?icon.afe2347e.svg 200 in 713ms
+ GET /za-roditelite/eplr 200 in 357ms
+ ✓ Compiled /za-nas/koi-sme-nie in 437ms
+ GET /za-nas/koi-sme-nie 200 in 687ms
+ ✓ Compiled /za-roditelite/priem in 407ms
+ GET /za-roditelite/priem 200 in 676ms
+ ✓ Compiled /obshti-usloviya in 357ms
+ GET /obshti-usloviya 200 in 568ms
+ ELIFECYCLE  Command failed.
+Terminated
+[?25h

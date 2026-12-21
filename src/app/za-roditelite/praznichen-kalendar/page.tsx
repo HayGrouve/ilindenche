@@ -53,6 +53,7 @@ export default function PraznichenKalendarPage() {
       ]}
       updatedAt={page.updatedAt}
       markdownBody={page.body}
+      photos={page.gallery}
       topCallout={
         closures.length > 0 ? (
           <ClosuresTable

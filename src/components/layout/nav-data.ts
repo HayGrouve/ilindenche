@@ -79,6 +79,11 @@ export const PARENTS_DROPDOWN: NavDropdownItem = {
       description: "Допълнителни образователни дейности (ДОД)",
     },
     {
+      label: "Подкрепа за личностно развитие",
+      href: "/za-roditelite/eplr",
+      description: "Логопед, психолог и ресурсен учител (ЕПЛР)",
+    },
+    {
       label: "Родителски срещи",
       href: "/za-roditelite/roditelski-sreshti",
       description: "График и актуална информация за срещи",

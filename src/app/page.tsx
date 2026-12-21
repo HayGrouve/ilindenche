@@ -113,6 +113,13 @@ export default function HomePage() {
     (group) => group.ageUnit === "nursery"
   ).length;
   const kindergartenGroupCount = groups.length - nurseryGroupCount;
+  // „1 яслена и 10 градински“: the kindergarten counts one nursery group
+  // among its groups, not a separate Ясла.
+  const groupSplit = `${nurseryGroupCount} ${
+    nurseryGroupCount === 1 ? "яслена" : "яслени"
+  } и ${kindergartenGroupCount} ${
+    kindergartenGroupCount === 1 ? "градинска" : "градински"
+  }`;
 
   return (
     // Full-bleed solid bands; each keeps its content in the shared container.
@@ -198,7 +205,7 @@ export default function HomePage() {
               <dd className={`${STRIP_VALUE} tabular-nums`}>
                 {groups.length} групи
               </dd>
-              <dd className="text-foreground">Ясла и Детска градина</dd>
+              <dd className="text-foreground">{groupSplit}</dd>
             </div>
           </div>
         </dl>
@@ -265,8 +272,7 @@ export default function HomePage() {
             Нашите групи
           </h2>
           <p className="mx-auto mt-3 max-w-[62ch]">
-            Децата растат в {groups.length} групи: {nurseryGroupCount} в звено
-            Ясла и {kindergartenGroupCount} в звено Детска градина.
+            Децата растат в {groups.length} групи: {groupSplit}.
           </p>
 
           <div className="mt-10">

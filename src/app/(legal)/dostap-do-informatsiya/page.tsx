@@ -94,6 +94,7 @@ export default function DostapDoInformatsiyaPage() {
       breadcrumbs={[{ label: "Прозрачност" }, { label: page.title }]}
       updatedAt={page.updatedAt}
       markdownBody={page.body}
+      photos={page.gallery}
       aside={aside}
     />
   );

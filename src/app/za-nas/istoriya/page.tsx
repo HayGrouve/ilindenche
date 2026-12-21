@@ -47,6 +47,7 @@ export default function IstoriyaPage() {
       ]}
       updatedAt={page.updatedAt}
       markdownBody={page.body}
+      photos={page.gallery}
       aside={aside}
     />
   );

@@ -38,6 +38,10 @@ const PARENTS_LINKS = [
     label: "Допълнителни дейности (ДОД)",
     href: "/za-roditelite/dopalnitelni-deynosti",
   },
+  {
+    label: "Подкрепа за личностно развитие (ЕПЛР)",
+    href: "/za-roditelite/eplr",
+  },
   { label: "Родителски срещи", href: "/za-roditelite/roditelski-sreshti" },
   { label: "Празничен календар", href: "/za-roditelite/praznichen-kalendar" },
   { label: "Контакти: Сграда 1 и Сграда 2", href: "/kontakti" },

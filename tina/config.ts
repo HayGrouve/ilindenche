@@ -1244,6 +1244,10 @@ export default defineConfig({
             isBody: true,
             overrides: PAGE_RICH_TEXT_OVERRIDES,
           },
+          createGalleryField(
+            "pages",
+            "Снимки (по избор, показват се под текста)"
+          ),
         ],
       },
 
@@ -1482,6 +1486,13 @@ export default defineConfig({
                 name: "consultationHours",
                 label: "Часове за консултации (по избор)",
                 description: "Напр. „Вторник, 15:30 – 16:30 ч.“",
+              },
+              {
+                type: "string",
+                name: "phone",
+                label: "Телефон за връзка (по избор)",
+                description:
+                  "Служебен телефон, на който родителите могат да се обадят. Напр. „+359 2 426 37 77“ или „0887 625 115“.",
               },
             ],
           },

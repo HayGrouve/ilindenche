@@ -5,6 +5,7 @@ import {
   documentFileSchema,
   eventFrontmatterSchema,
   siteSettingsSchema,
+  staticPageFrontmatterSchema,
   weeklyMenuDaySchema,
   weeklyMenuFileSchema,
 } from "@/lib/types";
@@ -62,6 +63,19 @@ describe("content that staff leave out", () => {
         closures: null,
       })
     ).toMatchObject({ specialists: [{ name: "Име" }], closures: [] });
+  });
+
+  it("gives a page without photos an empty gallery", () => {
+    expect(staticPageFrontmatterSchema.parse({ title: "Страница" }).gallery).toEqual([]);
+    expect(
+      staticPageFrontmatterSchema.parse({ title: "Страница", gallery: null }).gallery
+    ).toEqual([]);
+    expect(
+      staticPageFrontmatterSchema.parse({
+        title: "Страница",
+        gallery: [{ src: "https://media.ilindenche.net/pages/x/01.jpg" }],
+      }).gallery
+    ).toEqual([{ src: "https://media.ilindenche.net/pages/x/01.jpg" }]);
   });
 });
 

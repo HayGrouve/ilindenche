@@ -70,6 +70,7 @@ export default function RoditelskiSreshtiPage() {
         ) : undefined
       }
       markdownBody={page.body}
+      photos={page.gallery}
       aside={aside}
     />
   );

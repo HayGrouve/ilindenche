@@ -497,6 +497,11 @@ function parseStaticPageFile(filePath: string, slug: string): StaticPage {
 
   return staticPageSchema.parse({
     ...frontmatter,
+    gallery: frontmatter.gallery.map((item) => ({
+      ...item,
+      src: resolveMediaCdnUrl(item.src) ?? item.src,
+      alt: resolveImageAlt(item.caption, frontmatter.title),
+    })),
     slug,
     body: rewriteMediaUrlsInMarkdown(content.trim()),
   });
