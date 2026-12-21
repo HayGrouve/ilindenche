@@ -427,6 +427,22 @@ export function withTrailingSlashForms(
 }
 
 /**
+ * Short addresses for the editor that are easy to say and type, e.g.
+ * `ilindenche.net/redaktor`. Temporary (307), so browsers don't cache them and
+ * the target can change. Listed after the legacy redirects in `next.config.ts`:
+ * `www.` is moved to the apex first, and `/redaktor/` loses its slash there.
+ */
+export const EDITOR_SHORTCUT_PATHS = ["/redaktor"] as const;
+
+export function getEditorShortcutRedirects(): Redirect[] {
+  return EDITOR_SHORTCUT_PATHS.map((source) => ({
+    source,
+    destination: "/admin",
+    permanent: false,
+  }));
+}
+
+/**
  * Pure 4-tier HTTP 301 redirect generator for `next.config.ts`.
  *
  * Order:
