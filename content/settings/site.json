@@ -68,25 +68,32 @@
     {
       "name": "Велина Деянова",
       "role": "Медицинска сестра",
-      "building": "building-1"
+      "building": "building-1",
+      "phone": "+359 2 426 37 77"
     },
     {
       "name": "Мария Бончева",
       "role": "Медицинска сестра",
-      "building": "building-1"
+      "building": "building-1",
+      "phone": "+359 2 426 37 77"
     },
     {
       "name": "Даниела Моку",
       "role": "Медицинска сестра",
-      "building": "building-2"
+      "building": "building-2",
+      "phone": "+359 2 426 77 80"
     },
     {
       "name": "Леонорка Шопова",
-      "role": "ЗАС"
+      "role": "ЗАС",
+      "building": "building-1",
+      "phone": "+359 2 426 37 77"
     },
     {
       "name": "Емилия Виденова",
-      "role": "Домакин"
+      "role": "Домакин",
+      "building": "building-2",
+      "phone": "+359 2 426 77 80"
     },
     {
       "name": "Лили Миткова",
