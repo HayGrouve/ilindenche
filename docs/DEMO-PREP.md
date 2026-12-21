@@ -2,7 +2,7 @@
 
 Goal of the meeting: show the new site and the TinaCMS dashboard, answer her questions using [`CMS-GUIDE-BG.md`](./CMS-GUIDE-BG.md), and **register the official TinaCloud account together** (her = Seat 1 Owner, developer = Seat 2 Admin; see [ADR-0001](./adr/0001-vercel-pro-tina-r2-stack.md)).
 
-## Status (as of 2026-12-15)
+## Status (as of 2026-12-15, TinaCloud and launch answers updated 2026-12-21)
 
 **Done**
 - Site is live on Vercel production at `https://ilindenche.vercel.app`, matching `main` (PR #55, deployed 2026-12-15). Old `ilindenche.net` is untouched.
@@ -14,10 +14,10 @@ Goal of the meeting: show the new site and the TinaCMS dashboard, answer her que
 **Not done / gaps**
 | # | Gap | Impact | Next step |
 |---|---|---|---|
-| 1 | **TinaCloud not set up** — `NEXT_PUBLIC_TINA_CLIENT_ID` / `TINA_TOKEN` are empty locally and absent in Vercel | CMS only works on your machine in local mode | Register in the meeting (see below) |
-| 2 | `/admin` returns **404** on Vercel until TinaCloud credentials exist | No hosted editor yet | **Build command fixed in #30**: `vercel.json` runs `tina:build` once `NEXT_PUBLIC_TINA_CLIENT_ID` and `TINA_TOKEN` are set. After the meeting, add both to Vercel (Production + Preview) and redeploy |
+| 1 | ~~TinaCloud not set up~~ | — | **Done 2026-12-21** with the headmistress: see [TinaCloud setup](#tinacloud-setup-in-the-meeting-the-seat-1--seat-2-step) and runbook 1.2. Credentials are in Vercel Production and `.env.local`, not yet in Preview |
+| 2 | ~~`/admin` returns 404 on Vercel~~ | — | **Fixed 2026-12-21**: with both credentials set, `vercel.json` runs `tina:build` (no build command change needed). `https://ilindenche.vercel.app/admin` loads, and a save from it was committed to `main` and deployed |
 | 3 | S3/R2 env vars are set for **Production only**, not Preview | Uploads won't work on preview deploys | Add to Preview if you test CMS on previews |
-| 4 | Vercel plan: ADR-0001 requires **Pro** before launch | Hobby ToS forbids non-personal use | Confirm who pays (~$20/mo) — question 17 |
+| 4 | ~~Vercel plan~~ | — | Not tracked here: the developer handles Vercel Pro (question 17) |
 | 5 | ~~Our menu was one week behind~~ | — | **Fixed 2026-12-15**: the 14.12 – 18.12.2026 menu was copied from ilindenche.net (PDFs `/download-184/` Детска градина and `/download-183/` Ясла) through the same parser as the CMS paste field, and both PDFs are on R2. The meals match; the Ясла bread note leaves Wednesday out, as the original does. For a live demo, enter **next** week's menu in the meeting from the **Word file** (a PDF loses the table): it appears under „Следваща седмица“. The old site's link „Меню 07 - 11.12.26 ЯСЛА“ (`/download-182/`) actually opens the 14–18.12 kindergarten menu, so mention it |
 | 6 | DPO (ДЛЗД) in Settings is a placeholder, and the placeholder text shows publicly on `/kontakti` and `/politika-za-lichni-danni` | Legal page incomplete | Question 9 below |
 | 7 | Issue #12 (staff content confirmations) still open | Blocks launch, not the demo | Walk through it in the meeting |
@@ -70,12 +70,14 @@ These overlap with questions 12 and 14; use them to make the answers specific.
 - [ ] Ask her to confirm the three April 2025 road-safety events belong to the БДП project (linked by inference in #55).
 
 ## TinaCloud setup in the meeting (the Seat 1 / Seat 2 step)
-1. She registers at TinaCloud with the official kindergarten email (no GitHub account needed) and verifies it from the mailbox.
-2. She invites you as **Admin** (Seat 2) from the organization's user management.
-3. You create the project, connect `HayGrouve/ilindenche` (`main` branch), and copy the Client ID + token.
-4. `vercel env add NEXT_PUBLIC_TINA_CLIENT_ID` / `TINA_TOKEN` (Production + Preview), set the build command, redeploy, check `https://ilindenche.vercel.app/admin`.
-5. Have her log in on the hosted `/admin` and save one small test change (e.g., toggle the announcement banner on and off), then confirm the redeploy appears in 2–3 minutes.
-6. Post-launch: she removes you from Seat 2 and invites the second teacher.
+Done on 2026-12-21. The full steps, and what is still open, are in [`LAUNCH-RUNBOOK.md`](./LAUNCH-RUNBOOK.md) 1.2.
+1. ✅ She registered at TinaCloud with the official kindergarten email, not with GitHub, under the kindergarten's name, and chose **Act as bot** with co-authoring on.
+2. ✅ She invited you as **Admin** (Seat 2) from the organization's **Users**.
+3. ✅ You created the project `ilindenche` in her organization and connected `HayGrouve/ilindenche` (`main`). Site URLs: `http://localhost:3000`, `https://ilindenche.vercel.app`, `https://ilindenche.net`. The dashboard's `tinacms init` step is not needed.
+4. Add her (and yourself) to the project's **Collaborators** tab: organization membership alone can't edit content.
+5. ✅ `NEXT_PUBLIC_TINA_CLIENT_ID` and `TINA_TOKEN` are in Vercel Production and `.env.local`, and production was redeployed. The build command stays as it is. Still to add: Preview.
+6. ✅ A test save from `/admin` was committed to `main` and deployed in about 3 minutes. Still to check: a save from **her** login, whose commit should show the TinaCloud bot as author and ДГ 52 as co-author.
+7. Post-launch: she removes you from Seat 2, invites the second teacher, and adds them as a project collaborator.
 
 ## Questions to ask her (Bulgarian, ready to read out)
 
@@ -103,8 +105,8 @@ These overlap with questions 12 and 14; use them to make the answers specific.
 15. Предстои ли ново лого или промяна на цветовете?
 
 **Пускане и поддръжка**
-16. Кой има достъп до профила в SuperHosting, където е регистриран домейнът `ilindenche.net`? Кой ще изпрати писмото за смяна на DNS сървърите?
-17. Хостингът на сайта — кой ще го плаща и нужна ли е фактура на името на градината?
+16. ~~Кой има достъп до профила в SuperHosting, където е регистриран домейнът `ilindenche.net`? Кой ще изпрати писмото за смяна на DNS сървърите?~~ **Answered 2026-12-21:** she deals with SuperHosting and sends the email asking them to transfer the domain to Vercel ([`LAUNCH-RUNBOOK.md`](./LAUNCH-RUNBOOK.md) Phase 2).
+17. ~~Хостингът на сайта — кой ще го плаща и нужна ли е фактура на името на градината?~~ **Answered 2026-12-21:** the developer handles Vercel; not tracked here.
 18. Желана дата за пускане на новия сайт? Има ли събитие (прием, Коледа), преди което трябва да е готов?
 19. Каква поддръжка очаквате след пускането — при проблем, за нови функции, с какъв срок за отговор?
 20. Кой одобрява съдържанието преди публикуване — само Вие, или колегата публикува самостоятелно?
