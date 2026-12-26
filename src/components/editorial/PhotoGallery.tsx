@@ -1,10 +1,17 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
+import { SiteImage } from "@/components/shared/SiteImage";
 import type { MediaPhoto } from "@/lib/types";
 import { formatPhotoCountBg } from "./format-bg-date";
 import { PhotoLightbox, type LightboxPhoto } from "./PhotoLightbox";
+
+/** Address the thumbnail shows now, or nothing when it could not be loaded. */
+function getThumbSrc(button: HTMLButtonElement | null): string | undefined {
+  const img = button?.querySelector("img");
+  if (!img || (img.complete && img.naturalWidth === 0)) return undefined;
+  return img.currentSrc || undefined;
+}
 
 /**
  * Alt text: the editor's caption when there is one, otherwise a numbered
@@ -49,9 +56,7 @@ export function PhotoGallery({
         src: photo.src,
         alt: clientFallbackAlt(photo, fallbackTitle, index),
         caption: photo.caption?.trim() || undefined,
-        thumbSrc:
-          triggerRefs.current[index]?.querySelector("img")?.currentSrc ||
-          undefined,
+        thumbSrc: getThumbSrc(triggerRefs.current[index]),
       })),
     });
   };
@@ -94,7 +99,7 @@ export function PhotoGallery({
                 className="group block w-full rounded-2xl text-left"
               >
                 <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-2xl bg-mint-strong shadow-soft">
-                  <Image
+                  <SiteImage
                     src={photo.src}
                     // A visible caption would only repeat the alt text; the
                     // button's label names the photo either way.

@@ -16,7 +16,7 @@ Audited `main` at `1d7a4a6` with a local production build (`pnpm build && pnpm s
 | Horizontal overflow, broken internal links, cookies | none |
 | `pnpm audit` | 1 high (zod 3, through `tinacms`), 2 moderate (dev only), 1 low |
 
-Photos on `media.ilindenche.net` could not load in the audit environment, so image weight is not measured.
+Photos on `media.ilindenche.net` could not load in the audit environment, so image weight is not measured. Finding 19 was measured in production afterwards.
 
 ## Findings
 
@@ -42,6 +42,7 @@ Impact and effort run from 1 to 5.
 | 16 | No calendar file for closures and events. | No `.ics` route; nurseries abroad publish year-ahead closure lists | 2 | 2 | low | DEFER: product decision, needs finding 8 first |
 | 17 | FAQ, administrative services and consultation hours pages. | #53 | 3 | 2 | low | DEFER: needs text from staff |
 | 18 | `dev2.log`, a local dev server log, is committed. | `git ls-files dev2.log` | 1 | 1 | low | DEFER: the owner should confirm the deletion |
+| 19 | Most photos do not load in production, because the image quota at Vercel is used up. The page shows a broken image, although the original file is available. | `/_next/image` answers 402 `OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED` for every copy that is not cached: 267 of 359 on 7 pages, among them all 5 photos of `/sabitiya/2025-03-22-den-na-vodata` and all 8 of `/za-roditelite/eplr`. `next.config.ts` allows 16 widths per photo; 2048 and 3840 give the same bytes as smaller ones, because originals are at most 1600 px. | 5 | 2 | low | **SHIP S8** |
 
 ## SHIP items and acceptance criteria
 
@@ -78,9 +79,17 @@ All items: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:content` and `
 - `X-Powered-By` is gone, and `Permissions-Policy` turns off camera, microphone and geolocation.
 - README and the runbook use the variable names in `.env.example`.
 
+**S8. Photos without the image optimizer**
+- Every `next/image` photo switches once to its original file when the resized copy fails, also when it failed before hydration or after the phone was turned. If the original fails too, there are no more requests.
+- While the optimizer works, markup, preloading, lazy loading and layout do not change, and originals are not requested.
+- The photo viewer works in both cases and never uses a failed address as its background.
+- `next.config.ts` allows at most four widths, all from the Next.js defaults and none above 1920. The cache lifetime does not change, and the photo removal steps in `docs/CMS-GUIDE-BG.md` name widths that exist.
+
+The audit itself probably used the last of the quota: its production crawl requested many widths, 4 cached copies date from that crawl, and every uncached request afterwards failed. Later checks must not crawl `/_next/image` in production.
+
 ## Order
 
-By impact against effort: S1, S4, S3, S2, S5, S6, S7. S4 follows S3 and S6 follows S2, because they touch the same files. The rest run in parallel. Each item goes to `main` through its own PR, one at a time.
+S8 goes first, because photos are broken in production now. Then, by impact against effort: S1, S4, S3, S2, S5, S6, S7. S4 follows S3 and S6 follows S2, because they touch the same files. The rest run in parallel. Each item goes to `main` through its own PR, one at a time.
 
 ## Deploy and rollback
 

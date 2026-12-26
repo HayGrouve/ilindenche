@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SiteImage } from "@/components/shared/SiteImage";
 import { LeafIcon, SunIcon } from "@phosphor-icons/react/dist/ssr";
 
 export interface HeroCourtyardPhoto {
@@ -52,7 +52,7 @@ export function HeroCourtyard({
 
       <div className="hero-rise absolute top-[4%] right-[3%] w-[66%]">
         <div className="relative aspect-[4/3] rotate-2 overflow-hidden rounded-2xl bg-secondary shadow-soft transition-transform duration-300 ease-out hover:rotate-0 hover:scale-[1.015]">
-          <Image
+          <SiteImage
             src={upper.src}
             alt={upper.alt}
             fill
@@ -65,7 +65,7 @@ export function HeroCourtyard({
 
       <div className="hero-rise absolute bottom-[2%] left-[2%] w-[60%]">
         <div className="relative aspect-[3/2] -rotate-2 overflow-hidden rounded-2xl border-4 border-white bg-secondary shadow-soft transition-transform duration-300 ease-out hover:rotate-0 hover:scale-[1.015]">
-          <Image
+          <SiteImage
             src={lower.src}
             alt={lower.alt}
             fill

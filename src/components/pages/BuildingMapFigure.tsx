@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SiteImage } from "@/components/shared/SiteImage";
 import { HandTapIcon } from "@phosphor-icons/react/dist/ssr";
 import type { BuildingContact, BuildingId } from "@/lib/types";
 import { NewWindowNote } from "./page-parts";
@@ -34,7 +34,7 @@ export function BuildingMapFigure({
   priority = false,
 }: BuildingMapFigureProps) {
   const image = (
-    <Image
+    <SiteImage
       src={BUILDING_MAP_SRC[building.id]}
       alt={`Карта на местоположението на ${building.label} – ${building.address}`}
       fill

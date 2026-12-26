@@ -1,7 +1,7 @@
 import type * as React from "react";
 import type { Metadata } from "next";
 import { pageOpenGraph } from "@/lib/seo";
-import Image from "next/image";
+import { SiteImage } from "@/components/shared/SiteImage";
 import Link from "next/link";
 import { Reveal } from "@/components/home/Reveal";
 import {
@@ -78,7 +78,7 @@ function ProjectRow({
       <div className="min-w-0">
         {project.coverImage ? (
           <div className="relative mb-5 aspect-[16/9] w-full max-w-md overflow-hidden rounded-2xl bg-mint-strong shadow-soft">
-            <Image
+            <SiteImage
               src={project.coverImage}
               alt={coverAlt}
               fill
