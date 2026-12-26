@@ -1,0 +1,87 @@
+# Improvement plan (audit of 2026-12-26)
+
+Audited `main` at `1d7a4a6` with a local production build (`pnpm build && pnpm start`).
+
+## Baseline
+
+| Check | Result |
+|---|---|
+| Typecheck, lint, build | pass, 0 errors |
+| Tests | 552 code tests and 30 content tests pass |
+| First Load JS | Home 171 kB, Седмично меню 171 kB, Документи 160 kB, Контакти 130 kB |
+| Lighthouse mobile, performance | Home 97, Седмично меню 96, Документи 97, Контакти 100 |
+| Lighthouse mobile, accessibility | Home 93, Седмично меню 99, Документи 100, Контакти 93 |
+| Lighthouse best practices, SEO | 100 on all four |
+| axe, 60 URLs at 390, 768 and 1440 px | `definition-list` and `dlitem` (serious) on `/`, `/kontakti`, `/ekip`; `heading-order` on 5 pages; `image-redundant-alt` on 1 |
+| Horizontal overflow, broken internal links, cookies | none |
+| `pnpm audit` | 1 high (zod 3, through `tinacms`), 2 moderate (dev only), 1 low |
+
+Photos on `media.ilindenche.net` could not load in the audit environment, so image weight is not measured.
+
+## Findings
+
+Impact and effort run from 1 to 5.
+
+| # | Finding | Evidence | Impact | Effort | Risk | Decision |
+|---|---|---|---|---|---|---|
+| 1 | A client-side error blanks the whole site and shows an English message. There is no error page. | No `error.tsx` or `global-error.tsx` in `src/app`. Forcing a render error on `/sedmichno-menyu` left only "Application error: a client-side exception has occurred…" | 4 | 1 | low | **SHIP S1** |
+| 2 | The zod validation library is sent to every visitor of the three busiest pages. | Chunk `5597`, 26.7 kB gzipped, is loaded by `/`, `/sedmichno-menyu` and `/dokumenti`. Client files import constants from `src/lib/types.ts`, which also holds the schemas. | 3 | 2 | low | **SHIP S2** |
+| 3 | Screen readers get broken definition lists, skipped heading levels and repeated image names. | axe, above. Sources: `src/app/page.tsx:174`, `src/app/kontakti/page.tsx`, `src/app/ekip/page.tsx:96`, `EditorialProse.tsx`, `TodayCards.tsx:203`, `PhotoGallery.tsx` | 3 | 2 | low | **SHIP S3** |
+| 4 | Working hours changed in the CMS do not reach the home page strip, the Контакти intro or the footer. | Hardcoded in `src/app/page.tsx:182`, `src/app/kontakti/page.tsx:66`, `Footer.tsx:38`; other pages read `settings.workingHours` | 3 | 1 | low | **SHIP S4** |
+| 5 | The header dropdown stays open and covers the page after keyboard focus leaves it. „Копирайте имейла“ does nothing when the browser refuses clipboard access. | Tabbing past the last item leaves the panel open (`Header.tsx`). With `writeText` rejected, the button and status text do not change (`CopyEmailButton.tsx:21`). | 2 | 1 | low | **SHIP S5** |
+| 6 | Document search finds nothing for Latin letters. | `/dokumenti?q=otchet` gives 0 results, „отчет“ finds the reports | 2 | 2 | low | **SHIP S6** |
+| 7 | Small hardening and docs: `X-Powered-By` is sent, no `Permissions-Policy`, and the docs name different R2 variables than `.env.example`. | Response headers of `/`; `README.md:67`, `docs/LAUNCH-RUNBOOK.md:33` | 1 | 1 | low | **SHIP S7** |
+| 8 | No closure dates are published, so the home page line and the calendar table stay hidden. | `closures: []` in `content/settings/site.json`; #46 | 4 | 1 | low | DEFER: needs dates from staff |
+| 9 | The public domain still serves the old site. | `docs/LAUNCH-RUNBOOK.md` phases 2 and 3; #12 | 5 | 3 | high | DEFER: owner and staff decision |
+| 10 | The data protection officer is a placeholder. | `dpo.name` in `content/settings/site.json`; #12 | 4 | 1 | low | DEFER: needs a name from staff |
+| 11 | The Content-Security-Policy only limits framing. | `next.config.ts` | 2 | 3 | med | DEFER: must be tested with a signed-in `/admin` |
+| 12 | High zod advisory inside `tinacms`. | GHSA-mrhx-c7xc-m3w5, path `tinacms>zod`; the site's own zod 4.6.7 is patched | 2 | 3 | med | DEFER: forcing zod 4 on TinaCMS could break the editor |
+| 13 | Next.js 15 is one major version behind. | 15.5.29 installed, 16.5.3 current | 2 | 4 | med | DEFER: framework upgrade |
+| 14 | No browser or accessibility check runs in CI, which is how finding 3 got through. | `.github/workflows/ci.yml` | 3 | 3 | low | DEFER: new tooling and CI time |
+| 15 | Browser errors are not reported to anyone. | No reporting code in `src/` | 2 | 2 | low | DEFER: new service, privacy decision |
+| 16 | No calendar file for closures and events. | No `.ics` route; nurseries abroad publish year-ahead closure lists | 2 | 2 | low | DEFER: product decision, needs finding 8 first |
+| 17 | FAQ, administrative services and consultation hours pages. | #53 | 3 | 2 | low | DEFER: needs text from staff |
+| 18 | `dev2.log`, a local dev server log, is committed. | `git ls-files dev2.log` | 1 | 1 | low | DEFER: the owner should confirm the deletion |
+
+## SHIP items and acceptance criteria
+
+All items: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:content` and `pnpm build` pass, and tests use made-up data. Copy is formal Bulgarian („Вие“).
+
+**S1. Bulgarian error pages**
+- A render error in a page keeps the header and footer and shows a Bulgarian message, a retry button, a link home and both phone numbers or a link to Контакти.
+- `global-error.tsx` covers a failure of the root layout, with its own `<html lang="bg">` and `<body>`.
+- Neither page shows technical details. The error is still logged to the console.
+
+**S2. No zod in the browser**
+- No client chunk loaded by a public page contains zod.
+- First Load JS falls by at least 20 kB on Home, Седмично меню and Документи.
+- Existing imports from `@/lib/types` in the CMS, scripts and tests keep working.
+- A test fails if a client module can reach zod again through value imports.
+
+**S3. Valid lists, headings and image names**
+- axe reports no `definition-list`, `dlitem`, `heading-order` or `image-redundant-alt` on any sitemap URL at the three widths.
+- No visible change to the layout.
+
+**S4. Working hours from the CMS**
+- Home, Контакти and the footer show `settings.workingHours`. No hours are hardcoded in `src/app` or `src/components`.
+- Text in an unexpected format is shown as written, never dropped.
+
+**S5. Dropdown and copy button**
+- The dropdown closes when focus moves outside it. Escape, outside click and moving between items work as before.
+- When copying fails, the visitor sees and hears a Bulgarian message, and the address is easy to copy by hand.
+
+**S6. Latin search in Документи**
+- `otchet`, `byudzhet` and `pravilnik` find what „отчет“, „бюджет“ and „правилник“ find.
+- Results for Cyrillic queries do not change.
+
+**S7. Headers and docs**
+- `X-Powered-By` is gone, and `Permissions-Policy` turns off camera, microphone and geolocation.
+- README and the runbook use the variable names in `.env.example`.
+
+## Order
+
+By impact against effort: S1, S4, S3, S2, S5, S6, S7. S4 follows S3 and S6 follows S2, because they touch the same files. The rest run in parallel. Each item goes to `main` through its own PR, one at a time.
+
+## Deploy and rollback
+
+A merge to `main` deploys to production through Vercel; each PR gets a preview and the `CI` checks first. To roll back, revert the PR's merge commit through a new PR, or promote the previous deployment in Vercel (Instant Rollback). No item changes content, data or environment variables.
