@@ -64,8 +64,10 @@ export default function KontaktiPage() {
             <>
               Свържете се директно по телефон или електронна поща с екипа на{" "}
               <strong className="font-bold">{settings.kindergartenName}</strong>.
-              Работим в две сгради в район „Илинден“ всеки делничен ден от{" "}
-              <span className="font-bold tabular-nums">07:00 до 19:00 ч.</span>
+              Работим в две сгради в район „Илинден“. Работно време:{" "}
+              <span className="font-bold tabular-nums">
+                {settings.workingHours}
+              </span>
             </>
           }
         >

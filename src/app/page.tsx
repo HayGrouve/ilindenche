@@ -16,7 +16,11 @@ import { Reveal } from "@/components/home/Reveal";
 import { BuildingMapFigure } from "@/components/pages/BuildingMapFigure";
 import { NextClosureLine } from "@/components/pages/NextClosureLine";
 import { TodayMenuHomeCard } from "@/components/pages/TodayMenuHomeCard";
-import { keepNumeroTogether, toTelHref } from "@/components/pages/format-bg";
+import {
+  keepNumeroTogether,
+  splitWorkingHours,
+  toTelHref,
+} from "@/components/pages/format-bg";
 import {
   BAND_PADDING,
   CONTACT_LINK,
@@ -101,6 +105,7 @@ export const revalidate = 300;
 
 export default function HomePage() {
   const settings = getSiteSettings();
+  const { hours, days } = splitWorkingHours(settings.workingHours);
   const groups = getAllGroups();
 
   // The week itself is picked in the browser (Sofia time), not when the page is rendered.
@@ -181,10 +186,8 @@ export default function HomePage() {
               </span>
               Работно време
             </dt>
-            <dd className={`${STRIP_VALUE} tabular-nums`}>
-              07:00 - 19:00 ч.
-            </dd>
-            <dd className="text-foreground">от понеделник до петък</dd>
+            <dd className={`${STRIP_VALUE} tabular-nums`}>{hours}</dd>
+            {days ? <dd className="text-foreground">{days}</dd> : null}
           </div>
           <div className={DL_ICON_GROUP}>
             <dt className={STRIP_TERM}>
