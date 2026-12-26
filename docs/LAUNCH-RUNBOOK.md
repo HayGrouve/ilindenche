@@ -30,7 +30,7 @@ You can upload all migrated media, deploy a live preview on Vercel, and train th
    ]
    ```
 4. Under **R2 → Manage R2 API Tokens**, create an API token with **Object Read & Write** scoped to `ilindenche-media`.
-5. Copy `.env.example` to `.env.local` and fill in `S3_BUCKET`, `S3_REGION=auto`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, and set:
+5. Copy `.env.example` to `.env.local` and fill in `S3_BUCKET`, `S3_REGION=auto`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and set:
    ```env
    NEXT_PUBLIC_S3_CDN_URL=https://pub-<id>.r2.dev
    ```
