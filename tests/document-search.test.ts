@@ -128,4 +128,66 @@ describe("Document search rules (fixture library)", () => {
     expect(search("обществен съвет")).toEqual(["savet-sastav"]);
     expect(search("правил")).toEqual(["pravila-za-priem", "pravilnik"]);
   });
+
+  describe("typed with Latin letters", () => {
+    it.each([
+      ["otchet", "отчет"],
+      ["Byudzhet", "бюджет"],
+      ["pravilnik", "правилник"],
+      ["zayavlenie", "заявление"],
+      ["otsastvie zayavlenie", "отсъствие заявление"],
+      ["obshtestven savet", "обществен съвет"],
+      ["yasla", "ясла"],
+      ["DOD", "ДОД"],
+      ["byudzhet i otcheti", "бюджет и отчети"],
+    ])("„%s“ finds the same as „%s“", (latin, cyrillic) => {
+      expect(search(cyrillic)).not.toEqual([]);
+      expect(search(latin)).toEqual(search(cyrillic));
+    });
+
+    it.each([
+      ["otcheti", "отчет"],
+      ["otchetat", "отчет"],
+      ["byudzheta", "бюджет"],
+      ["pravilnika", "правилник"],
+      ["pravilnikat", "правилник"],
+      ["pravilata", "правила"],
+      ["grupata", "група"],
+      ["zayavleniyata", "заявление"],
+      ["zayavlenia", "заявление"],
+      ["deynostite", "дейност"],
+    ])("the inflected „%s“ finds the same as „%s“", (latin, cyrillic) => {
+      expect(search(cyrillic)).not.toEqual([]);
+      expect(search(latin)).toEqual(search(cyrillic));
+    });
+
+    it("mixes with years and Cyrillic words", () => {
+      const reports2025 = ["otchet-q1-2025", "otchet-q2-2025"];
+      expect(search("otchet 2025")).toEqual(reports2025);
+      expect(search("2025 отчет byudzhet")).toEqual(reports2025);
+      expect(search("otchet 2031")).toEqual([]);
+    });
+
+    it("matches partial words from the start only", () => {
+      expect(search("prav")).toEqual(["pravila-za-priem", "pravilnik"]);
+      expect(search("chet")).toEqual([]);
+    });
+
+    it("finds nothing for unknown words", () => {
+      for (const query of ["xyzzy", "budget", "otchetnik", "otchet xyzzy"]) {
+        expect(search(query)).toEqual([]);
+      }
+    });
+
+    it("still finds Latin words and Roman numerals in titles", () => {
+      const portal = doc("portal", "Портал kg.example.bg", "blanki");
+      expect(documentMatchesQuery(portal, parseSearchQuery("example"))).toBe(
+        true
+      );
+      expect(search("отчет IV")).toEqual(["otchet-q4-2024"]);
+      // „I“ is not the „и“ of „Бюджет и отчети“.
+      expect(search("бюджет I")).not.toContain("byudzhet-2024");
+      expect(search("I")).not.toContain("byudzhet-2024");
+    });
+  });
 });

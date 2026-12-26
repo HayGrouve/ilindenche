@@ -1,5 +1,8 @@
 import { DOCUMENT_CATEGORY_LABELS, type DocumentCategory } from "@/lib/domain";
+import { slugifyBg } from "@/lib/slugify-bg";
 import type { DocumentRecord } from "@/lib/types";
+
+type ArticleEnding = readonly [ending: string, after: string | null];
 
 /**
  * Light Bulgarian stemming in two steps, so „отчети“, „отчетът“, „отчета“
@@ -9,9 +12,7 @@ import type { DocumentRecord } from "@/lib/types";
  * 2. drop one plural or vowel ending (-ия, -ие, -ове, -а, -я, -и, -о, -е).
  * A stem always keeps at least 3 letters.
  */
-const ARTICLE_ENDINGS: ReadonlyArray<
-  readonly [ending: string, after: string | null]
-> = [
+const ARTICLE_ENDINGS: readonly ArticleEnding[] = [
   ["ът", null],
   ["ят", null],
   ["та", "ая"],
@@ -30,7 +31,38 @@ const INFLECTION_ENDINGS = [
   "е",
 ] as const;
 
+/**
+ * The same endings in the official transliteration, for words typed with
+ * Latin letters: „otcheti“, „pravilnikat“. Longer endings come first, as
+ * -ят (-yat) also ends in -at. A final -ия may be written -iya or, as the
+ * law has it, -ia („strategia“).
+ */
+const LATIN_ARTICLE_ENDINGS: readonly ArticleEnding[] = [
+  ["yat", null],
+  ["at", null],
+  ["ta", "a"],
+  ["te", "i"],
+  ["to", "aeiou"],
+];
+
+const LATIN_INFLECTION_ENDINGS = [
+  "ove",
+  "iya",
+  "ia",
+  "ie",
+  "ya",
+  "a",
+  "i",
+  "o",
+  "e",
+] as const;
+
 const MIN_STEM_LENGTH = 3;
+
+const LATIN_LETTER = /[a-z]/;
+
+/** „I“, „IV“: group and quarter numbers, written in Latin in the titles. */
+const ROMAN_NUMERAL = /^[ivx]+$/;
 
 /** Lowercases Bulgarian text and splits it into words (letters/digits). */
 export function tokenizeBg(text: string): string[] {
@@ -46,9 +78,28 @@ export function stemBg(word: string): string {
   if (/^\p{N}+$/u.test(word)) {
     return word;
   }
+  return stripEndings(word, ARTICLE_ENDINGS, INFLECTION_ENDINGS);
+}
 
+/** Transliterates a lowercase word with Latin letters and stems it. */
+function stemLatin(word: string): string {
+  if (ROMAN_NUMERAL.test(word)) {
+    return word;
+  }
+  return stripEndings(
+    slugifyBg(word),
+    LATIN_ARTICLE_ENDINGS,
+    LATIN_INFLECTION_ENDINGS
+  );
+}
+
+function stripEndings(
+  word: string,
+  articleEndings: readonly ArticleEnding[],
+  inflectionEndings: readonly string[]
+): string {
   let stem = word;
-  for (const [ending, after] of ARTICLE_ENDINGS) {
+  for (const [ending, after] of articleEndings) {
     const rest = stem.length - ending.length;
     if (
       stem.endsWith(ending) &&
@@ -60,7 +111,7 @@ export function stemBg(word: string): string {
     }
   }
 
-  for (const ending of INFLECTION_ENDINGS) {
+  for (const ending of inflectionEndings) {
     if (
       stem.endsWith(ending) &&
       stem.length - ending.length >= MIN_STEM_LENGTH
@@ -73,7 +124,13 @@ export function stemBg(word: string): string {
 
 /** Stemmed, de-duplicated query terms; empty when the query is blank. */
 export function parseSearchQuery(query: string): string[] {
-  return [...new Set(tokenizeBg(query).map(stemBg))];
+  return [
+    ...new Set(
+      tokenizeBg(query).map((word) =>
+        LATIN_LETTER.test(word) ? stemLatin(word) : stemBg(word)
+      )
+    ),
+  ];
 }
 
 /**
@@ -101,6 +158,9 @@ function documentStems(doc: DocumentRecord): string[] {
  * Document's title, description, school year or category label (or its
  * short name, such as „ДОД“), so
  * „заявление отсъствие“ and „бюджет 2025“ match regardless of word order.
+ * A term with Latin letters is compared with the transliterated words, so
+ * „otchet“ finds „Отчет“. A Roman numeral counts as a word only next to
+ * another Latin term: the „i“ in „byudzhet i otcheti“, not in „бюджет I“.
  */
 export function documentMatchesQuery(
   doc: DocumentRecord,
@@ -110,7 +170,15 @@ export function documentMatchesQuery(
     return true;
   }
   const stems = documentStems(doc);
-  return terms.every((term) => stems.some((stem) => stem.startsWith(term)));
+  const latinTyped = terms.some(
+    (term) => LATIN_LETTER.test(term) && !ROMAN_NUMERAL.test(term)
+  );
+  const latinStems = latinTyped ? stems.map(slugifyBg) : [];
+  return terms.every((term) =>
+    (latinTyped && LATIN_LETTER.test(term) ? latinStems : stems).some((stem) =>
+      stem.startsWith(term)
+    )
+  );
 }
 
 /** URL search params shared by every Document library link (`q`, `archive`). */
