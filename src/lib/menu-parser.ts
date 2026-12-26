@@ -4,13 +4,15 @@ import {
   DAY_KEYS,
   type AgeUnit,
   type AllergenKey,
-  type BreakfastEntry,
-  type BreakfastOverride,
   type DayKey,
-  type MealEntry,
-  type MealOverride,
-  type WeeklyMenu,
-  type WeeklyMenuDay,
+} from "./domain";
+import type {
+  BreakfastEntry,
+  BreakfastOverride,
+  MealEntry,
+  MealOverride,
+  WeeklyMenu,
+  WeeklyMenuDay,
 } from "./types";
 
 export { ALLERGEN_KEYS, ALLERGEN_LABELS, type AllergenKey };

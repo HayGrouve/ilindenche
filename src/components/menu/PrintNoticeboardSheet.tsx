@@ -1,17 +1,13 @@
 "use client";
 
 import * as React from "react";
-import {
-  AGE_UNIT_LABELS,
-  ALLERGEN_KEYS,
-  ALLERGEN_LABELS,
-  type SiteSettings,
-} from "@/lib/types";
+import { AGE_UNIT_LABELS, ALLERGEN_KEYS, ALLERGEN_LABELS } from "@/lib/domain";
 import type {
   ResolvedBreakfastSlot,
   ResolvedMealSlot,
   ResolvedWeeklyMenu,
 } from "@/lib/menu-parser";
+import type { SiteSettings } from "@/lib/types";
 
 export interface PrintNoticeboardSheetProps {
   resolvedMenu: ResolvedWeeklyMenu;

@@ -20,8 +20,8 @@ import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_CATEGORY_LABELS,
   type DocumentCategory,
-  type DocumentRecord,
-} from "@/lib/types";
+} from "@/lib/domain";
+import type { DocumentRecord } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import {
   formatBgDateNumeric,

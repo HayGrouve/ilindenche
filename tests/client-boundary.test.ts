@@ -42,8 +42,9 @@ function resolveImport(fromFile: string, specifier: string): string | null {
 }
 
 /**
- * Value (non-type) bindings an import clause creates: named imports, the
- * default import, and a namespace import (`* as ns`, reported as `* as ns`).
+ * Value (non-type) bindings an import or re-export clause creates: named
+ * imports, the default import, a namespace import (`* as ns`, reported as
+ * `* as ns`), and everything (`export * from`, reported as `*`).
  */
 function importedValueNames(clause: string): string[] {
   const names: string[] = [];
@@ -56,11 +57,40 @@ function importedValueNames(clause: string): string[] {
     }
   }
   const outside = clause.replace(/\{[^}]*\}/, "").trim();
+  if (outside === "*") names.push("*");
   const namespace = /\*\s+as\s+([A-Za-z_$][\w$]*)/.exec(outside);
   if (namespace) names.push(`* as ${namespace[1]}`);
   const defaultName = /^([A-Za-z_$][\w$]*)\s*(?:,|$)/.exec(outside);
   if (defaultName) names.push(defaultName[1]);
   return names;
+}
+
+/** Modules whose values a file imports or re-exports; type-only ones are left out. */
+function valueImportSpecifiers(source: string): string[] {
+  const re =
+    /^(?:import|export)\s+(?!type\s)(?:([^;"']*?)\s+from\s+)?["']([^"']+)["']/gm;
+  return [...source.matchAll(re)]
+    .filter(([, clause]) => !clause || importedValueNames(clause).length > 0)
+    .map(([, , specifier]) => specifier);
+}
+
+/** The shortest chain of value imports from a file to zod, or null. */
+function importChainToZod(entry: string): string[] | null {
+  const queue = [[entry]];
+  const seen = new Set([entry]);
+  for (const chain of queue) {
+    const file = chain[chain.length - 1];
+    for (const specifier of valueImportSpecifiers(
+      fs.readFileSync(file, "utf8")
+    )) {
+      if (/^zod(?:\/|$)/.test(specifier)) return [...chain, specifier];
+      const target = resolveImport(file, specifier);
+      if (!target || seen.has(target)) continue;
+      seen.add(target);
+      queue.push([...chain, target]);
+    }
+  }
+  return null;
 }
 
 /**
@@ -108,5 +138,64 @@ describe("server/client module boundary", () => {
     }
 
     expect(violations).toEqual([]);
+  });
+});
+
+/**
+ * Schemas are only needed at build time. One constant imported as a value
+ * from `@/lib/types` once put all of zod (27 kB gzipped) on the home, menu
+ * and documents pages; constants for client code live in `@/lib/domain`.
+ */
+describe("zod stays out of the browser bundle", () => {
+  it("reads value imports and re-exports, not type-only ones", () => {
+    const source = `
+import "./side-effect";
+import Header, { type HeaderProps } from "./default";
+import {
+  LIMIT,
+  type Foo,
+} from "./mixed";
+import { type A, type B } from "./inline-types";
+import type { C } from "./types";
+export { cn } from "./named"
+export * from "./all";
+export * as ns from "./namespace";
+export type { D } from "./export-types";
+export { type E } from "./export-inline-types";
+export const from = "./constant";
+`;
+    expect(valueImportSpecifiers(source)).toEqual([
+      "./side-effect",
+      "./default",
+      "./mixed",
+      "./named",
+      "./all",
+      "./namespace",
+    ]);
+  });
+
+  it("finds zod in the schemas module", () => {
+    expect(importChainToZod(path.join(SRC_ROOT, "lib/types.ts"))).toContain(
+      "zod/v4"
+    );
+  });
+
+  it("is not reached by value imports from any \"use client\" module", () => {
+    const clientFiles = listSourceFiles(SRC_ROOT).filter((file) =>
+      isClientModule(fs.readFileSync(file, "utf8"))
+    );
+    expect(clientFiles.length).toBeGreaterThan(0);
+
+    const chains = clientFiles.flatMap((file) => {
+      const chain = importChainToZod(file);
+      if (!chain) return [];
+      return chain
+        .map((step) =>
+          path.isAbsolute(step) ? path.relative(SRC_ROOT, step) : step
+        )
+        .join(" -> ");
+    });
+
+    expect(chains).toEqual([]);
   });
 });

@@ -1,8 +1,5 @@
-import {
-  DOCUMENT_CATEGORY_LABELS,
-  type DocumentCategory,
-  type DocumentRecord,
-} from "@/lib/types";
+import { DOCUMENT_CATEGORY_LABELS, type DocumentCategory } from "@/lib/domain";
+import type { DocumentRecord } from "@/lib/types";
 
 /**
  * Light Bulgarian stemming in two steps, so „отчети“, „отчетът“, „отчета“
