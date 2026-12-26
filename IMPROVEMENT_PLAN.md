@@ -48,10 +48,13 @@ Impact and effort run from 1 to 5.
 
 All items: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:content` and `pnpm build` pass, and tests use made-up data. Copy is formal Bulgarian („Вие“).
 
-**S1. Bulgarian error pages**
-- A render error in a page keeps the header and footer and shows a Bulgarian message, a retry button, a link home and both phone numbers or a link to Контакти.
-- `global-error.tsx` covers a failure of the root layout, with its own `<html lang="bg">` and `<body>`.
-- Neither page shows technical details. The error is still logged to the console.
+**S1. Bulgarian error page** (version 2)
+- Any crash of a page or of the root layout, in the browser or on the server, shows one Bulgarian page (it needs JavaScript; without it a server crash stays blank), `src/app/global-error.tsx`, with its own `<html lang="bg">` and `<title>`. It names the kindergarten and has a retry button that reloads the page, a link home and a link to Контакти.
+- The heading gets focus. The page shows no technical details; the error is still logged to the console.
+- There is no `error.tsx`, and a test fails if one is added.
+- No hydration errors under random script delays.
+
+Version 1 (#74) also had `src/app/error.tsx`, which kept the header and footer. It was rolled back from production (#78): when scripts arrived in an unlucky order, hydration failed at random (React #418) and React rendered the page again in the browser. Measured with random script delays: 10 of 591 loads with version 1, 0 of 967 on builds without it, 0 of 362 with only `global-error.tsx`, and 0 of 707 with version 2. The price of version 2 is that the header and footer disappear on a crash.
 
 **S2. No zod in the browser**
 - No client chunk loaded by a public page contains zod.
@@ -94,3 +97,21 @@ S8 goes first, because photos are broken in production now. Then, by impact agai
 ## Deploy and rollback
 
 A merge to `main` deploys to production through Vercel; each PR gets a preview and the `CI` checks first. To roll back, revert the PR's merge commit through a new PR, or promote the previous deployment in Vercel (Instant Rollback). No item changes content, data or environment variables.
+
+## Outcome (2026-12-26)
+
+Every item was graded by a reviewer who had not written it; 8 of 10 was the bar.
+
+| Item | Grade | PR |
+|---|---|---|
+| S3 | 8.8 | #73 |
+| S1, version 1 | 8.7 | #74, rolled back in #78 |
+| S4 | 9.6 | #75 |
+| S2 | 9.5 | #76 |
+| S8 | 9.3 | #77 |
+| S5 | 9.25 | #79 |
+| S6 | 9.1 | #80 |
+| S7 | 9.5 | #81 |
+| S1, version 2 | 9.6 | the PR that adds this table |
+
+The review of S1 version 1 did not load pages with scripts arriving in random order, so it missed the hydration error. Check that for any change to the root layout or to Next.js's special files.
