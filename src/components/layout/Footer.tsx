@@ -9,7 +9,7 @@ const FOOTER_LINK_CLASS =
 
 export function Footer() {
   const year = new Date().getFullYear();
-  const { eDiaryUrl } = getSiteSettings();
+  const { eDiaryUrl, workingHours } = getSiteSettings();
   const columns = FOOTER_COLUMNS.map((column) =>
     column.heading === "За родителите"
       ? { ...column, links: withEDiaryLink(column.links, eDiaryUrl) }
@@ -35,7 +35,7 @@ export function Footer() {
             </span>
           </Link>
           <p className="type-body text-brand-deep-muted tabular-nums">
-            Работно време: от понеделник до петък, 07:00 - 19:00 ч.
+            Работно време: {workingHours}
           </p>
         </div>
 

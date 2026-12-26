@@ -79,3 +79,24 @@ export function toTelHref(phone: string): string {
 export function keepNumeroTogether(text: string): string {
   return text.replace(/ (?=№)|(?<=№) /g, "\u00A0");
 }
+
+/**
+ * Splits „07:00 – 19:00 ч. (понеделник – петък)“ into the hours and the days in
+ * the brackets. Staff type this text freely, so anything written another way
+ * comes back whole as `hours`.
+ */
+export function splitWorkingHours(text: string): {
+  hours: string;
+  days?: string;
+} {
+  const trimmed = text.trim();
+  const match =
+    /^(\d{1,2}[:.]\d{2}\s*[–—-]\s*\d{1,2}[:.]\d{2}(?:\s*ч\.?)?)\s*\(([^()]*)\)$/u.exec(
+      trimmed
+    );
+  if (!match) {
+    return { hours: trimmed };
+  }
+  const days = match[2].trim();
+  return days ? { hours: match[1], days } : { hours: match[1] };
+}
