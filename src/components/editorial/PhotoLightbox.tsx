@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
+import { SiteImage } from "@/components/shared/SiteImage";
 import { CaretLeftIcon, CaretRightIcon, XIcon } from "@phosphor-icons/react";
 import { Dialog } from "radix-ui";
 import { cn } from "@/lib/utils";
@@ -168,7 +168,7 @@ function LightboxStage({
                   : undefined
               }
             >
-              <Image
+              <SiteImage
                 src={photo.src}
                 alt={photo.alt}
                 fill

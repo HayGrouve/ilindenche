@@ -1,7 +1,7 @@
 import type * as React from "react";
 import type { Metadata } from "next";
 import { pageOpenGraph } from "@/lib/seo";
-import Image from "next/image";
+import { SiteImage } from "@/components/shared/SiteImage";
 import Link from "next/link";
 import { Reveal } from "@/components/home/Reveal";
 import {
@@ -100,7 +100,7 @@ export default function GalleryPage() {
                     {/* Solid mint block reserves the 4/3 frame with or without a cover */}
                     <div className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-2xl bg-mint-strong">
                       {coverSrc ? (
-                        <Image
+                        <SiteImage
                           src={coverSrc}
                           alt={coverAlt}
                           fill

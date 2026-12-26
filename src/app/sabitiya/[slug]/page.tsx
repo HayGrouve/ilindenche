@@ -6,7 +6,7 @@ import {
   pageOpenGraph,
   pickShareImage,
 } from "@/lib/seo";
-import Image from "next/image";
+import { SiteImage } from "@/components/shared/SiteImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -145,7 +145,7 @@ export default async function EventDetailPage({
         {event.coverImage ? (
           <figure className="max-w-4xl">
             <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl bg-mint-strong shadow-soft">
-              <Image
+              <SiteImage
                 src={event.coverImage}
                 alt={coverAlt}
                 fill

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { SiteImage } from "@/components/shared/SiteImage";
 import Link from "next/link";
 import { getBgDateParts } from "@/components/pages/format-bg";
 import { formatEventPlaceAndTime, type EventSummary } from "./event-schedule";
@@ -67,7 +67,7 @@ export function EventCard({
 
       {event.coverImage ? (
         <div className="relative hidden aspect-[4/3] w-50 shrink-0 overflow-hidden rounded-2xl bg-mint-strong sm:block">
-          <Image
+          <SiteImage
             src={event.coverImage}
             alt={coverAlt}
             fill
