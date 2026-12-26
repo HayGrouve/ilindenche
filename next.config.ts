@@ -14,9 +14,14 @@ const RESPONSE_HEADERS = [
   { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=()",
+  },
 ];
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   skipTrailingSlashRedirect: true,
   // These pages are rendered again on the server (`revalidate`) and read content.
   outputFileTracingIncludes: {
