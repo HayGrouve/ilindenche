@@ -47,7 +47,10 @@ function NavDropdown({
   React.useEffect(() => {
     if (!isOpen) return;
 
-    const handlePointerDown = (event: MouseEvent) => {
+    // Shared by mousedown and focusin. focusin, not blur: it fires only when
+    // focus really lands somewhere, so a click on a non-focusable spot or the
+    // window losing focus does not close the menu.
+    const handleOutside = (event: Event) => {
       if (
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
@@ -63,10 +66,12 @@ function NavDropdown({
       }
     };
 
-    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("focusin", handleOutside);
     document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("focusin", handleOutside);
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, onClose]);

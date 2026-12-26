@@ -8,15 +8,26 @@ export interface CopyEmailButtonProps {
 }
 
 export function CopyEmailButton({ email }: CopyEmailButtonProps) {
-  const [copied, setCopied] = React.useState(false);
+  const [status, setStatus] = React.useState<"idle" | "copied" | "failed">(
+    "idle"
+  );
+  const copied = status === "copied";
+  const failed = status === "failed";
+
+  // Only the success label times out; the failure text stays while the visitor copies.
+  React.useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setStatus("idle"), 2500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(email);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2500);
+      setStatus("copied");
     } catch {
-      // Fallback: focus/ignore if clipboard permission unavailable
+      // Permission denied, or no navigator.clipboard outside HTTPS
+      setStatus("failed");
     }
   };
 
@@ -35,9 +46,23 @@ export function CopyEmailButton({ email }: CopyEmailButtonProps) {
           </>
         )}
       </button>
-      {/* Announces the result once; the button label alone is not re-read. */}
-      <span role="status" className="sr-only">
-        {copied ? "Имейлът е копиран." : ""}
+      {/* Announces the result once; the button label alone is not re-read.
+          A failure is also visible, on its own line under the button, with the
+          address as plain text. w-0 min-w-full: it wraps instead of
+          stretching the card. */}
+      <span
+        role="status"
+        className={
+          failed ? "w-0 min-w-full type-meta break-words" : "sr-only"
+        }
+      >
+        {copied ? "Имейлът е копиран." : null}
+        {failed ? (
+          <>
+            Имейлът не можа да се копира. Маркирайте адреса и го копирайте:{" "}
+            <strong className="font-bold select-all">{email}</strong>
+          </>
+        ) : null}
       </span>
     </>
   );
