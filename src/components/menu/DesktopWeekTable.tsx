@@ -5,7 +5,7 @@ import {
   AGE_UNIT_LABELS,
   ALLERGEN_LABELS,
   type AllergenKey,
-} from "@/lib/types";
+} from "@/lib/domain";
 import type {
   ResolvedBreakfastSlot,
   ResolvedMealSlot,

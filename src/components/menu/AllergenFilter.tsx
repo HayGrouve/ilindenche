@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ALLERGEN_KEYS, ALLERGEN_LABELS, type AllergenKey } from "@/lib/types";
+import { ALLERGEN_KEYS, ALLERGEN_LABELS, type AllergenKey } from "@/lib/domain";
 import { cn } from "@/lib/utils";
 import { formatAllergenHighlightSummary } from "./menu-helpers";
 

@@ -5,12 +5,12 @@ import {
   type AgeUnit,
   type AllergenKey,
   type DayKey,
-  type WeeklyMenu,
-} from "@/lib/types";
+} from "@/lib/domain";
 import type {
   ResolvedMealSlot,
   ResolvedWeeklyMenuDay,
 } from "@/lib/menu-parser";
+import type { WeeklyMenu } from "@/lib/types";
 
 export interface AgeUnitOption {
   value: AgeUnit;
