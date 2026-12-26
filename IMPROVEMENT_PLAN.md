@@ -48,10 +48,13 @@ Impact and effort run from 1 to 5.
 
 All items: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:content` and `pnpm build` pass, and tests use made-up data. Copy is formal Bulgarian („Вие“).
 
-**S1. Bulgarian error pages**
-- A render error in a page keeps the header and footer and shows a Bulgarian message, a retry button, a link home and both phone numbers or a link to Контакти.
-- `global-error.tsx` covers a failure of the root layout, with its own `<html lang="bg">` and `<body>`.
-- Neither page shows technical details. The error is still logged to the console.
+**S1. Bulgarian error page** (version 2)
+- Any crash of a page or of the root layout, in the browser or on the server, shows one Bulgarian page, `src/app/global-error.tsx`, with its own `<html lang="bg">` and `<title>`. It names the kindergarten and has a retry button that reloads the page, a link home and a link to Контакти.
+- The heading gets focus. The page shows no technical details; the error is still logged to the console.
+- There is no `error.tsx`, and a test fails if one is added.
+- No hydration errors under random script delays.
+
+Version 1 (#74) also had `src/app/error.tsx`, which kept the header and footer. It was rolled back from production (#78): when scripts arrived in an unlucky order, hydration failed at random (React #418) and React rendered the page again in the browser. Measured with random script delays: 10 of 591 loads with version 1, 0 of 967 on builds without it, 0 of 362 with only `global-error.tsx`, and 0 of 707 with version 2. The price of version 2 is that the header and footer disappear on a crash.
 
 **S2. No zod in the browser**
 - No client chunk loaded by a public page contains zod.
