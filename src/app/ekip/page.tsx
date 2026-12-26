@@ -14,6 +14,8 @@ import {
   BAND_PADDING,
   BAND_PADDING_TOP,
   CONTACT_LINK,
+  DL_ICON,
+  DL_ICON_GROUP,
   InnerPageBand,
   PAGE_CONTAINER,
   PageHeader,
@@ -94,63 +96,63 @@ export default function EkipPage() {
             </div>
 
             <dl className="grid content-start gap-y-5 border-t border-border pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-10">
-              <div className="flex items-start gap-4">
-                <span aria-hidden="true" className={FACT_DISC}>
-                  <ClockIcon className="size-6" />
-                </span>
-                <div className="min-w-0">
-                  <dt className={FACT_LABEL}>Приемно време</dt>
-                  <dd className="font-bold text-foreground tabular-nums">
-                    {settings.director.visitingHours}
-                  </dd>
-                </div>
+              <div className={DL_ICON_GROUP}>
+                <dt className={FACT_LABEL}>
+                  <span aria-hidden="true" className={`${FACT_DISC} ${DL_ICON}`}>
+                    <ClockIcon className="size-6" />
+                  </span>
+                  Приемно време
+                </dt>
+                <dd className="font-bold text-foreground tabular-nums">
+                  {settings.director.visitingHours}
+                </dd>
               </div>
-              <div className="flex items-start gap-4">
-                <span aria-hidden="true" className={FACT_DISC}>
-                  <MapPinIcon className="size-6" />
-                </span>
-                <div className="min-w-0">
-                  <dt className={FACT_LABEL}>Адрес</dt>
-                  <dd className="text-foreground">
-                    {settings.building1.address}
-                  </dd>
-                </div>
+              <div className={DL_ICON_GROUP}>
+                <dt className={FACT_LABEL}>
+                  <span aria-hidden="true" className={`${FACT_DISC} ${DL_ICON}`}>
+                    <MapPinIcon className="size-6" />
+                  </span>
+                  Адрес
+                </dt>
+                <dd className="text-foreground">
+                  {settings.building1.address}
+                </dd>
               </div>
               {settings.director.phone ? (
-                <div className="flex items-start gap-4">
-                  <span aria-hidden="true" className={FACT_DISC}>
-                    <PhoneIcon className="size-6" />
-                  </span>
-                  <div className="min-w-0">
-                    <dt className={FACT_LABEL}>Телефон</dt>
-                    <dd>
-                      <a
-                        href={toTelHref(settings.director.phone)}
-                        className={CONTACT_LINK}
-                      >
-                        {settings.director.phone}
-                      </a>
-                    </dd>
-                  </div>
-                </div>
-              ) : null}
-              <div className="flex items-start gap-4">
-                <span aria-hidden="true" className={FACT_DISC}>
-                  <EnvelopeSimpleIcon className="size-6" />
-                </span>
-                <div className="min-w-0">
-                  <dt className={FACT_LABEL}>Електронна поща</dt>
+                <div className={DL_ICON_GROUP}>
+                  <dt className={FACT_LABEL}>
+                    <span aria-hidden="true" className={`${FACT_DISC} ${DL_ICON}`}>
+                      <PhoneIcon className="size-6" />
+                    </span>
+                    Телефон
+                  </dt>
                   <dd>
                     <a
-                      href={`mailto:${settings.email}`}
+                      href={toTelHref(settings.director.phone)}
                       className={CONTACT_LINK}
                     >
-                      <span className="min-w-0 break-words">
-                        {settings.email}
-                      </span>
+                      {settings.director.phone}
                     </a>
                   </dd>
                 </div>
+              ) : null}
+              <div className={DL_ICON_GROUP}>
+                <dt className={FACT_LABEL}>
+                  <span aria-hidden="true" className={`${FACT_DISC} ${DL_ICON}`}>
+                    <EnvelopeSimpleIcon className="size-6" />
+                  </span>
+                  Електронна поща
+                </dt>
+                <dd>
+                  <a
+                    href={`mailto:${settings.email}`}
+                    className={CONTACT_LINK}
+                  >
+                    <span className="min-w-0 break-words">
+                      {settings.email}
+                    </span>
+                  </a>
+                </dd>
               </div>
             </dl>
           </div>

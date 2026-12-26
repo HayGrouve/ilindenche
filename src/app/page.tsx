@@ -21,6 +21,8 @@ import {
   BAND_PADDING,
   CONTACT_LINK,
   FACT_LIST_HALF,
+  DL_ICON,
+  DL_ICON_GROUP,
   FACT_TERM,
   PAGE_CONTAINER,
 } from "@/components/pages/page-parts";
@@ -172,41 +174,41 @@ export default function HomePage() {
       {/* 2. Facts on a marigold panel that sits half on the hero band */}
       <div className={`${PAGE_CONTAINER} relative -mt-16 md:-mt-20`}>
         <dl className="grid grid-cols-1 gap-x-8 gap-y-6 rounded-2xl bg-brand-accent px-6 py-7 shadow-soft sm:grid-cols-3 sm:px-8 lg:px-10 lg:py-9">
-          <div className="flex items-start gap-4">
-            <span aria-hidden="true" className={FACT_ICON}>
-              <ClockIcon className="size-6" />
-            </span>
-            <div>
-              <dt className={STRIP_TERM}>Работно време</dt>
-              <dd className={`${STRIP_VALUE} tabular-nums`}>
-                07:00 - 19:00 ч.
-              </dd>
-              <dd className="text-foreground">от понеделник до петък</dd>
-            </div>
+          <div className={DL_ICON_GROUP}>
+            <dt className={STRIP_TERM}>
+              <span aria-hidden="true" className={`${FACT_ICON} ${DL_ICON}`}>
+                <ClockIcon className="size-6" />
+              </span>
+              Работно време
+            </dt>
+            <dd className={`${STRIP_VALUE} tabular-nums`}>
+              07:00 - 19:00 ч.
+            </dd>
+            <dd className="text-foreground">от понеделник до петък</dd>
           </div>
-          <div className="flex items-start gap-4">
-            <span aria-hidden="true" className={FACT_ICON}>
-              <HouseLineIcon className="size-6" />
-            </span>
-            <div>
-              <dt className={STRIP_TERM}>Сгради</dt>
-              <dd className={STRIP_VALUE}>
-                {settings.building1.label} и {settings.building2.label}
-              </dd>
-              <dd className="text-foreground">в район „Илинден“</dd>
-            </div>
+          <div className={DL_ICON_GROUP}>
+            <dt className={STRIP_TERM}>
+              <span aria-hidden="true" className={`${FACT_ICON} ${DL_ICON}`}>
+                <HouseLineIcon className="size-6" />
+              </span>
+              Сгради
+            </dt>
+            <dd className={STRIP_VALUE}>
+              {settings.building1.label} и {settings.building2.label}
+            </dd>
+            <dd className="text-foreground">в район „Илинден“</dd>
           </div>
-          <div className="flex items-start gap-4">
-            <span aria-hidden="true" className={FACT_ICON}>
-              <UsersThreeIcon className="size-6" />
-            </span>
-            <div>
-              <dt className={STRIP_TERM}>Групи</dt>
-              <dd className={`${STRIP_VALUE} tabular-nums`}>
-                {groups.length} групи
-              </dd>
-              <dd className="text-foreground">{groupSplit}</dd>
-            </div>
+          <div className={DL_ICON_GROUP}>
+            <dt className={STRIP_TERM}>
+              <span aria-hidden="true" className={`${FACT_ICON} ${DL_ICON}`}>
+                <UsersThreeIcon className="size-6" />
+              </span>
+              Групи
+            </dt>
+            <dd className={`${STRIP_VALUE} tabular-nums`}>
+              {groups.length} групи
+            </dd>
+            <dd className="text-foreground">{groupSplit}</dd>
           </div>
         </dl>
         <NextClosureLine

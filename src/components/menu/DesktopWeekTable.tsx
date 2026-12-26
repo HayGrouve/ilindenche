@@ -101,7 +101,7 @@ export function DesktopWeekTable({
   return (
     <div className="card-dvor overflow-hidden">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 bg-brand px-5 py-5 text-white sm:px-7">
-        <h3 className="type-h3 font-bold">Седмична таблица · {unitLabel}</h3>
+        <h2 className="type-h3 font-bold">Седмична таблица · {unitLabel}</h2>
         <p className="font-semibold tabular-nums">
           Седмица {resolvedMenu.weekLabel}
         </p>
