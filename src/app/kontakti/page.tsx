@@ -18,6 +18,8 @@ import {
   BAND_PADDING,
   BAND_PADDING_TOP,
   CONTACT_LINK,
+  DL_ICON,
+  DL_ICON_GROUP,
   FACT_LIST_HALF,
   FACT_TERM,
   InnerPageBand,
@@ -86,30 +88,30 @@ export default function KontaktiPage() {
           </ul>
 
           <dl className="mt-8 flex flex-col gap-5 rounded-2xl border border-border bg-white p-5 shadow-soft sm:p-6 lg:w-fit lg:flex-row lg:items-center lg:gap-10">
-            <div className="flex min-w-0 items-start gap-4">
-              <span aria-hidden="true" className={ICON_DISC}>
-                <EnvelopeSimpleIcon className="size-6" />
-              </span>
-              <div className="min-w-0">
-                <dt className={DISC_LABEL}>Обща електронна поща</dt>
-                <dd className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-3">
-                  <a href={`mailto:${settings.email}`} className={CONTACT_LINK}>
-                    <span className="min-w-0 break-words">{settings.email}</span>
-                  </a>
-                  <CopyEmailButton email={settings.email} />
-                </dd>
-              </div>
+            <div className={`${DL_ICON_GROUP} min-w-0`}>
+              <dt className={DISC_LABEL}>
+                <span aria-hidden="true" className={`${ICON_DISC} ${DL_ICON}`}>
+                  <EnvelopeSimpleIcon className="size-6" />
+                </span>
+                Обща електронна поща
+              </dt>
+              <dd className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <a href={`mailto:${settings.email}`} className={CONTACT_LINK}>
+                  <span className="min-w-0 break-words">{settings.email}</span>
+                </a>
+                <CopyEmailButton email={settings.email} />
+              </dd>
             </div>
-            <div className="flex items-start gap-4 border-t border-border pt-5 max-md:hidden lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
-              <span aria-hidden="true" className={ICON_DISC}>
-                <IdentificationCardIcon className="size-6" />
-              </span>
-              <div>
-                <dt className={DISC_LABEL}>ЕИК</dt>
-                <dd className="font-bold text-foreground tabular-nums">
-                  {settings.eik}
-                </dd>
-              </div>
+            <div className={`${DL_ICON_GROUP} border-t border-border pt-5 max-md:hidden lg:border-t-0 lg:border-l lg:pt-0 lg:pl-25`}>
+              <dt className={DISC_LABEL}>
+                <span aria-hidden="true" className={`${ICON_DISC} ${DL_ICON}`}>
+                  <IdentificationCardIcon className="size-6" />
+                </span>
+                ЕИК
+              </dt>
+              <dd className="font-bold text-foreground tabular-nums">
+                {settings.eik}
+              </dd>
             </div>
           </dl>
         </PageHeader>
@@ -318,16 +320,16 @@ export default function KontaktiPage() {
 
           {/* ЕИК: in the header from `md`, here at the end on small screens */}
           <dl className="mt-6 rounded-2xl border border-border bg-white p-5 shadow-soft md:hidden">
-            <div className="flex items-start gap-4">
-              <span aria-hidden="true" className={ICON_DISC}>
-                <IdentificationCardIcon className="size-6" />
-              </span>
-              <div>
-                <dt className={DISC_LABEL}>ЕИК</dt>
-                <dd className="font-bold text-foreground tabular-nums">
-                  {settings.eik}
-                </dd>
-              </div>
+            <div className={DL_ICON_GROUP}>
+              <dt className={DISC_LABEL}>
+                <span aria-hidden="true" className={`${ICON_DISC} ${DL_ICON}`}>
+                  <IdentificationCardIcon className="size-6" />
+                </span>
+                ЕИК
+              </dt>
+              <dd className="font-bold text-foreground tabular-nums">
+                {settings.eik}
+              </dd>
             </div>
           </dl>
         </div>

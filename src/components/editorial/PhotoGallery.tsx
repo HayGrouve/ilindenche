@@ -96,7 +96,9 @@ export function PhotoGallery({
                 <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-2xl bg-mint-strong shadow-soft">
                   <Image
                     src={photo.src}
-                    alt={alt}
+                    // A visible caption would only repeat the alt text; the
+                    // button's label names the photo either way.
+                    alt={photo.caption?.trim() ? "" : alt}
                     fill
                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                     className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"

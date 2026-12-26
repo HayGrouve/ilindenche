@@ -107,6 +107,43 @@ describe("MarkdownProse tables saved by the CMS", () => {
   });
 });
 
+describe("EditorialProse headings under the page title (h1)", () => {
+  const render = (content: string) =>
+    renderToStaticMarkup(React.createElement(EditorialProse, { content }));
+  const headings = (content: string) =>
+    [...render(content).matchAll(/<(h[1-6])[^>]*>([^<]*)<\/\1>/g)].map(
+      ([, tag, text]) => `${tag} ${text}`
+    );
+
+  it("starts at h2 whatever level the editor picked", () => {
+    expect(headings("### а\n\nтекст\n\n### б\n")).toEqual(["h2 а", "h2 б"]);
+    expect(headings("#### а\n")).toEqual(["h2 а"]);
+    expect(headings("# а\n")).toEqual(["h2 а"]);
+  });
+
+  it("keeps the nesting without skipping a level", () => {
+    expect(headings("## а\n\n### б\n\n#### в\n\n## г\n")).toEqual([
+      "h2 а",
+      "h3 б",
+      "h4 в",
+      "h2 г",
+    ]);
+    expect(headings("### а\n\n#### б\n\n### в\n")).toEqual(["h2 а", "h3 б", "h2 в"]);
+    expect(headings("## а\n\n#### б\n\n#### в\n")).toEqual(["h2 а", "h3 б", "h3 в"]);
+    expect(headings("### а\n\n## б\n\n### в\n")).toEqual(["h2 а", "h2 б", "h3 в"]);
+  });
+
+  it("keeps the size of the level the editor picked", () => {
+    expect(render("### а\n")).toMatch(/<h2 class="[^"]*\btype-h3\b/);
+    expect(render("## а\n")).toMatch(/<h2 class="[^"]*\btype-h2\b/);
+  });
+
+  it("adds no heading to a text without one", () => {
+    expect(headings("само текст\n\n* точка\n")).toEqual([]);
+    expect(render("")).toBe("");
+  });
+});
+
 describe("extractAttachedPdfs", () => {
   it("reads PDF links saved by the CMS", () => {
     expect(

@@ -50,17 +50,33 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
   });
 }
 
+type HeadingTag = "h2" | "h3" | "h4";
+
 type MarkdownBlock =
-  | { type: "heading"; level: 2 | 3 | 4; text: string }
+  | { type: "heading"; level: 2 | 3 | 4; tag: HeadingTag; text: string }
   | { type: "paragraph"; text: string }
   | { type: "ul"; items: string[] }
   | { type: "ol"; items: string[] }
   | { type: "blockquote"; lines: string[] }
   | { type: "hr" };
 
+/**
+ * The tag for a heading, given the levels of the headings it may sit under
+ * (`parents`, updated here). The page title is the h1, so the text starts at
+ * h2 and never skips a level: `###` alone gives h2, `##` then `####` h2, h3.
+ */
+function nextHeadingTag(parents: number[], level: number): HeadingTag {
+  while (parents.length > 0 && parents[parents.length - 1]! >= level) {
+    parents.pop();
+  }
+  parents.push(level);
+  return parents.length === 1 ? "h2" : parents.length === 2 ? "h3" : "h4";
+}
+
 function parseMarkdownBlocks(markdown: string): MarkdownBlock[] {
   const lines = markdown.replace(/\r\n/g, "\n").split("\n");
   const blocks: MarkdownBlock[] = [];
+  const headingParents: number[] = [];
   let i = 0;
 
   while (i < lines.length) {
@@ -83,7 +99,12 @@ function parseMarkdownBlocks(markdown: string): MarkdownBlock[] {
       const hashes = headingMatch[1]?.length ?? 2;
       // Reserve h1 for page title; clamp headings to h2..h4
       const level = (hashes <= 2 ? 2 : hashes === 3 ? 3 : 4) as 2 | 3 | 4;
-      blocks.push({ type: "heading", level, text: headingMatch[2]!.trim() });
+      blocks.push({
+        type: "heading",
+        level,
+        tag: nextHeadingTag(headingParents, level),
+        text: headingMatch[2]!.trim(),
+      });
       i += 1;
       continue;
     }
@@ -137,6 +158,13 @@ function parseMarkdownBlocks(markdown: string): MarkdownBlock[] {
   return blocks;
 }
 
+/** Headings keep the size of the level picked in the editor. */
+const HEADING_CLASS = {
+  2: "mt-6 type-h2 font-bold text-foreground first:mt-0",
+  3: "mt-4 type-h3 font-bold text-foreground first:mt-0",
+  4: "mt-2 type-lead font-bold text-foreground first:mt-0",
+} as const;
+
 export function EditorialProse({
   content,
   className,
@@ -162,33 +190,11 @@ export function EditorialProse({
 
         switch (block.type) {
           case "heading": {
-            if (block.level === 2) {
-              return (
-                <h2
-                  key={key}
-                  className="mt-6 type-h2 font-bold text-foreground first:mt-0"
-                >
-                  {renderInline(block.text, key)}
-                </h2>
-              );
-            }
-            if (block.level === 3) {
-              return (
-                <h3
-                  key={key}
-                  className="mt-4 type-h3 font-bold text-foreground first:mt-0"
-                >
-                  {renderInline(block.text, key)}
-                </h3>
-              );
-            }
+            const HeadingTag = block.tag;
             return (
-              <h4
-                key={key}
-                className="mt-2 type-lead font-bold text-foreground first:mt-0"
-              >
+              <HeadingTag key={key} className={HEADING_CLASS[block.level]}>
                 {renderInline(block.text, key)}
-              </h4>
+              </HeadingTag>
             );
           }
 

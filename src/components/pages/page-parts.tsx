@@ -35,6 +35,12 @@ export const FACT_LIST =
     `lg`, where the column is too narrow for a label column. */
 export const FACT_LIST_HALF = `${FACT_LIST} md:grid-cols-1 md:gap-y-1 md:[&>dd+dt]:mt-3 lg:grid-cols-[9rem_1fr] lg:gap-y-3 lg:[&>dd+dt]:mt-0`;
 
+/** One `<div>` group of a `<dl>` with an icon disc (`size-11`) on its left.
+    A group may hold only dt and dd, so the disc goes inside the dt with
+    `DL_ICON`: out of the flow, in the left padding of the group. */
+export const DL_ICON_GROUP = "min-h-11 pl-15";
+export const DL_ICON = "absolute -ml-15";
+
 /** tel: / mailto: text link: bold, underlined, optional leading icon. The
     target is 44px tall; the negative margin keeps the row at one text line. */
 export const CONTACT_LINK =

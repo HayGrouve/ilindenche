@@ -200,14 +200,14 @@ export function TodayCards({
     <div className="card-dvor overflow-hidden">
       {/* Selected day on a solid green title block */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 bg-brand px-5 py-5 text-white sm:px-7">
-        <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1 type-h3 font-bold tabular-nums">
+        <h2 className="flex flex-wrap items-center gap-x-3 gap-y-1 type-h3 font-bold tabular-nums">
           {currentDay.dayLabel}, {currentDay.date}
           {isSelectedToday ? (
             <span className="inline-flex items-center rounded-pill bg-tint-honey px-3 py-0.5 type-fine font-bold text-ink-honey">
               днес
             </span>
           ) : null}
-        </h3>
+        </h2>
         <p className="font-semibold tabular-nums">
           Звено {unitLabel} · седмица {resolvedMenu.weekLabel}
         </p>
