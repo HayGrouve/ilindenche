@@ -80,7 +80,7 @@ All items: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:content` and `
 - README and the runbook use the variable names in `.env.example`.
 
 **S8. Photos without the image optimizer**
-- Every `next/image` photo switches once to its original file when the resized copy fails, also when it failed before hydration. If the original fails too, there are no more requests.
+- Every `next/image` photo switches once to its original file when the resized copy fails, also when it failed before hydration or after the phone was turned. If the original fails too, there are no more requests.
 - While the optimizer works, markup, preloading, lazy loading and layout do not change, and originals are not requested.
 - The photo viewer works in both cases and never uses a failed address as its background.
 - `next.config.ts` allows at most four widths, all from the Next.js defaults and none above 1920. The cache lifetime does not change, and the photo removal steps in `docs/CMS-GUIDE-BG.md` name widths that exist.

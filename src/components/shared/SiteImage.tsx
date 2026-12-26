@@ -23,10 +23,29 @@ export function SiteImage({ src, alt, ...props }: SiteImageProps) {
     if (!img) return;
     const showOriginal = () =>
       setAttempt((prev) => (prev.failed ? prev : { ...prev, failed: true }));
+    const checkFailed = () => {
+      if (img.complete && img.naturalWidth === 0) showOriginal();
+    };
+    // Turning the phone can load another width, and Chromium fires no `error`
+    // when that one fails. `decode()` settles once the photo has loaded or not.
+    let timer: number | undefined;
+    const checkAfterResize = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (img.complete) checkFailed();
+        else img.decode().catch(checkFailed);
+      }, 100);
+    };
+
     // The error may have happened before hydration, with nobody listening.
-    if (img.complete && img.naturalWidth === 0) showOriginal();
+    checkFailed();
     img.addEventListener("error", showOriginal);
-    return () => img.removeEventListener("error", showOriginal);
+    window.addEventListener("resize", checkAfterResize);
+    return () => {
+      window.clearTimeout(timer);
+      img.removeEventListener("error", showOriginal);
+      window.removeEventListener("resize", checkAfterResize);
+    };
   }, []);
 
   return (

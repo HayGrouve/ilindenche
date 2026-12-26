@@ -145,6 +145,88 @@ describe("SiteImage", () => {
     expectOptimized(getImg(), PHOTO_A);
   });
 
+  describe("when the window size changes", () => {
+    const resize = async () => {
+      window.dispatchEvent(new Event("resize"));
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** A loaded photo that starts loading another width. */
+    async function showPhotoLoadingAnotherWidth() {
+      await show(photo(PHOTO_A));
+      const img = getImg();
+      setLoadState(img, { complete: false, naturalWidth: 0 });
+      const { promise, resolve, reject } = Promise.withResolvers<void>();
+      const decode = vi.fn(() => promise);
+      Object.defineProperty(img, "decode", { value: decode });
+      return { img, decode, resolve, reject };
+    }
+
+    it("shows the original when the new width fails without an error event", async () => {
+      const { img, reject } = await showPhotoLoadingAnotherWidth();
+      await resize();
+      expectOptimized(img, PHOTO_A);
+
+      setLoadState(img, { complete: true, naturalWidth: 0 });
+      await act(async () => reject(new Error("EncodingError")));
+      expectOriginal(img, PHOTO_A);
+    });
+
+    it("shows the original when the new width has already failed", async () => {
+      const { img } = await showPhotoLoadingAnotherWidth();
+      setLoadState(img, { complete: true, naturalWidth: 0 });
+      await resize();
+      expectOriginal(img, PHOTO_A);
+
+      const setAttribute = vi.spyOn(img, "setAttribute");
+      await resize();
+      expect(setAttribute).not.toHaveBeenCalled();
+    });
+
+    it("keeps the new width when it loads", async () => {
+      const { img, resolve } = await showPhotoLoadingAnotherWidth();
+      await resize();
+      setLoadState(img, { complete: true, naturalWidth: 1200 });
+      await act(async () => resolve());
+      expectOptimized(img, PHOTO_A);
+    });
+
+    it("keeps a photo that switched width again and is still loading", async () => {
+      const { img, reject } = await showPhotoLoadingAnotherWidth();
+      await resize();
+      await act(async () => reject(new Error("EncodingError")));
+      expectOptimized(img, PHOTO_A);
+    });
+
+    it("leaves a loaded photo alone and checks once per change", async () => {
+      const { img, decode } = await showPhotoLoadingAnotherWidth();
+      for (let i = 0; i < 20; i++) window.dispatchEvent(new Event("resize"));
+      await resize();
+      expect(decode).toHaveBeenCalledTimes(1);
+
+      setLoadState(img, { complete: true, naturalWidth: 1200 });
+      await resize();
+      expect(decode).toHaveBeenCalledTimes(1);
+      expectOptimized(img, PHOTO_A);
+    });
+
+    it("stops checking when the photo is removed", async () => {
+      const { decode } = await showPhotoLoadingAnotherWidth();
+      window.dispatchEvent(new Event("resize"));
+      await show(null);
+      expect(vi.getTimerCount()).toBe(0);
+      await resize();
+      expect(decode).not.toHaveBeenCalled();
+    });
+  });
+
   it("is the only file in src that uses next/image", () => {
     const srcRoot = path.resolve(__dirname, "../src");
     const users = fs
@@ -206,13 +288,12 @@ describe("image widths", () => {
     expect(Math.max(...widths)).toBeLessThanOrEqual(1920);
   });
 
-  it("include those the photo removal steps check", () => {
+  it("are the ones the photo removal steps check", () => {
     const guide = fs.readFileSync(
       path.resolve(__dirname, "../docs/CMS-GUIDE-BG.md"),
       "utf8"
     );
     const checked = [...guide.matchAll(/\bw=(\d+)/g)].map((m) => Number(m[1]));
-    expect(checked.length).toBeGreaterThan(0);
-    expect(widths).toEqual(expect.arrayContaining(checked));
+    expect(new Set(checked)).toEqual(new Set(widths));
   });
 });
