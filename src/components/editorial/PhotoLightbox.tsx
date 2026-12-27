@@ -168,7 +168,8 @@ function LightboxStage({
                 sizes="100vw"
                 loading={isNear ? "eager" : "lazy"}
                 draggable={false}
-                className="object-contain"
+                // White, so that the text of a missing photo can be read.
+                className="object-contain text-white"
               />
             </div>
           );
