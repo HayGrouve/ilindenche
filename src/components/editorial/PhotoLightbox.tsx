@@ -11,8 +11,6 @@ export interface LightboxPhoto {
   src: string;
   alt: string;
   caption?: string;
-  /** Already loaded thumbnail, shown until the full photo arrives. */
-  thumbSrc?: string;
 }
 
 /** Round control that stays readable on the dark stage and on any photo. */
@@ -161,12 +159,7 @@ function LightboxStage({
               key={`${photo.src}-${index}`}
               aria-hidden={index !== activeIndex}
               onClick={handleStageClick}
-              className="relative h-full w-full shrink-0 snap-center snap-always bg-contain bg-center bg-no-repeat"
-              style={
-                photo.thumbSrc
-                  ? { backgroundImage: `url(${JSON.stringify(photo.thumbSrc)})` }
-                  : undefined
-              }
+              className="relative h-full w-full shrink-0 snap-center snap-always"
             >
               <SiteImage
                 src={photo.src}

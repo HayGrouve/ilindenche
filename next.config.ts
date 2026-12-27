@@ -3,7 +3,6 @@ import {
   readGroupSlugs,
   redirectMissingGroupsToTeam,
 } from "./src/lib/group-redirects";
-import { getImageRemotePatterns } from "./src/lib/media-url";
 import {
   getEditorShortcutRedirects,
   getLegacyRedirects,
@@ -28,20 +27,10 @@ const nextConfig: NextConfig = {
     "/": ["./content/**/*"],
     "/sedmichno-menyu": ["./content/**/*"],
   },
-  images: {
-    remotePatterns: getImageRemotePatterns(),
-    qualities: [75],
-    // Every width of every photo counts towards the monthly quota at Vercel, so
-    // only four of the default widths are used (their cached copies stay valid):
-    //  384  thumbnails and event covers on ordinary screens (200-360 px)
-    //  640  half-width thumbnails on phones (195 px x3), 440-550 px covers
-    // 1200  full width on phones (360-400 px x3), 896 px covers, home page
-    //       photos on phones (257 px x3) and sharp computer screens (340 px x2)
-    // 1920  photo viewer on computers; originals are at most 1600 px
-    // The purge steps in docs/CMS-GUIDE-BG.md name all four as test widths.
-    deviceSizes: [640, 1200, 1920],
-    imageSizes: [384],
-  },
+  // Photos load as they were uploaded (at most 1600 px): the Hobby plan at Vercel
+  // allows 5,000 resized copies a month for all of its sites together, and
+  // /_next/image answers 402 after that. `sizes` on images has no effect now.
+  images: { unoptimized: true },
   async headers() {
     return [{ source: "/:path*", headers: RESPONSE_HEADERS }];
   },
