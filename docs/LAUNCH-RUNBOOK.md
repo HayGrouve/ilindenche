@@ -181,7 +181,7 @@ Keep this order: photos and PDFs stay available throughout only if the temporary
   ```env
   NEXT_PUBLIC_S3_CDN_URL=https://media.ilindenche.net
   ```
-  and redeploy production (`vercel.json` runs `tina:build` and then `build`). This build also stops the image optimizer from reading the temporary address. Check that the photos on `/` and one PDF in `/dokumenti` now load from `media.ilindenche.net`.
+  and redeploy production (`vercel.json` runs `tina:build` and then `build`). Check that the photos on `/` and one PDF in `/dokumenti` now load from `media.ilindenche.net`.
 - [ ] In Vercel project settings → **Domains**, add `ilindenche.net` (primary) and `www.ilindenche.net` (redirect to apex).
 - [ ] In Cloudflare DNS, replace the apex `A` record and the `www` `CNAME` with the values `vercel domains inspect ilindenche.net` shows, with **Proxy status = DNS only (grey cloud)** so Vercel SSL certificates provision and renew cleanly. Leave the MX and TXT records as they are.
 - [ ] Once `https://ilindenche.net` answers with a valid certificate: in Vercel → **Domains**, edit `ilindenche.vercel.app` and set **Redirect to** `ilindenche.net` (permanent), so old links and search results end up on one address.

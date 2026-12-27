@@ -6,13 +6,6 @@ import type { MediaPhoto } from "@/lib/types";
 import { formatPhotoCountBg } from "./format-bg-date";
 import { PhotoLightbox, type LightboxPhoto } from "./PhotoLightbox";
 
-/** Address the thumbnail shows now, or nothing when it could not be loaded. */
-function getThumbSrc(button: HTMLButtonElement | null): string | undefined {
-  const img = button?.querySelector("img");
-  if (!img || (img.complete && img.naturalWidth === 0)) return undefined;
-  return img.currentSrc || undefined;
-}
-
 /**
  * Alt text: the editor's caption when there is one, otherwise a numbered
  * description (the automatic text is never shown as a visible caption).
@@ -56,7 +49,6 @@ export function PhotoGallery({
         src: photo.src,
         alt: clientFallbackAlt(photo, fallbackTitle, index),
         caption: photo.caption?.trim() || undefined,
-        thumbSrc: getThumbSrc(triggerRefs.current[index]),
       })),
     });
   };

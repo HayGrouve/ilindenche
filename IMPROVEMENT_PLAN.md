@@ -82,11 +82,13 @@ Version 1 (#74) also had `src/app/error.tsx`, which kept the header and footer. 
 - `X-Powered-By` is gone, and `Permissions-Policy` turns off camera, microphone and geolocation.
 - README and the runbook use the variable names in `.env.example`.
 
-**S8. Photos without the image optimizer**
-- Every `next/image` photo switches once to its original file when the resized copy fails, also when it failed before hydration or after the phone was turned. If the original fails too, there are no more requests.
-- While the optimizer works, markup, preloading, lazy loading and layout do not change, and originals are not requested.
-- The photo viewer works in both cases and never uses a failed address as its background.
-- `next.config.ts` allows at most four widths, all from the Next.js defaults and none above 1920. The cache lifetime does not change, and the photo removal steps in `docs/CMS-GUIDE-BG.md` name widths that exist.
+**S8. Photos without the image optimizer** (version 2)
+- The site loads every photo from its original file: `images.unoptimized` in `next.config.ts`. No page requests `/_next/image`, so the quota no longer matters.
+- A photo whose original is missing shows its alt text, also when it failed before hydration, and is not requested in a loop.
+- Preloading, lazy loading, layout and the photo viewer do not change.
+- The photo removal steps in `docs/CMS-GUIDE-BG.md` still clear the resized copies that Vercel cached before this change.
+
+Version 1 (#77) kept the optimizer and switched to the original after the resized copy failed. That cost a failed request for every photo, and the quota (5,000 a month) is shared with the other sites in the account. The price of version 2 is larger files: phones get the same photo as computers.
 
 The audit itself probably used the last of the quota: its production crawl requested many widths, 4 cached copies date from that crawl, and every uncached request afterwards failed. Later checks must not crawl `/_next/image` in production.
 
