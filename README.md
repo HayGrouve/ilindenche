@@ -58,6 +58,8 @@ pnpm tina:dev
 | `pnpm test:content` | Check the published content itself (also run after each push to `main` as an alert); a normal CMS edit may fail it, so it never blocks publishing |
 | `pnpm migrate:content` | Re-run live content migration scraper from `ilindenche.net` |
 | `pnpm r2:upload` | Upload staged media in `scripts/media-manifest.json` to Cloudflare R2 (`--dry-run` / `--patch-content`) |
+| `pnpm media:backup` | Copy new and changed files from R2 to a folder outside the repo ([guide](./docs/MEDIA-BACKUP.md)) |
+| `pnpm media:restore` | Put missing files back in R2; a dry run unless `--apply` is given |
 
 ## Environment Variables
 

@@ -3,11 +3,12 @@ import path from "node:path";
 import {
   HeadObjectCommand,
   PutObjectCommand,
-  S3Client,
+  type S3Client,
 } from "@aws-sdk/client-s3";
 import matter from "gray-matter";
 import sharp from "sharp";
 import { DEFAULT_MEDIA_CDN_URL } from "../src/lib/redirects";
+import { createR2Client } from "./r2-client";
 import type { MediaAssetEntry, MediaManifest } from "./migrate-ilindenche";
 
 const ROOT = process.cwd();
@@ -82,52 +83,6 @@ function readManifest(): MediaManifest {
     );
   }
   return JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8")) as MediaManifest;
-}
-
-function createR2Client(): {
-  client: S3Client;
-  bucket: string;
-} {
-  const bucket = process.env.S3_BUCKET?.trim() || "";
-  const rawEndpoint = process.env.S3_ENDPOINT?.trim().replace(/\/+$/, "") || "";
-  const endpoint =
-    bucket && rawEndpoint.endsWith(`/${bucket}`)
-      ? rawEndpoint.slice(0, -(bucket.length + 1))
-      : rawEndpoint;
-  const region = process.env.S3_REGION?.trim() || "auto";
-  const accessKeyId =
-    process.env.S3_ACCESS_KEY_ID?.trim() ||
-    process.env.S3_ACCESS_KEY?.trim() ||
-    "";
-  const secretAccessKey =
-    process.env.S3_SECRET_ACCESS_KEY?.trim() ||
-    process.env.S3_SECRET_KEY?.trim() ||
-    "";
-
-  const missing: string[] = [];
-  if (!bucket) missing.push("S3_BUCKET");
-  if (!endpoint) missing.push("S3_ENDPOINT");
-  if (!accessKeyId) missing.push("S3_ACCESS_KEY_ID");
-  if (!secretAccessKey) missing.push("S3_SECRET_ACCESS_KEY");
-
-  if (missing.length > 0) {
-    throw new Error(
-      `Missing required R2 environment variables: ${missing.join(", ")}.\n` +
-        `Populate them from .env.local (or run with --dry-run to inspect the upload plan).`
-    );
-  }
-
-  const client = new S3Client({
-    region,
-    endpoint,
-    forcePathStyle: true,
-    credentials: {
-      accessKeyId,
-      secretAccessKey,
-    },
-  });
-
-  return { client, bucket };
 }
 
 async function objectExists(
