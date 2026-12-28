@@ -1,6 +1,28 @@
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = Number(process.env.E2E_PORT ?? 3252);
+/**
+ * A port nobody uses. Kept in the environment, because every worker reads this
+ * file again and must get the same one.
+ */
+process.env.E2E_PORT ??= execFileSync(process.execPath, [
+  "-e",
+  `const s = require("node:net").createServer().listen(0, "127.0.0.1", () => {
+    process.stdout.write(String(s.address().port));
+    s.close();
+  });`,
+]).toString();
+const BASE_URL = `http://127.0.0.1:${process.env.E2E_PORT}`;
+
+/** The id of the build in this folder; no other server has a page under it. */
+function readBuildId(): string {
+  try {
+    return fs.readFileSync(".next/BUILD_ID", "utf8").trim();
+  } catch {
+    throw new Error("There is no production build. Run `pnpm build` first.");
+  }
+}
 
 /**
  * Browser checks of the production build: run `pnpm build` first. The pages are
@@ -19,7 +41,7 @@ export default defineConfig({
     : "list",
   use: {
     ...devices["Desktop Chrome"],
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: BASE_URL,
     locale: "bg-BG",
     timezoneId: "Europe/Sofia",
     // Sections fade in on scroll; axe would measure the contrast halfway.
@@ -34,8 +56,9 @@ export default defineConfig({
     { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
-    command: `pnpm start --port ${PORT}`,
-    url: `http://localhost:${PORT}/robots.txt`,
+    command: `pnpm start --hostname 127.0.0.1 --port ${process.env.E2E_PORT}`,
+    // Only this build answers here, so another project's server is never tested.
+    url: `${BASE_URL}/_next/static/${readBuildId()}/_buildManifest.js`,
     reuseExistingServer: false,
   },
 });
