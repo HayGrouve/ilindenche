@@ -33,7 +33,15 @@ Deleting it from the site and from R2 is not enough: **it must leave the backup 
 
 If the same photo was uploaded under more than one name, add every name. The path of a folder stands for everything in it.
 
-Letter case, an encoded address, a missing `https://`, a comma or a `# note` after the path make no difference. A line that fits no file, now or in an earlier backup, is probably misspelt: both commands print a **WARNING** with it, and a restore refuses to write until it is corrected. The one exception is a photo that was gone before the first backup. If every such line is right, add `--allow-unmatched` to the restore.
+Letter case, an encoded address, a missing `https://`, a comma or a `# note` after the path make no difference. A line that fits no file, now or in an earlier backup, is probably misspelt: both commands print a **WARNING** with it, and a restore refuses to write until it is corrected.
+
+The one exception is a photo that was removed before the first backup, so no backup ever saw it. Check the spelling, then confirm the line once by ending it with `[confirmed]`:
+
+```text
+events/2030-01-01-primer/01.jpg [confirmed]
+```
+
+A confirmed line still keeps the photo out if it ever turns up; it is only no longer reported. `--allow-unmatched` lets a single restore go on without confirming.
 
 ## Restore
 

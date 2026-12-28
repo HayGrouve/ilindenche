@@ -1,5 +1,6 @@
 import type { Failure } from "./backup";
 import { hash, type BackupFolder } from "./folder";
+import { CONFIRM_ADVICE } from "./removal-list";
 import type { MediaStorage } from "./storage";
 
 export interface RestoreOptions {
@@ -60,7 +61,7 @@ export async function restoreMedia(
     throw new Error(
       `Nothing was restored. These lines of ${folder.removalListPath} fit no file, so a removed photo could come back:\n` +
         unmatchedLines.map((line) => `  ${line}\n`).join("") +
-        "Correct them. If each one is right and its file was never in a backup, add --allow-unmatched."
+        `Correct them. ${CONFIRM_ADVICE} To go on once without that, use --allow-unmatched.`
     );
   }
 

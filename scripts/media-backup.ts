@@ -10,6 +10,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { backupMedia, type Failure } from "./media-backup/backup";
 import { BackupFolder } from "./media-backup/folder";
+import { CONFIRM_ADVICE } from "./media-backup/removal-list";
 import { restoreMedia } from "./media-backup/restore";
 import { createS3Storage } from "./media-backup/storage";
 import { createR2Client } from "./r2-client";
@@ -36,6 +37,7 @@ function warnUnmatched(lines: readonly string[], folder: BackupFolder): void {
       "!!! If a line is misspelt, the removed photo is still copied and can come back:"
   );
   for (const line of lines) console.error(`!!!   ${line}`);
+  console.error(`!!! ${CONFIRM_ADVICE}`);
 }
 
 function openFolder(dir: string | undefined): BackupFolder {

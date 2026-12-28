@@ -6,11 +6,20 @@ export const REMOVAL_LIST_HEADER = `# Files removed on purpose. The backup never
 # brings them back. One per line: the path in the bucket or the full address.
 # The path of a folder stands for everything in it.
 # Copies made before a line was added must be deleted by hand; the backup lists them.
+# If the file was removed before the first backup, end the line with [confirmed].
 `;
+
+/**
+ * Ends a line whose file was never in a backup, so that it is not reported as a
+ * mistake. It may stand before or after a note. The line works as any other.
+ */
+export const CONFIRMED = "[confirmed]";
+export const CONFIRM_ADVICE = `If a file was removed before the first backup and its line is spelt right, add ${CONFIRMED} to the end of the line.`;
+const CONFIRMED_RE = /\s*\[confirmed\](?=\s*$|\s+#)/i;
 
 export interface RemovalList {
   has(key: string): boolean;
-  /** The lines that fit none of these files: probably a mistake in the line. */
+  /** Unconfirmed lines that fit none of these files: probably misspelt. */
   unmatched(keys: Iterable<string>): string[];
 }
 
@@ -67,11 +76,11 @@ export function parseRemovalList(text: string): RemovalList {
     .map((line) => line.replace(/^\ufeff/, "").trim())
     .filter((line) => line && !line.startsWith("#"))
     .map((line) => {
-      const paths = readLine(line);
+      const paths = readLine(line.replace(CONFIRMED_RE, ""));
       if (!paths.every(isSafeKey) || line.includes("*")) {
         throw new Error(`Unreadable line in the removal list: ${line}`);
       }
-      return { line, paths };
+      return { line, paths, confirmed: CONFIRMED_RE.test(line) };
     });
   const fits = (paths: readonly string[], key: string) =>
     paths.some((path) => key === path || key.startsWith(`${path}/`));
@@ -83,7 +92,10 @@ export function parseRemovalList(text: string): RemovalList {
     unmatched(keys) {
       const folded = [...keys].map(fold);
       return lines
-        .filter(({ paths }) => !folded.some((key) => fits(paths, key)))
+        .filter(
+          ({ paths, confirmed }) =>
+            !confirmed && !folded.some((key) => fits(paths, key))
+        )
         .map(({ line }) => line);
     },
   };

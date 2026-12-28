@@ -283,6 +283,45 @@ describe("the removal list", () => {
     expect(s3.writes).toEqual(["documents/plan.pdf", "events/a/02.jpg"]);
   });
 
+  it.each([
+    "events/b/09.jpg [confirmed]",
+    "events/b/09.jpg [Confirmed]  # махната през 2025 г.",
+    "events/b/09.jpg # махната през 2025 г. [confirmed]",
+    "https://media.example.bg/events/b/09.jpg, [confirmed]",
+  ])("is quiet about the confirmed line %j, which still blocks the file", async (line) => {
+    await backup();
+    onRemovalList(line);
+    expect((await backup()).unmatchedLines).toEqual([]);
+
+    s3.files.delete("events/a/01.jpg");
+    const options = { apply: true, includeGone: true };
+    const quiet = await restoreMedia(storageOf(s3), folder, options);
+    expect(quiet).toMatchObject({ restored: ["events/a/01.jpg"], unmatchedLines: [] });
+
+    // Should the file ever turn up, it is neither copied nor restored.
+    s3.set("events/b/09.jpg", "removed");
+    const { copied, removedInBucket } = await backup();
+    expect({ copied, removedInBucket }).toEqual({
+      copied: [],
+      removedInBucket: ["events/b/09.jpg"],
+    });
+    folder.store("events/b/09.jpg", Buffer.from("removed"), new Date());
+    s3.files.delete("events/b/09.jpg");
+    const later = await restoreMedia(storageOf(s3), folder, options);
+    expect(later.removed).toEqual(["events/b/09.jpg"]);
+    expect(s3.files.has("events/b/09.jpg")).toBe(false);
+  });
+
+  it("confirms only the line that says so, and says how", async () => {
+    await backup();
+    onRemovalList("events/b/08.jpg", "events/b/09.jpg [confirmed]", "events/b/10.jpg [confirm]");
+    const lines = ["events/b/08.jpg", "events/b/10.jpg [confirm]"];
+    expect((await backup()).unmatchedLines).toEqual(lines);
+    await expect(restoreMedia(storageOf(s3), folder, { apply: true })).rejects.toThrow(
+      /add \[confirmed\] to the end of the line/
+    );
+  });
+
   it.each(["before", "after"])(
     "knows a line for good when it was added %s the first backup",
     async (when) => {
