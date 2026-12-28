@@ -18,7 +18,7 @@ The folder is `~/backups/ilindenche-media`; `--dir=<folder>` or `MEDIA_BACKUP_DI
 |---|---|
 | `files/` | The files, with the same paths as in the bucket |
 | `previous/` | Older versions of files that were replaced |
-| `index.json` | Size, checksum and type of each file |
+| `index.json` | Size, checksum and type of each file. If it is lost, the next backup or restore makes the entries again from `files/`, but cannot tell whether those copies are intact |
 | `removed.txt` | The removal list (below) |
 
 ## A photo removed for privacy
@@ -31,21 +31,29 @@ Deleting it from the site and from R2 is not enough: **it must leave the backup 
 4. Delete those copies by hand, here and on every other disk that holds the backup, and copy the new `removed.txt` there.
 5. Run `pnpm media:backup` again. It should list nothing under "On the removal list".
 
-If the same photo was uploaded under more than one name, add every name.
+If the same photo was uploaded under more than one name, add every name. The path of a folder stands for everything in it.
+
+Letter case, an encoded address, a missing `https://`, a comma or a `# note` after the path make no difference. A line that fits no file, now or in an earlier backup, is probably misspelt: both commands print a **WARNING** with it, and a restore refuses to write until it is corrected. The one exception is a photo that was gone before the first backup. If every such line is right, add `--allow-unmatched` to the restore.
 
 ## Restore
 
 ```bash
-pnpm media:restore                    # shows what would happen, writes nothing
-pnpm media:restore --apply            # uploads what is missing
+pnpm media:restore                          # shows what differs, writes nothing
+pnpm media:restore --include-gone           # shows what would be uploaded
+pnpm media:restore --include-gone --apply   # uploads it
 ```
 
-A restore needs a token that can write. It checks each copy before the upload and each file after it, and never deletes anything from the bucket. Three kinds of files are left alone and listed:
+A restore needs a token that can write. It checks each copy before the upload and each file after it, and never deletes anything from the bucket. It cannot know whether a file was lost or deleted on purpose, so it lists these groups and leaves them alone until you ask:
 
-- **On the removal list.** No option brings these back.
-- **Gone from the bucket before the last backup.** Staff probably deleted them on purpose. Read the list, add anything removed for privacy to `removed.txt`, and only then use `--include-gone`.
-- **Different in the bucket.** `--overwrite` replaces them with the copy, for the whole bucket or, with `--prefix=events/2030-01-01-primer/`, for one folder. The version in the bucket is lost unless you run a backup first.
+| Listed as | Brought back by |
+|---|---|
+| Deleted from the bucket since the last backup | `--include-gone` |
+| Already gone from the bucket at the last backup, so probably deleted on purpose | `--include-gone`, unless `--only-recent` is there too |
+| Different in the bucket. The version there is lost, unless you run a backup first | `--overwrite` |
+| On the removal list | nothing |
+
+Before `--include-gone`, read both lists and add anything removed for privacy to `removed.txt`. If the bucket was lost, `--include-gone --only-recent` brings back what it held at the last backup. `--prefix=events/2030-01-01-primer/` limits a restore to one folder.
 
 To bring back an older version, copy it from `previous/` and upload it in the CMS.
 
-**To practise**, create an empty bucket, set `S3_BUCKET` to its name for one command (`S3_BUCKET=<name> pnpm media:restore --apply`), look at the result and delete the bucket. `tests/media-backup.test.ts` runs the same steps against a bucket in memory.
+**To practise**, create an empty bucket, set `S3_BUCKET` to its name for one command (`S3_BUCKET=<name> pnpm media:restore --include-gone --apply`), look at the result and delete the bucket. `tests/media-backup.test.ts` runs the same steps against a bucket in memory.

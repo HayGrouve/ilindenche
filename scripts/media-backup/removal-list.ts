@@ -4,14 +4,14 @@
  */
 export const REMOVAL_LIST_HEADER = `# Files removed on purpose. The backup never copies them and a restore never
 # brings them back. One per line: the path in the bucket or the full address.
-# A line that ends in / stands for a whole folder.
+# The path of a folder stands for everything in it.
 # Copies made before a line was added must be deleted by hand; the backup lists them.
 `;
 
 export interface RemovalList {
-  /** Paths as in the bucket; a folder ends in `/`. */
-  entries: readonly string[];
   has(key: string): boolean;
+  /** The lines that fit none of these files: probably a mistake in the line. */
+  unmatched(keys: Iterable<string>): string[];
 }
 
 /** True for a path that stays inside the folder it is joined to. */
@@ -23,34 +23,68 @@ export function isSafeKey(key: string): boolean {
   );
 }
 
-/**
- * Stops on a line it cannot read: a skipped line would let a removed photo back
- * in without anyone noticing.
- */
+/** One form for every spelling of a name: „й“ can be one character or two. */
+const fold = (text: string) => text.normalize("NFC").toLowerCase().normalize("NFC");
+
+function decode(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
+/** The paths a line may mean, so that any usual way to write an address works. */
+function readLine(line: string): string[] {
+  const text = line
+    .replace(/[\u200b-\u200d\u2060\ufeff]/g, "")
+    .replace(/\s+#.*$/, "")
+    .trim()
+    .replace(/[,;]+$/, "")
+    .replace(/^["'`<„“”]+|["'`>“”]+$/g, "")
+    .replace(/[,;]+$/, "")
+    .trim();
+  const address = text.replace(/^(https?:)?\/\//i, "");
+  const [host, ...rest] = address.split("/");
+  const forms = [address];
+  // „media.example.bg/…“: no folder in the bucket looks like a domain.
+  if (rest.length > 0 && /^[^\s/]+\.[a-z]{2,}(:\d+)?$/i.test(host)) {
+    forms.push(rest.join("/"));
+  }
+  return [
+    ...new Set(
+      forms
+        .flatMap((form) => [form, form.replace(/[?#].*$/, "")])
+        .flatMap((form) => [form, decode(form)])
+        .map((form) => fold(form.replace(/^\/+|\/+$/g, "")))
+    ),
+  ];
+}
+
 export function parseRemovalList(text: string): RemovalList {
-  const entries = text
+  const lines = text
     .split(/\r?\n/)
-    .map((line) => line.trim())
+    .map((line) => line.replace(/^\ufeff/, "").trim())
     .filter((line) => line && !line.startsWith("#"))
     .map((line) => {
-      let key = line;
-      try {
-        if (/^https?:\/\//i.test(line)) {
-          key = decodeURIComponent(new URL(line).pathname);
-        }
-      } catch {
+      const paths = readLine(line);
+      if (!paths.every(isSafeKey) || line.includes("*")) {
         throw new Error(`Unreadable line in the removal list: ${line}`);
       }
-      key = key.replace(/^\/+/, "");
-      if (!isSafeKey(key.replace(/\/$/, "")) || key.includes("*")) {
-        throw new Error(`Unreadable line in the removal list: ${line}`);
-      }
-      return key;
+      return { line, paths };
     });
-  const files = new Set(entries);
-  const folders = entries.filter((entry) => entry.endsWith("/"));
+  const fits = (paths: readonly string[], key: string) =>
+    paths.some((path) => key === path || key.startsWith(`${path}/`));
   return {
-    entries,
-    has: (key) => files.has(key) || folders.some((folder) => key.startsWith(folder)),
+    has(key) {
+      const folded = fold(key);
+      return lines.some(({ paths }) => fits(paths, folded));
+    },
+    unmatched(keys) {
+      const folded = [...keys].map(fold);
+      return lines
+        .filter(({ paths }) => !folded.some((key) => fits(paths, key)))
+        .map(({ line }) => line);
+    },
   };
 }

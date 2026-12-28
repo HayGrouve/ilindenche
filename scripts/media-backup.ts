@@ -2,7 +2,8 @@
  * Backup and restore of the photo storage: see `docs/MEDIA-BACKUP.md`.
  *
  *   pnpm media:backup  [--dir=<folder>]
- *   pnpm media:restore [--dir=<folder>] [--prefix=<path>] [--include-gone] [--overwrite] [--apply]
+ *   pnpm media:restore [--dir=<folder>] [--prefix=<path>] [--include-gone [--only-recent]]
+ *                      [--overwrite] [--allow-unmatched] [--apply]
  */
 import os from "node:os";
 import path from "node:path";
@@ -28,6 +29,15 @@ function printFailures(failures: readonly Failure[]): void {
   if (failures.length > 0) process.exitCode = 1;
 }
 
+function warnUnmatched(lines: readonly string[], folder: BackupFolder): void {
+  if (lines.length === 0) return;
+  console.error(
+    `\n!!! WARNING: ${lines.length} line(s) of ${folder.removalListPath} fit no file.\n` +
+      "!!! If a line is misspelt, the removed photo is still copied and can come back:"
+  );
+  for (const line of lines) console.error(`!!!   ${line}`);
+}
+
 function openFolder(dir: string | undefined): BackupFolder {
   const chosen = dir || process.env.MEDIA_BACKUP_DIR?.trim() || DEFAULT_DIR;
   const folder = new BackupFolder(path.resolve(chosen.replace(/^~(?=\/|$)/, os.homedir())));
@@ -48,6 +58,7 @@ async function backup(args: string[]): Promise<void> {
     `Copied ${result.copied.length}, unchanged ${result.unchanged}. ` +
       `The backup in ${folder.root} holds ${result.files} files, ${megabytes(result.bytes)}.`
   );
+  printList("Added to the index from the files on the disk", result.reindexed);
   printList("No longer in the bucket, kept here", result.gone);
   printList(
     "On the removal list but still in the bucket: delete them there",
@@ -57,6 +68,7 @@ async function backup(args: string[]): Promise<void> {
     "On the removal list but still on this computer: delete them by hand",
     result.removedOnDisk
   );
+  warnUnmatched(result.unmatchedLines, folder);
   printFailures(result.failures);
 }
 
@@ -69,25 +81,35 @@ async function restore(args: string[]): Promise<void> {
       apply: { type: "boolean" },
       overwrite: { type: "boolean" },
       "include-gone": { type: "boolean" },
+      "only-recent": { type: "boolean" },
+      "allow-unmatched": { type: "boolean" },
     },
   });
-  const result = await restoreMedia(openStorage(), openFolder(values.dir), {
+  const folder = openFolder(values.dir);
+  const result = await restoreMedia(openStorage(), folder, {
     apply: values.apply,
     overwrite: values.overwrite,
     includeGone: values["include-gone"],
+    onlyRecent: values["only-recent"],
+    allowUnmatched: values["allow-unmatched"],
     prefix: values.prefix,
   });
   printList(values.apply ? "Restored" : "Would be restored", result.restored);
   printList("Different in the bucket, left alone (--overwrite replaces them)", result.different);
   printList(
-    "Gone before the last backup, left alone (--include-gone brings them back)",
-    result.gone
+    "Deleted from the bucket since the last backup, left alone (--include-gone brings them back)",
+    result.goneRecently
+  );
+  printList(
+    "Already gone from the bucket at the last backup, left alone (--include-gone without --only-recent brings them back)",
+    result.goneBefore
   );
   printList("On the removal list, never restored", result.removed);
+  warnUnmatched(result.unmatchedLines, folder);
   printFailures(result.failures);
   console.log(
     `\n${result.same} files are already the same.` +
-      (values.apply ? "" : " Dry run: nothing was written. Add --apply to restore.")
+      (values.apply ? "" : " Dry run: nothing was written. Add --apply to restore what is listed under „Would be restored“.")
   );
 }
 

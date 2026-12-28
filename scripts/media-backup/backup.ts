@@ -16,6 +16,10 @@ export interface BackupResult {
   removedInBucket: string[];
   /** Paths on this computer that should be deleted by hand. */
   removedOnDisk: string[];
+  /** Lines of the removal list that fit no file, now or before. */
+  unmatchedLines: string[];
+  /** On this computer but not in the index, so added to it. */
+  reindexed: string[];
   failures: Failure[];
   files: number;
   bytes: number;
@@ -50,6 +54,7 @@ export async function backupMedia(
   folder.prepare();
   const removed = folder.readRemovalList();
   const index: BackupIndex = folder.readIndex();
+  const reindexed = folder.addMissingEntries(index);
   const remote = await storage.list();
   if (remote.length === 0 && Object.keys(index).length > 0) {
     throw new Error(
@@ -63,32 +68,33 @@ export async function backupMedia(
     gone: [],
     removedInBucket: [],
     removedOnDisk: [],
+    unmatchedLines: [],
+    reindexed,
     failures: [],
     files: 0,
     bytes: 0,
   };
-
-  for (const key of Object.keys(index)) {
-    if (removed.has(key)) delete index[key];
-  }
 
   const present = new Set<string>();
   for (const file of remote) {
     const { key } = file;
     if (key.endsWith("/") && file.size === 0) continue; // a folder's own marker
     present.add(key);
-    if (removed.has(key)) {
-      result.removedInBucket.push(key);
-      continue;
-    }
     if (!isSafeKey(key)) {
       result.failures.push({ key, reason: "The name cannot be used as a path." });
+      continue;
+    }
+    if (removed.has(key)) {
+      result.removedInBucket.push(key);
+      // Remembered, so that the line still fits a file after this one is deleted.
+      index[key] ??= { size: file.size, sha256: "", etag: file.etag };
       continue;
     }
     try {
       const known = index[key];
       if (
         known &&
+        !known.rebuilt &&
         known.etag === file.etag &&
         known.size === file.size &&
         folder.readVerified(key, known)
@@ -115,6 +121,8 @@ export async function backupMedia(
 
   for (const [key, entry] of Object.entries(index)) {
     if (present.has(key)) continue;
+    // Stays in the index, as proof that the line on the list fits a file.
+    if (removed.has(key)) continue;
     entry.goneSince ??= now.toISOString();
     result.gone.push(key);
     if (!folder.readVerified(key, entry)) {
@@ -127,7 +135,13 @@ export async function backupMedia(
   folder.writeIndex(index);
 
   result.removedOnDisk = folder.findRemoved(removed);
-  result.files = Object.keys(index).length;
-  result.bytes = Object.values(index).reduce((sum, entry) => sum + entry.size, 0);
+  result.unmatchedLines = removed.unmatched([
+    ...remote.map(({ key }) => key),
+    ...Object.keys(index),
+    ...folder.allKeys(),
+  ]);
+  const kept = Object.entries(index).filter(([key]) => !removed.has(key));
+  result.files = kept.length;
+  result.bytes = kept.reduce((sum, [, entry]) => sum + entry.size, 0);
   return result;
 }

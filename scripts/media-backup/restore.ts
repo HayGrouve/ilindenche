@@ -5,10 +5,14 @@ import type { MediaStorage } from "./storage";
 export interface RestoreOptions {
   /** Without it nothing is written. */
   apply?: boolean;
-  /** Also replace files that differ in the bucket. */
-  overwrite?: boolean;
-  /** Also bring back files that were gone from the bucket at the last backup. */
+  /** Bring back files that are not in the bucket. */
   includeGone?: boolean;
+  /** Of those, only the ones that were still there at the last backup. */
+  onlyRecent?: boolean;
+  /** Replace files that differ in the bucket. */
+  overwrite?: boolean;
+  /** Go on although lines of the removal list fit no file. */
+  allowUnmatched?: boolean;
   /** Only files whose path starts with this. */
   prefix?: string;
 }
@@ -19,14 +23,22 @@ export interface RestoreResult {
   same: number;
   /** Left alone: the bucket has another version. */
   different: string[];
+  /** Left alone: in the bucket at the last backup, but not now. */
+  goneRecently: string[];
   /** Left alone: already gone from the bucket at the last backup. */
-  gone: string[];
+  goneBefore: string[];
   /** Left alone: on the removal list. */
   removed: string[];
+  /** Lines of the removal list that fit no file, now or before. */
+  unmatchedLines: string[];
   failures: Failure[];
 }
 
-/** Puts files from the backup back in the bucket. Never deletes anything there. */
+/**
+ * Puts files from the backup back in the bucket. Never deletes anything there.
+ * Nobody can tell a lost file from one that staff deleted on purpose, so both
+ * kinds are only listed until they are asked for.
+ */
 export async function restoreMedia(
   storage: MediaStorage,
   folder: BackupFolder,
@@ -34,16 +46,32 @@ export async function restoreMedia(
 ): Promise<RestoreResult> {
   const removed = folder.readRemovalList();
   const index = folder.readIndex();
+  folder.addMissingEntries(index);
   if (Object.keys(index).length === 0) {
     throw new Error(`There is no backup in ${folder.root}.`);
   }
   const remote = new Map((await storage.list()).map((file) => [file.key, file]));
+  const unmatchedLines = removed.unmatched([
+    ...remote.keys(),
+    ...Object.keys(index),
+    ...folder.allKeys(),
+  ]);
+  if (options.apply && !options.allowUnmatched && unmatchedLines.length > 0) {
+    throw new Error(
+      `Nothing was restored. These lines of ${folder.removalListPath} fit no file, so a removed photo could come back:\n` +
+        unmatchedLines.map((line) => `  ${line}\n`).join("") +
+        "Correct them. If each one is right and its file was never in a backup, add --allow-unmatched."
+    );
+  }
+
   const result: RestoreResult = {
     restored: [],
     same: 0,
     different: [],
-    gone: [],
+    goneRecently: [],
+    goneBefore: [],
     removed: [],
+    unmatchedLines,
     failures: [],
   };
 
@@ -54,12 +82,15 @@ export async function restoreMedia(
       continue;
     }
     const current = remote.get(key);
-    if (current && current.size === entry.size && current.etag === entry.etag) {
+    if (!current) {
+      // With a rebuilt index nobody knows when the file went.
+      const before = Boolean(entry.goneSince || entry.rebuilt);
+      if (!options.includeGone || (before && options.onlyRecent)) {
+        (before ? result.goneBefore : result.goneRecently).push(key);
+        continue;
+      }
+    } else if (current.size === entry.size && current.etag === entry.etag) {
       result.same += 1;
-      continue;
-    }
-    if (!current && entry.goneSince && !options.includeGone) {
-      result.gone.push(key);
       continue;
     }
     const body = folder.readVerified(key, entry);

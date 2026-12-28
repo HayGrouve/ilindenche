@@ -60,7 +60,7 @@ pnpm tina:dev
 | `pnpm migrate:content` | Re-run live content migration scraper from `ilindenche.net` |
 | `pnpm r2:upload` | Upload staged media in `scripts/media-manifest.json` to Cloudflare R2 (`--dry-run` / `--patch-content`) |
 | `pnpm media:backup` | Copy new and changed files from R2 to a folder outside the repo ([guide](./docs/MEDIA-BACKUP.md)) |
-| `pnpm media:restore` | Put missing files back in R2; a dry run unless `--apply` is given |
+| `pnpm media:restore` | List files missing from R2 and put back the ones you ask for; a dry run unless `--apply` is given |
 
 ## Environment Variables
 

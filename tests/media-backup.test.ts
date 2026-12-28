@@ -196,29 +196,112 @@ describe("the removal list", () => {
     onRemovalList("https://media.example.bg/events/a/01.jpg");
     const result = await backup();
     expect(result.removedInBucket).toEqual(["events/a/01.jpg"]);
-    expect(result.removedOnDisk).toEqual([
-      path.join(folder.root, "files/events/a/01.jpg"),
-      path.join(folder.root, "previous/events/a/01.jpg"),
-    ]);
+    expect(result.removedOnDisk).toHaveLength(2);
+    expect(result.removedOnDisk[0]).toBe(folder.filePath("events/a/01.jpg"));
+    expect(result.removedOnDisk[1]).toContain("/previous/events/a/01.jpg/");
 
-    for (const copy of result.removedOnDisk) fs.rmSync(copy, { recursive: true });
+    for (const copy of result.removedOnDisk) fs.rmSync(copy);
     const after = await backup();
     expect(after).toMatchObject({ copied: [], removedOnDisk: [], failures: [], files: 2 });
   });
 
-  it("reads paths, addresses, folders and comments", () => {
-    const list = parseRemovalList(
-      "# note\r\n\r\n/events/a/01.jpg\r\nhttps://x.bg/albums/%D0%B0.jpg?v=1\nprojects/old/\n"
-    );
-    expect(list.entries).toEqual(["events/a/01.jpg", "albums/а.jpg", "projects/old/"]);
-    expect(list.has("projects/old/1.jpg")).toBe(true);
-    expect(list.has("projects/older.jpg")).toBe(false);
-    expect(list.has("events/a/01.jpg.webp")).toBe(false);
+  const FILE = "events/Празник/Снимка й.JPG";
+  const COMPOSED = "Снимка й";
+  const DECOMPOSED = COMPOSED.normalize("NFD");
+
+  it.each([
+    ["the path", FILE],
+    ["a slash in front", `/${FILE}`],
+    ["another letter case", "EVENTS/празник/снимка Й.jpg"],
+    ["an address", `https://media.example.bg/${FILE}`],
+    ["an address without https://", `media.example.bg/${FILE}`],
+    ["an address with // only", `//media.example.bg/${FILE}`],
+    ["a storage address", `pub-0a1b.r2.dev/${FILE}?v=2#top`],
+    ["an encoded address", `https://media.example.bg/${encodeURI(FILE)}`],
+    ["an encoded path", encodeURI(FILE)],
+    ["an encoded address without https://", `media.example.bg/${encodeURI(FILE)}`],
+    ["„й“ as two characters", FILE.replace(COMPOSED, DECOMPOSED)],
+    ["„й“ as two characters, encoded", encodeURI(FILE.normalize("NFD"))],
+    ["the folder", "events/Празник/"],
+    ["the folder without a slash", "events/Празник"],
+    ["a comma after it", `${FILE},`],
+    ["a note after it", `${FILE}  # оттеглено съгласие`],
+    ["a comma and a note", `${FILE}, # note`],
+    ["quotes", `„${FILE}“`],
+    ["straight quotes and a comma", `"${FILE}",`],
+    ["spaces and an invisible character", ` \u200b${FILE}\u00a0`],
+    ["a byte order mark", `\ufeff${FILE}`],
+  ])("keeps a photo out when the line is %s", async (_name, line) => {
+    s3.set(FILE, "removed");
+    await backup();
+    onRemovalList(line);
+    s3.files.clear();
+    const result = await restoreMedia(storageOf(s3), folder, {
+      apply: true,
+      includeGone: true,
+      overwrite: true,
+    });
+    expect(result).toMatchObject({ removed: [FILE], unmatchedLines: [], failures: [] });
+    expect(s3.files.has(FILE)).toBe(false);
+    expect(s3.files.size).toBe(3);
   });
 
-  it.each(["events/*.jpg", "../x", "/", "https://x.bg/%E0%A4%A", "a//b"])(
+  it("fits a file whose name in the bucket has „й“ as two characters", () => {
+    const list = parseRemovalList(FILE);
+    expect(list.has(FILE.normalize("NFD"))).toBe(true);
+  });
+
+  it("does not reach other files with a similar name", () => {
+    const list = parseRemovalList("# note\r\n\r\nprojects/old/\r\nevents/a/01.jpg\n");
+    expect(list.has("projects/old/1.jpg")).toBe(true);
+    expect(list.has("projects/older.jpg")).toBe(false);
+    expect(list.has("projects/old.jpg")).toBe(false);
+    expect(list.has("events/a/01.jpg.webp")).toBe(false);
+    expect(list.has("events/a/011.jpg")).toBe(false);
+  });
+
+  it.each(["events/*.jpg", "../x", "/", "https://x.bg/", "a//b", "a/%2e%2e/b", '","'])(
     "stops on the line %j instead of skipping it",
     (line) => expect(() => parseRemovalList(line)).toThrow(/Unreadable line/)
+  );
+
+  it("reports a line that fits no file, and then restores nothing", async () => {
+    await backup();
+    onRemovalList("events/a/01.jpg", "events/a/O2.jpg", "events/b (стари)");
+    const lines = ["events/a/O2.jpg", "events/b (стари)"];
+    expect((await backup()).unmatchedLines).toEqual(lines);
+
+    s3.files.clear();
+    const options = { apply: true, includeGone: true };
+    expect((await restoreMedia(storageOf(s3), folder)).unmatchedLines).toEqual(lines);
+    await expect(restoreMedia(storageOf(s3), folder, options)).rejects.toThrow(
+      /Nothing was restored[^]*events\/a\/O2\.jpg\n[^]*events\/b \(стари\)/
+    );
+    expect(s3.writes).toEqual([]);
+
+    await restoreMedia(storageOf(s3), folder, { ...options, allowUnmatched: true });
+    expect(s3.writes).toEqual(["documents/plan.pdf", "events/a/02.jpg"]);
+  });
+
+  it.each(["before", "after"])(
+    "knows a line for good when it was added %s the first backup",
+    async (when) => {
+      if (when === "after") await backup();
+      fs.mkdirSync(folder.root, { recursive: true });
+      onRemovalList("events/a/01.jpg");
+      const { removedOnDisk } = await backup();
+      for (const copy of removedOnDisk) fs.rmSync(copy);
+      s3.files.delete("events/a/01.jpg");
+      for (let run = 0; run < 2; run += 1) {
+        expect(await backup()).toMatchObject({
+          unmatchedLines: [],
+          removedOnDisk: [],
+          gone: [],
+          failures: [],
+          files: 2,
+        });
+      }
+    }
   );
 
   it("must be there for an existing backup", async () => {
@@ -231,11 +314,60 @@ describe("the removal list", () => {
   });
 });
 
+describe("a lost index", () => {
+  const loseIndex = () => fs.rmSync(path.join(folder.root, "index.json"));
+
+  it("is made again from the files on the disk", async () => {
+    await backup();
+    const before = folder.readIndex();
+    s3.files.delete("events/a/02.jpg");
+    loseIndex();
+
+    const result = await backup();
+    expect(result.reindexed).toHaveLength(3);
+    expect(result).toMatchObject({ gone: ["events/a/02.jpg"], failures: [], files: 3 });
+    const after = folder.readIndex();
+    // What the bucket still has is read again, so its details are complete.
+    expect(after["events/a/01.jpg"]).toEqual(before["events/a/01.jpg"]);
+    expect(after["events/a/02.jpg"]).toMatchObject({ contentType: "image/jpeg" });
+    expect(fs.existsSync(path.join(folder.root, "previous"))).toBe(false);
+    expect((await backup()).reindexed).toEqual([]);
+  });
+
+  it("does not stop a restore", async () => {
+    await backup();
+    loseIndex();
+    s3.files.clear();
+    const dry = await restoreMedia(storageOf(s3), folder);
+    expect(dry.goneBefore).toHaveLength(3);
+    const options = { apply: true, includeGone: true };
+    const result = await restoreMedia(storageOf(s3), folder, options);
+    expect(result).toMatchObject({ failures: [] });
+    expect(s3.text("documents/plan.pdf")).toBe("plan");
+    expect(s3.files.get("documents/plan.pdf")?.type).toBe("application/pdf");
+  });
+
+  it("still keeps removed photos out", async () => {
+    await backup();
+    onRemovalList("events/a/01.jpg");
+    loseIndex();
+    expect((await backup()).removedOnDisk).toEqual([folder.filePath("events/a/01.jpg")]);
+  });
+
+  it("stops on an index it cannot read", async () => {
+    await backup();
+    fs.writeFileSync(path.join(folder.root, "index.json"), "{");
+    await expect(backup()).rejects.toThrow(/index\.json is damaged/);
+  });
+});
+
 describe("media restore", () => {
+  const all = { apply: true, includeGone: true };
+
   it("writes nothing without `apply`", async () => {
     await backup();
     s3.files.clear();
-    const result = await restoreMedia(storageOf(s3), folder);
+    const result = await restoreMedia(storageOf(s3), folder, { includeGone: true });
     expect(result.restored).toHaveLength(3);
     expect(s3.writes).toEqual([]);
   });
@@ -246,26 +378,38 @@ describe("media restore", () => {
     onRemovalList("events/a/02.jpg");
     s3 = new FakeS3();
 
-    const result = await restoreMedia(storageOf(s3), folder, { apply: true });
+    const result = await restoreMedia(storageOf(s3), folder, all);
     expect(result).toMatchObject({ removed: ["events/a/02.jpg"], failures: [] });
     original.delete("events/a/02.jpg");
     // The same content, type and cache time.
     expect(new Map([...s3.files].sort())).toEqual(new Map([...original].sort()));
-    expect((await restoreMedia(storageOf(s3), folder)).restored).toEqual([]);
+    expect(await restoreMedia(storageOf(s3), folder)).toMatchObject({
+      same: 2,
+      goneRecently: [],
+      goneBefore: [],
+    });
   });
 
-  it("does not bring back what staff deleted, unless asked to", async () => {
+  it("does not bring back deleted files on its own, and tells when they went", async () => {
     await backup();
     s3.files.delete("events/a/02.jpg");
     await backup();
-    s3.files.delete("events/a/01.jpg"); // lost after the last backup
+    s3.files.delete("events/a/01.jpg");
 
     const result = await restoreMedia(storageOf(s3), folder, { apply: true });
-    expect(result.restored).toEqual(["events/a/01.jpg"]);
-    expect(result.gone).toEqual(["events/a/02.jpg"]);
-    expect(s3.files.has("events/a/02.jpg")).toBe(false);
+    expect(result).toMatchObject({
+      restored: [],
+      goneRecently: ["events/a/01.jpg"],
+      goneBefore: ["events/a/02.jpg"],
+    });
+    expect(s3.writes).toEqual([]);
 
-    await restoreMedia(storageOf(s3), folder, { apply: true, includeGone: true });
+    const recent = await restoreMedia(storageOf(s3), folder, { ...all, onlyRecent: true });
+    expect(recent).toMatchObject({
+      restored: ["events/a/01.jpg"],
+      goneBefore: ["events/a/02.jpg"],
+    });
+    await restoreMedia(storageOf(s3), folder, all);
     expect(s3.text("events/a/02.jpg")).toBe("two");
   });
 
@@ -283,7 +427,7 @@ describe("media restore", () => {
   it("can be limited to one folder", async () => {
     await backup();
     s3.files.clear();
-    await restoreMedia(storageOf(s3), folder, { apply: true, prefix: "events/" });
+    await restoreMedia(storageOf(s3), folder, { ...all, prefix: "events/" });
     expect([...s3.files.keys()]).toEqual(["events/a/01.jpg", "events/a/02.jpg"]);
   });
 
@@ -292,7 +436,7 @@ describe("media restore", () => {
     fs.writeFileSync(folder.filePath("events/a/01.jpg"), "bad");
     s3.files.clear();
     s3.dropWrites = true;
-    const result = await restoreMedia(storageOf(s3), folder, { apply: true });
+    const result = await restoreMedia(storageOf(s3), folder, all);
     expect(result.restored).toEqual([]);
     expect(result.failures).toHaveLength(3);
     expect(s3.writes).not.toContain("events/a/01.jpg");
