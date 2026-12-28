@@ -63,7 +63,7 @@ pnpm tina:dev
 
 Copy `.env.example` to `.env.local` and populate when enabling TinaCloud and Cloudflare R2:
 
-- `NEXT_PUBLIC_TINA_CLIENT_ID`, `TINA_TOKEN` — TinaCloud project credentials (register the kindergarten as Owner / Seat 1 first; see ADR-0001).
+- `NEXT_PUBLIC_TINA_CLIENT_ID`, `TINA_TOKEN` — TinaCloud project credentials.
 - `TINA_SEARCH_TOKEN` — TinaCloud search index token; without it the CMS lists have no search box, and a wrong value fails `pnpm tina:build`.
 - `S3_BUCKET`, `S3_REGION` (`auto`), `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` — Cloudflare R2 bucket credentials.
 - `NEXT_PUBLIC_S3_CDN_URL` — Public R2 URL: use `https://pub-<id>.r2.dev` during zero-DNS staging, then switch to `https://media.ilindenche.net` on launch day.
