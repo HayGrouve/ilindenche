@@ -19,6 +19,7 @@ import {
   type DocumentCategory,
   type GroupTeacher,
 } from "../src/lib/types";
+import { buildManifestAssets, readMediaManifest } from "./media-manifest";
 
 const LIVE_ORIGIN = "https://ilindenche.net";
 const MEDIA_CDN = (
@@ -567,15 +568,6 @@ const EVENT_SPECS: readonly EventMigrationSpec[] = [
   },
 ];
 
-/** Photos of the current manifest. `null` when there is no manifest yet. */
-function readRecordedAssetIds(): ReadonlySet<string> | null {
-  if (!fs.existsSync(MANIFEST_PATH)) return null;
-  const manifest = JSON.parse(
-    fs.readFileSync(MANIFEST_PATH, "utf8")
-  ) as MediaManifest;
-  return new Set(manifest.assets.map((asset) => asset.id));
-}
-
 async function migrateEvents(
   homeCovers: Record<string, string>,
   manifestAssets: MediaAssetEntry[]
@@ -604,7 +596,6 @@ async function migrateEvents(
   const eventsDir = path.join(CONTENT_DIR, "events");
   ensureDir(eventsDir);
 
-  const recordedIds = readRecordedAssetIds();
   for (const spec of EVENT_SPECS) {
     const html = await fetchText(spec.legacyPath);
     const chunk = extractMainChunk(html);
@@ -653,13 +644,10 @@ async function migrateEvents(
     }
 
     eventPhotos.forEach((photo, idx) => {
-      const id = `event-${spec.slug}-${String(idx + 1).padStart(2, "0")}`;
-      // A photo taken out of the manifest stays out when this runs again.
-      if (recordedIds && !recordedIds.has(id)) return;
       const ext = extFromUrl(photo.url);
       const r2Key = `events/${spec.slug}/${String(idx + 1).padStart(2, "0")}${ext}`;
       manifestAssets.push({
-        id,
+        id: `event-${spec.slug}-${String(idx + 1).padStart(2, "0")}`,
         kind: "event-photo",
         sourceUrl: photo.url,
         r2Key,
@@ -2024,6 +2012,9 @@ async function migrateEvergreenPages(): Promise<number> {
 // ---------------------------------------------------------------------------
 
 async function main(): Promise<void> {
+  // First of all, so that nothing is written when it is missing.
+  const recorded = readMediaManifest(MANIFEST_PATH);
+
   console.log("Fetching homepage for event cover mapping...");
   const homeHtml = await fetchText("/");
   const homeCovers: Record<string, string> = {};
@@ -2064,24 +2055,7 @@ async function main(): Promise<void> {
     generatedAt: new Date().toISOString(),
     sourceOrigin: LIVE_ORIGIN,
     mediaCdnUrl: MEDIA_CDN,
-    summary: {
-      totalAssets: manifestAssets.length,
-      legacyDownloads: manifestAssets.filter(
-        (a) => a.legacyDownloadId !== undefined
-      ).length,
-      legacyUploads: manifestAssets.filter((a) =>
-        a.sourceUrl.includes("/uploads/") && a.kind === "document"
-      ).length,
-      googleDrivePdfs: manifestAssets.filter((a) =>
-        a.sourceUrl.includes("drive.google.com")
-      ).length,
-      menuPdfs: manifestAssets.filter((a) => a.kind === "menu").length,
-      eventPhotos: manifestAssets.filter((a) => a.kind === "event-photo").length,
-      projectPhotos: manifestAssets.filter((a) => a.kind === "project-photo")
-        .length,
-      albumPhotos: manifestAssets.filter((a) => a.kind === "album-photo").length,
-    },
-    assets: manifestAssets,
+    ...buildManifestAssets(manifestAssets, recorded.assets),
   };
 
   fs.writeFileSync(

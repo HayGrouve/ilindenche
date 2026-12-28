@@ -9,7 +9,8 @@ import matter from "gray-matter";
 import sharp from "sharp";
 import { DEFAULT_MEDIA_CDN_URL } from "../src/lib/redirects";
 import { createR2Client } from "./r2-client";
-import type { MediaAssetEntry, MediaManifest } from "./migrate-ilindenche";
+import { readMediaManifest } from "./media-manifest";
+import type { MediaAssetEntry } from "./migrate-ilindenche";
 
 const ROOT = process.cwd();
 const MANIFEST_PATH = path.join(ROOT, "scripts", "media-manifest.json");
@@ -74,15 +75,6 @@ function filterAssets(
       a.kind === "project-photo" ||
       a.kind === "album-photo"
   );
-}
-
-function readManifest(): MediaManifest {
-  if (!fs.existsSync(MANIFEST_PATH)) {
-    throw new Error(
-      `Missing ${MANIFEST_PATH}. Run "pnpm run migrate:content" first.`
-    );
-  }
-  return JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8")) as MediaManifest;
 }
 
 async function objectExists(
@@ -255,7 +247,7 @@ function patchContentFilesWithUploadedImages(
 
 async function main(): Promise<void> {
   const options = parseCliArgs(process.argv.slice(2));
-  const manifest = readManifest();
+  const manifest = readMediaManifest(MANIFEST_PATH);
   const targets = filterAssets(manifest.assets, options.only);
 
   console.log(
