@@ -351,7 +351,7 @@ function writeSiteSettings(): void {
       phone: "+359 884 801 576",
     },
     dpo: {
-      name: "Длъжностно лице по защита на данните (подлежи на актуализация след потвърждение от КЗЛД)",
+      name: "Длъжностно лице по защита на данните",
       email: "info-2206985@edu.mon.bg",
       phone: "+359 2 426 37 77",
     },
@@ -567,6 +567,15 @@ const EVENT_SPECS: readonly EventMigrationSpec[] = [
   },
 ];
 
+/** Photos of the current manifest. `null` when there is no manifest yet. */
+function readRecordedAssetIds(): ReadonlySet<string> | null {
+  if (!fs.existsSync(MANIFEST_PATH)) return null;
+  const manifest = JSON.parse(
+    fs.readFileSync(MANIFEST_PATH, "utf8")
+  ) as MediaManifest;
+  return new Set(manifest.assets.map((asset) => asset.id));
+}
+
 async function migrateEvents(
   homeCovers: Record<string, string>,
   manifestAssets: MediaAssetEntry[]
@@ -595,6 +604,7 @@ async function migrateEvents(
   const eventsDir = path.join(CONTENT_DIR, "events");
   ensureDir(eventsDir);
 
+  const recordedIds = readRecordedAssetIds();
   for (const spec of EVENT_SPECS) {
     const html = await fetchText(spec.legacyPath);
     const chunk = extractMainChunk(html);
@@ -643,10 +653,13 @@ async function migrateEvents(
     }
 
     eventPhotos.forEach((photo, idx) => {
+      const id = `event-${spec.slug}-${String(idx + 1).padStart(2, "0")}`;
+      // A photo taken out of the manifest stays out when this runs again.
+      if (recordedIds && !recordedIds.has(id)) return;
       const ext = extFromUrl(photo.url);
       const r2Key = `events/${spec.slug}/${String(idx + 1).padStart(2, "0")}${ext}`;
       manifestAssets.push({
-        id: `event-${spec.slug}-${String(idx + 1).padStart(2, "0")}`,
+        id,
         kind: "event-photo",
         sourceUrl: photo.url,
         r2Key,
@@ -1948,7 +1961,7 @@ async function migrateEvergreenPages(): Promise<number> {
     staticPageFrontmatterSchema
   );
 
-  // 8. politika-za-lichni-danni.mdx (with clear placeholder note for КЗЛД-registered independent DPO per #12)
+  // 8. politika-za-lichni-danni.mdx
   writeMdxValidated(
     path.join(pagesDir, "politika-za-lichni-danni.mdx"),
     {
@@ -1969,9 +1982,7 @@ async function migrateEvergreenPages(): Promise<number> {
 
 ### 2. Длъжностно лице по защита на данните (ДЛЗД)
 
-> **Бележка за администрацията (преди официално публикуване):** Съгласно чл. 38, пар. 6 от GDPR и указанията на КЗЛД, длъжностното лице по защита на данните трябва да бъде независимо и да не съвместява длъжността директор на институцията. Моля, потвърдете и въведете актуалните данни за контакт на регистрираното в КЗЛД независимо ДЛЗД в **Настройки на сайта** (\`/admin\`).
-
-До актуализирането на вписването въпроси и искания, свързани със защитата на личните данни, можете да отправяте на официалната електронна поща \`info-2206985@edu.mon.bg\` или на тел. \`+359 2 426 37 77\`.
+Въпроси и искания, свързани със защитата на личните данни, можете да отправяте на официалната електронна поща \`info-2206985@edu.mon.bg\` или на тел. \`+359 2 426 37 77\`.
 
 ### 3. Бисквитки (Cookies) и външни ресурси
 
