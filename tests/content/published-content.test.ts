@@ -13,6 +13,7 @@ import {
   getAllDocuments,
   getAllEvents,
   getAllProjects,
+  getAllStaticPages,
   getAnnouncementBanner,
   getEventsForProject,
   getRecentWeeklyMenus,
@@ -154,5 +155,14 @@ describe("published weekly menus", () => {
     for (const menu of recent) {
       expect(menu.weekStart <= menu.weekEnd).toBe(true);
     }
+  });
+});
+
+describe("published Страници and Настройки", () => {
+  it("hold no notes meant for the editors", () => {
+    const published = JSON.stringify([getSiteSettings(), getAllStaticPages()]);
+    expect(published).not.toMatch(
+      /бележка за (администрацията|редактора)|подлежи на актуализация|преди официално публикуване|\[попълнете\]/i
+    );
   });
 });

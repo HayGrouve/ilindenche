@@ -30,18 +30,18 @@ Impact and effort run from 1 to 5.
 | 4 | Working hours changed in the CMS do not reach the home page strip, the Контакти intro or the footer. | Hardcoded in `src/app/page.tsx:182`, `src/app/kontakti/page.tsx:66`, `Footer.tsx:38`; other pages read `settings.workingHours` | 3 | 1 | low | **SHIP S4** |
 | 5 | The header dropdown stays open and covers the page after keyboard focus leaves it. „Копирайте имейла“ does nothing when the browser refuses clipboard access. | Tabbing past the last item leaves the panel open (`Header.tsx`). With `writeText` rejected, the button and status text do not change (`CopyEmailButton.tsx:21`). | 2 | 1 | low | **SHIP S5** |
 | 6 | Document search finds nothing for Latin letters. | `/dokumenti?q=otchet` gives 0 results, „отчет“ finds the reports | 2 | 2 | low | **SHIP S6** |
-| 7 | Small hardening and docs: `X-Powered-By` is sent, no `Permissions-Policy`, and the docs name different R2 variables than `.env.example`. | Response headers of `/`; `README.md:67`, `docs/LAUNCH-RUNBOOK.md:33` | 1 | 1 | low | **SHIP S7** |
+| 7 | Small hardening and docs: `X-Powered-By` is sent, no `Permissions-Policy`, and the docs name different R2 variables than `.env.example`. | Response headers of `/`; `README.md:67` | 1 | 1 | low | **SHIP S7** |
 | 8 | No closure dates are published, so the home page line and the calendar table stay hidden. | `closures: []` in `content/settings/site.json`; #46 | 4 | 1 | low | DEFER: needs dates from staff |
-| 9 | The public domain still serves the old site. | `docs/LAUNCH-RUNBOOK.md` phases 2 and 3; #12 | 5 | 3 | high | DEFER: owner and staff decision |
-| 10 | The data protection officer is a placeholder. | `dpo.name` in `content/settings/site.json`; #12 | 4 | 1 | low | DEFER: needs a name from staff |
+| 9 | The public domain still serves the old site. | #12 | 5 | 3 | high | DEFER: owner and staff decision |
+| 10 | The data protection officer is a placeholder. | `dpo.name` in `content/settings/site.json`; #12 | 4 | 1 | low | PARTLY DONE (R2): the pages read as a finished text; the name is still needed from staff |
 | 11 | The Content-Security-Policy only limits framing. | `next.config.ts` | 2 | 3 | med | DEFER: must be tested with a signed-in `/admin` |
 | 12 | High zod advisory inside `tinacms`. | GHSA-mrhx-c7xc-m3w5, path `tinacms>zod`; the site's own zod 4.6.7 is patched | 2 | 3 | med | DEFER: forcing zod 4 on TinaCMS could break the editor |
 | 13 | Next.js 15 is one major version behind. | 15.5.29 installed, 16.5.3 current | 2 | 4 | med | DEFER: framework upgrade |
-| 14 | No browser or accessibility check runs in CI, which is how finding 3 got through. | `.github/workflows/ci.yml` | 3 | 3 | low | DEFER: new tooling and CI time |
+| 14 | No browser or accessibility check runs in CI, which is how finding 3 got through. | `.github/workflows/ci.yml` | 3 | 3 | low | **DONE (R6)** |
 | 15 | Browser errors are not reported to anyone. | No reporting code in `src/` | 2 | 2 | low | DEFER: new service, privacy decision |
 | 16 | No calendar file for closures and events. | No `.ics` route; nurseries abroad publish year-ahead closure lists | 2 | 2 | low | DEFER: product decision, needs finding 8 first |
 | 17 | FAQ, administrative services and consultation hours pages. | #53 | 3 | 2 | low | DEFER: needs text from staff |
-| 18 | `dev2.log`, a local dev server log, is committed. | `git ls-files dev2.log` | 1 | 1 | low | DEFER: the owner should confirm the deletion |
+| 18 | `dev2.log`, a local dev server log, is committed. | `git ls-files dev2.log` | 1 | 1 | low | **DONE (R8)** |
 | 19 | Most photos do not load in production, because the image quota at Vercel is used up. The page shows a broken image, although the original file is available. | `/_next/image` answers 402 `OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED` for every copy that is not cached: 267 of 359 on 7 pages, among them all 5 photos of `/sabitiya/2025-03-22-den-na-vodata` and all 8 of `/za-roditelite/eplr`. `next.config.ts` allows 16 widths per photo; 2048 and 3840 give the same bytes as smaller ones, because originals are at most 1600 px. | 5 | 2 | low | **SHIP S8** |
 
 ## SHIP items and acceptance criteria
@@ -80,7 +80,7 @@ Version 1 (#74) also had `src/app/error.tsx`, which kept the header and footer. 
 
 **S7. Headers and docs**
 - `X-Powered-By` is gone, and `Permissions-Policy` turns off camera, microphone and geolocation.
-- README and the runbook use the variable names in `.env.example`.
+- README uses the variable names in `.env.example`.
 
 **S8. Photos without the image optimizer** (version 2)
 - The site loads every photo from its original file: `images.unoptimized` in `next.config.ts`. No page requests `/_next/image`, so the quota no longer matters.
@@ -117,3 +117,15 @@ Every item was graded by a reviewer who had not written it; 8 of 10 was the bar.
 | S1, version 2 | 9.6 | the PR that adds this table |
 
 The review of S1 version 1 did not load pages with scripts arriving in random order, so it missed the hydration error. Check that for any change to the root layout or to Next.js's special files.
+
+## Second round (2026-12-28)
+
+| Item | What changed |
+|---|---|
+| R1 | Removed a gallery entry whose file is gone. The migration script skips it too, although that script no longer runs to the end. The content check no longer expects an exact number of photos. |
+| R2 | Контакти and Политика за лични данни name the role and the published contact details, with no note to the editors. The old note was still in the migration script and is gone; `tests/content/` fails if one is published again. The name of the officer is still missing. |
+| R4 | Launch and staff documents and notes about accounts left the repo. README keeps what a developer needs: variables, deploy and rollback. |
+| R5 | `pnpm media:backup` and `pnpm media:restore` ([guide](docs/MEDIA-BACKUP.md)). The server also limits uploads: photos to 5 MB and documents to 20 MB. The largest stored files are 1.1 MB and 15.3 MB. |
+| R6 | A `browser` job in CI opens 20 pages of the production build at 390 and 1440 px, plus the open menu and the open photo viewer. It checks console and page errors, axe and sideways scrolling, with no secrets and no request to the photo storage. |
+| R7 | The content check accepts any working hours in the format that search engines can read. |
+| R8 | `dev2.log` is no longer tracked, and logs are ignored. |

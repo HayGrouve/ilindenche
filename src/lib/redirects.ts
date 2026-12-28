@@ -235,8 +235,7 @@ export const POST_AUDIT_PAGE_REDIRECT_MAP: ReadonlyArray<
 /**
  * Tier 2C — Current Weekly Menu PDFs on the old site. A menu PDF is stale a
  * week later, so these land on the live Седмично меню instead of an R2 copy.
- * Map any newer menu download found by the cutover re-crawl here
- * (see `docs/LAUNCH-RUNBOOK.md`).
+ * Map any newer menu download found on the old site before the launch here.
  */
 export const CURRENT_MENU_DOWNLOAD_IDS: readonly number[] = [
   182, 183, 184, 189, 190,

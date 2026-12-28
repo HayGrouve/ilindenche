@@ -17,6 +17,7 @@ import {
   getStaticPageBySlug,
 } from "@/lib/content";
 import { resolveMenuForUnit } from "@/lib/menu-parser";
+import { parseWorkingHours } from "@/lib/seo";
 import { DOCUMENT_CATEGORIES } from "@/lib/types";
 
 const EXPECTED_STATIC_PAGE_SLUGS = [
@@ -42,8 +43,10 @@ describe("Typed filesystem content loaders & Zod seed validation", () => {
     expect(settings.shortName).toContain("Илинденче");
     expect(settings.building1.address).toContain("Пловдив");
     expect(settings.building2.address).toContain("Кукуш");
-    expect(settings.workingHours).toContain("07:00");
-    expect(settings.workingHours).toContain("19:00");
+    // Staff may change the hours; the format is what search engines need.
+    for (const { workingHours } of [settings, settings.building1, settings.building2]) {
+      expect(parseWorkingHours(workingHours), workingHours).toBeDefined();
+    }
 
     const announcement = getAnnouncementBanner();
     expect(typeof announcement.active).toBe("boolean");

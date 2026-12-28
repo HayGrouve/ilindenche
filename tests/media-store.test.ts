@@ -13,9 +13,9 @@ import {
   isResizableRasterImage,
   MEDIA_ACCEPT,
   MAX_IMAGE_DIMENSION,
-  MAX_UPLOAD_MB,
   preprocessRasterImage,
 } from "../tina/media/ilindenche-r2-media-store";
+import { MAX_DOCUMENT_MB, MAX_PHOTO_MB } from "../src/lib/upload-limits";
 
 describe("IlindencheR2MediaStore — portrait & EXIF-strip safety", () => {
   it("constrains BOTH width and height (portrait 1200x2400 -> 800x1600)", () => {
@@ -85,8 +85,15 @@ describe("IlindencheR2MediaStore — portrait & EXIF-strip safety", () => {
   });
 
   it("refuses a file over the size limit before asking for an upload address", async () => {
-    const limit = MAX_UPLOAD_MB * 1024 * 1024;
-    expect(() => assertUploadSize({ name: "a.pdf", size: limit })).not.toThrow();
+    const limit = MAX_DOCUMENT_MB * 1024 * 1024;
+    const pdf = { name: "a.pdf", type: "application/pdf" };
+    expect(() => assertUploadSize({ ...pdf, size: limit })).not.toThrow();
+    const photo = { name: "a.webp", type: "image/webp" };
+    const photoLimit = MAX_PHOTO_MB * 1024 * 1024;
+    expect(() => assertUploadSize({ ...photo, size: photoLimit })).not.toThrow();
+    expect(() => assertUploadSize({ ...photo, size: photoLimit + 1 })).toThrow(
+      /твърде голям .*снимки до 5 MB/
+    );
 
     const store = new IlindencheR2MediaStore({} as never);
     const fetchWithBasePath = vi.fn();
@@ -98,6 +105,21 @@ describe("IlindencheR2MediaStore — portrait & EXIF-strip safety", () => {
       store.persist([{ directory: "documents", file }])
     ).rejects.toThrow(/„Отчет\.pdf“ е твърде голям \(21,0 MB\)/);
     expect(fetchWithBasePath).not.toHaveBeenCalled();
+  });
+
+  it("tells the server the size and shows its refusal", async () => {
+    const store = new IlindencheR2MediaStore({} as never);
+    const fetchWithBasePath = vi.fn(
+      async () => new Response(JSON.stringify({ message: "Отказ." }), { status: 413 })
+    );
+    Object.assign(store, { fetchWithBasePath });
+    const file = new File(["12345"], "Отчет.pdf", { type: "application/pdf" });
+
+    await expect(
+      store.persist([{ directory: "documents", file }])
+    ).rejects.toThrow("Отказ.");
+    const [address] = fetchWithBasePath.mock.calls[0] as unknown as [string];
+    expect(new URL(address, "http://x").searchParams.get("size")).toBe("5");
   });
 
   it("throws a clear Bulgarian EXIF error instead of silently returning raw unstripped file", async () => {

@@ -3,12 +3,12 @@
   "sourceOrigin": "https://ilindenche.net",
   "mediaCdnUrl": "https://media.ilindenche.net",
   "summary": {
-    "totalAssets": 103,
+    "totalAssets": 102,
     "legacyDownloads": 34,
     "legacyUploads": 2,
     "googleDrivePdfs": 2,
     "menuPdfs": 9,
-    "eventPhotos": 45,
+    "eventPhotos": 44,
     "projectPhotos": 20,
     "albumPhotos": 0
   },
@@ -492,18 +492,6 @@
       "contentFile": "content/events/2025-03-22-den-na-vodata.mdx",
       "role": "gallery",
       "alt": "Децата от група „Слънчице“ отбелязват 22 март – Ден на водата – снимка 3"
-    },
-    {
-      "id": "event-2025-03-22-den-na-vodata-04",
-      "kind": "event-photo",
-      "sourceUrl": "https://ilindenche.net/images/30_4.jpg",
-      "r2Key": "events/2025-03-22-den-na-vodata/04.jpg",
-      "cdnUrl": "https://media.ilindenche.net/events/2025-03-22-den-na-vodata/04.jpg",
-      "contentType": "image/jpeg",
-      "sourcePage": "/sabitiya/22-mart-den-na-vodata.html",
-      "contentFile": "content/events/2025-03-22-den-na-vodata.mdx",
-      "role": "gallery",
-      "alt": "Децата от група „Слънчице“ отбелязват 22 март – Ден на водата – снимка 4"
     },
     {
       "id": "event-2025-03-22-den-na-vodata-05",

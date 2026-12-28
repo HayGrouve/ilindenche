@@ -1,5 +1,6 @@
 import { isAuthorized } from "@tinacms/auth";
 import { createMediaHandler } from "next-tinacms-s3/dist/handlers";
+import { withUploadSizeLimit } from "@/lib/media-upload";
 
 export const config = {
   api: {
@@ -12,18 +13,21 @@ const s3AccessKeyId =
 const s3SecretAccessKey =
   process.env.S3_SECRET_KEY || process.env.S3_SECRET_ACCESS_KEY || "";
 
-export default createMediaHandler(
+const s3Config = {
+  credentials: {
+    accessKeyId: s3AccessKeyId,
+    secretAccessKey: s3SecretAccessKey,
+  },
+  region: process.env.S3_REGION || "auto",
+  endpoint: process.env.S3_ENDPOINT || undefined,
+  forcePathStyle: true,
+};
+const bucket = process.env.S3_BUCKET || "";
+
+const mediaHandler = createMediaHandler(
   {
-    config: {
-      credentials: {
-        accessKeyId: s3AccessKeyId,
-        secretAccessKey: s3SecretAccessKey,
-      },
-      region: process.env.S3_REGION || "auto",
-      endpoint: process.env.S3_ENDPOINT || undefined,
-      forcePathStyle: true,
-    },
-    bucket: process.env.S3_BUCKET || "",
+    config: s3Config,
+    bucket,
     authorized: async (req) => {
       if (
         process.env.NODE_ENV === "development" &&
@@ -48,3 +52,5 @@ export default createMediaHandler(
     cdnUrl: process.env.NEXT_PUBLIC_S3_CDN_URL || undefined,
   }
 );
+
+export default withUploadSizeLimit(mediaHandler, { config: s3Config, bucket });

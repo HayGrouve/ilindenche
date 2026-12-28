@@ -19,6 +19,7 @@ import {
   type DocumentCategory,
   type GroupTeacher,
 } from "../src/lib/types";
+import { buildManifestAssets, readMediaManifest } from "./media-manifest";
 
 const LIVE_ORIGIN = "https://ilindenche.net";
 const MEDIA_CDN = (
@@ -351,7 +352,7 @@ function writeSiteSettings(): void {
       phone: "+359 884 801 576",
     },
     dpo: {
-      name: "Длъжностно лице по защита на данните (подлежи на актуализация след потвърждение от КЗЛД)",
+      name: "Длъжностно лице по защита на данните",
       email: "info-2206985@edu.mon.bg",
       phone: "+359 2 426 37 77",
     },
@@ -1948,7 +1949,7 @@ async function migrateEvergreenPages(): Promise<number> {
     staticPageFrontmatterSchema
   );
 
-  // 8. politika-za-lichni-danni.mdx (with clear placeholder note for КЗЛД-registered independent DPO per #12)
+  // 8. politika-za-lichni-danni.mdx
   writeMdxValidated(
     path.join(pagesDir, "politika-za-lichni-danni.mdx"),
     {
@@ -1969,9 +1970,7 @@ async function migrateEvergreenPages(): Promise<number> {
 
 ### 2. Длъжностно лице по защита на данните (ДЛЗД)
 
-> **Бележка за администрацията (преди официално публикуване):** Съгласно чл. 38, пар. 6 от GDPR и указанията на КЗЛД, длъжностното лице по защита на данните трябва да бъде независимо и да не съвместява длъжността директор на институцията. Моля, потвърдете и въведете актуалните данни за контакт на регистрираното в КЗЛД независимо ДЛЗД в **Настройки на сайта** (\`/admin\`).
-
-До актуализирането на вписването въпроси и искания, свързани със защитата на личните данни, можете да отправяте на официалната електронна поща \`info-2206985@edu.mon.bg\` или на тел. \`+359 2 426 37 77\`.
+Въпроси и искания, свързани със защитата на личните данни, можете да отправяте на официалната електронна поща \`info-2206985@edu.mon.bg\` или на тел. \`+359 2 426 37 77\`.
 
 ### 3. Бисквитки (Cookies) и външни ресурси
 
@@ -2013,6 +2012,9 @@ async function migrateEvergreenPages(): Promise<number> {
 // ---------------------------------------------------------------------------
 
 async function main(): Promise<void> {
+  // First of all, so that nothing is written when it is missing.
+  const recorded = readMediaManifest(MANIFEST_PATH);
+
   console.log("Fetching homepage for event cover mapping...");
   const homeHtml = await fetchText("/");
   const homeCovers: Record<string, string> = {};
@@ -2053,24 +2055,7 @@ async function main(): Promise<void> {
     generatedAt: new Date().toISOString(),
     sourceOrigin: LIVE_ORIGIN,
     mediaCdnUrl: MEDIA_CDN,
-    summary: {
-      totalAssets: manifestAssets.length,
-      legacyDownloads: manifestAssets.filter(
-        (a) => a.legacyDownloadId !== undefined
-      ).length,
-      legacyUploads: manifestAssets.filter((a) =>
-        a.sourceUrl.includes("/uploads/") && a.kind === "document"
-      ).length,
-      googleDrivePdfs: manifestAssets.filter((a) =>
-        a.sourceUrl.includes("drive.google.com")
-      ).length,
-      menuPdfs: manifestAssets.filter((a) => a.kind === "menu").length,
-      eventPhotos: manifestAssets.filter((a) => a.kind === "event-photo").length,
-      projectPhotos: manifestAssets.filter((a) => a.kind === "project-photo")
-        .length,
-      albumPhotos: manifestAssets.filter((a) => a.kind === "album-photo").length,
-    },
-    assets: manifestAssets,
+    ...buildManifestAssets(manifestAssets, recorded.assets),
   };
 
   fs.writeFileSync(

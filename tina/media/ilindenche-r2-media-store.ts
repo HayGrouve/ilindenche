@@ -1,10 +1,12 @@
 import { TinaCloudS3MediaStore } from "next-tinacms-s3";
 import type { Client, Media, MediaUploadOptions } from "tinacms";
 import { slugifyBg } from "../../src/lib/slugify-bg";
+import {
+  isUploadTooLarge,
+  uploadTooLargeMessage,
+} from "../../src/lib/upload-limits";
 
 export const MAX_IMAGE_DIMENSION = 1600;
-/** Leaves room for long scans (the largest one so far is about 16 MB). */
-export const MAX_UPLOAD_MB = 20;
 const WEBP_QUALITY = 0.84;
 const JPEG_QUALITY = 0.85;
 
@@ -127,12 +129,11 @@ export function calculateConstrainedDimensions(
 }
 
 /** Throws when a file (a photo: after resizing) is too large to upload. */
-export function assertUploadSize(file: Pick<File, "name" | "size">): void {
-  if (file.size <= MAX_UPLOAD_MB * 1024 * 1024) return;
-  const sizeMb = (file.size / 1024 / 1024).toFixed(1).replace(".", ",");
-  throw new Error(
-    `Файлът „${file.name}“ е твърде голям (${sizeMb} MB). Качват се файлове до ${MAX_UPLOAD_MB} MB. Намалете PDF файла (напр. сканирайте с по-ниска резолюция) и опитайте отново.`
-  );
+export function assertUploadSize(
+  file: Pick<File, "name" | "size" | "type">
+): void {
+  if (!isUploadTooLarge(file.size, file.type)) return;
+  throw new Error(uploadTooLargeMessage(file.name, file.size, file.type));
 }
 
 function canvasToBlob(
@@ -244,7 +245,7 @@ export async function preprocessRasterImage(file: File): Promise<{
  *   on the longest edge as WebP (JPEG fallback) in the browser via `<canvas>`,
  *   stripping EXIF/GPS metadata automatically (fails closed if processing fails).
  * - Passes PDFs (`application/pdf`) through untouched.
- * - Refuses files over `MAX_UPLOAD_MB`.
+ * - Refuses files over the limits in `src/lib/upload-limits.ts`; the server does too.
  * - Generates ASCII-transliterated, collision-safe filenames.
  * - Removes the hardcoded 2-second artificial sleep from upstream `S3MediaStore`.
  */
@@ -299,6 +300,7 @@ export class IlindencheR2MediaStore extends TinaCloudS3MediaStore {
       const query = new URLSearchParams({
         key: objectKey,
         contentType,
+        size: String(fileToUpload.size),
       });
 
       const presignRes = await this.fetchWithBasePath(
