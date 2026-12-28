@@ -23,8 +23,8 @@
 | **Media API** | Single hybrid Pages Router route `pages/api/s3/[...media].ts` using `next-tinacms-s3` (`createMediaHandler`) + `@tinacms/auth` (`isAuthorized`). Uses direct browser → R2 presigned PUTs (bypasses 4.5 MB limit, sends no ACL header, supports PDFs natively). |
 | **Media Storage** | Developer's **Cloudflare R2** bucket behind `media.ilindenche.net` (CORS allows `PUT` and `Content-Type` from site origin). |
 | **Media Store Client** | Custom `IlindencheR2MediaStore` subclassing `TinaCloudS3MediaStore`: client-side Canvas resize of raster images to **≤1600px** WebP/JPEG (strips EXIF/GPS metadata from children's photos), untouched PDF pass-through, collision-safe filenames, and no 2-second artificial delay. |
-| **Domain** | `ilindenche.net` registration moves from SuperHosting (Tucows) to the developer's **Vercel** team; the registered owner stays ДГ № 52 „Илинденче“. Steps and the request to SuperHosting: [`LAUNCH-RUNBOOK.md`](./LAUNCH-RUNBOOK.md) Phase 2. |
-| **DNS** | **Cloudflare Free DNS**, set as the nameservers at Vercel (required for the R2 custom domain, which needs a full Cloudflare zone in the bucket's account). Apex/`www` point to Vercel with **DNS-only (grey cloud)**. Existing MX/TXT records are kept as they are: the domain's mail goes to Google Workspace (`smtp.google.com`), and nobody is known to use it, so it stays until that is confirmed. Staff use `@edu.mon.bg` addresses. |
+| **Domain** | `ilindenche.net`; the registered owner stays ДГ № 52 „Илинденче“. |
+| **DNS** | **Cloudflare Free DNS**, set as the nameservers at Vercel (required for the R2 custom domain, which needs a full Cloudflare zone in the bucket's account). Apex/`www` point to Vercel with **DNS-only (grey cloud)**. Existing MX/TXT records are kept as they are. |
 | **Privacy / Cookies** | **Zero tracking/analytics cookies and zero unconsented third-party iframes** (click-to-load maps / direct Google Maps links) → **no cookie consent banner required** (`ЗЕТ чл. 4а, ал. 4`). |
 
 ---

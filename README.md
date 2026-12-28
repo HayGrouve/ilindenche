@@ -68,6 +68,15 @@ Copy `.env.example` to `.env.local` and populate when enabling TinaCloud and Clo
 - `S3_BUCKET`, `S3_REGION` (`auto`), `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` — Cloudflare R2 bucket credentials.
 - `NEXT_PUBLIC_S3_CDN_URL` — Public R2 URL: use `https://pub-<id>.r2.dev` during zero-DNS staging, then switch to `https://media.ilindenche.net` on launch day.
 
+## Deploy and Rollback
+
+- **Deploy:** a merge to `main` deploys to production through Vercel, and every pull request gets a preview. A save in the CMS is a commit on `main`, so it deploys the same way in 2–3 minutes.
+- **Build:** `vercel.json` runs `pnpm tina:build` and then `pnpm build`. Without `NEXT_PUBLIC_TINA_CLIENT_ID` and `TINA_TOKEN` it skips the first one, and `/admin` answers 404.
+- **Variables:** `NEXT_PUBLIC_*` values are compiled in, so redeploy after changing one.
+- **CMS schema:** commit `tina/tina-lock.json` with every change of the schema; `pnpm tina:dev` writes it again.
+- **Uploads:** the R2 bucket's CORS policy must allow `GET`, `PUT` and `HEAD` with the `Content-Type` header from the address of the site.
+- **Rollback:** revert the merge commit through a new pull request, or promote the previous deployment in Vercel (Instant Rollback). Neither touches the files in R2; those come back only from a [backup](./docs/MEDIA-BACKUP.md).
+
 ## Project Structure
 
 ```text
@@ -82,8 +91,8 @@ Copy `.env.example` to `.env.local` and populate when enabling TinaCloud and Clo
 │   └── pages/               # Evergreen institutional & statutory StaticPage MDX files
 ├── docs/
 │   ├── BLUEPRINT.md         # Consolidated build specification & rubric
-│   ├── LAUNCH-RUNBOOK.md    # Zero-DNS staging, SuperHosting DNS email & cutover checklist
-│   ├── STAFF-CHECKLIST-BG.md # Pre-launch Bulgarian confirmation checklist for staff
+│   ├── CMS-GUIDE-BG.md      # Guide for the editors, in Bulgarian
+│   ├── MEDIA-BACKUP.md      # Backup and restore of the photo storage
 │   └── adr/                 # Architecture Decision Records
 ├── scripts/                 # Live-site migration & idempotent R2 upload scripts
 ├── src/
@@ -101,5 +110,5 @@ Copy `.env.example` to `.env.local` and populate when enabling TinaCloud and Clo
 - [`GLOSSARY.md`](./GLOSSARY.md) — Canonical domain terms and formal „Вие“ Bulgarian copy voice
 - [`docs/BLUEPRINT.md`](./docs/BLUEPRINT.md) — Full architectural & UX specification
 - [`docs/adr/0001-vercel-pro-tina-r2-stack.md`](./docs/adr/0001-vercel-pro-tina-r2-stack.md) — Stack & hosting decision record
-- [`docs/LAUNCH-RUNBOOK.md`](./docs/LAUNCH-RUNBOOK.md) — Zero-DNS R2 staging, SuperHosting DNS delegation email, cutover & Search Console guide
-- [`docs/STAFF-CHECKLIST-BG.md`](./docs/STAFF-CHECKLIST-BG.md) — Pre-launch content & legal confirmation checklist for kindergarten staff
+- [`docs/CMS-GUIDE-BG.md`](./docs/CMS-GUIDE-BG.md) — How to edit the site, for the kindergarten staff
+- [`docs/MEDIA-BACKUP.md`](./docs/MEDIA-BACKUP.md) — How to back up and restore the photos and documents in R2
