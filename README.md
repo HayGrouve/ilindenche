@@ -11,7 +11,7 @@ Built to be fast, mobile-first, WCAG 2.1 AA accessible, zero-cookie (no tracking
 - **CMS:** TinaCMS + TinaCloud Free (Git-backed Markdown/JSON in `content/`)
 - **Media Storage:** Cloudflare R2 (`media.ilindenche.net`, staging via `*.r2.dev`) through a hybrid Pages Router API route (`src/pages/api/s3/[...media].ts`) with client-side ≤1600px EXIF-stripping uploads (`IlindencheR2MediaStore`)
 - **Hosting & DNS:** Vercel (Pro for launch) · Cloudflare Free DNS
-- **Testing:** Vitest
+- **Testing:** Vitest · Playwright with axe
 
 See [`docs/adr/0001-vercel-pro-tina-r2-stack.md`](./docs/adr/0001-vercel-pro-tina-r2-stack.md) and [`docs/BLUEPRINT.md`](./docs/BLUEPRINT.md) for the full architectural rationale.
 
@@ -56,6 +56,7 @@ pnpm tina:dev
 | `pnpm lint` | Run ESLint |
 | `pnpm test` | Run the Vitest code tests (also run by CI on pull requests) |
 | `pnpm test:content` | Check the published content itself (also run after each push to `main` as an alert); a normal CMS edit may fail it, so it never blocks publishing |
+| `pnpm test:browser` | Open the main pages of the last `pnpm build` at phone and desktop widths and check errors, accessibility (axe) and sideways scrolling. Photos are replaced, so R2 is not asked. First time: `pnpm exec playwright install chromium` |
 | `pnpm migrate:content` | Re-run live content migration scraper from `ilindenche.net` |
 | `pnpm r2:upload` | Upload staged media in `scripts/media-manifest.json` to Cloudflare R2 (`--dry-run` / `--patch-content`) |
 | `pnpm media:backup` | Copy new and changed files from R2 to a folder outside the repo ([guide](./docs/MEDIA-BACKUP.md)) |

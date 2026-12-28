@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "test": "vitest run --exclude 'tests/content/**'",
     "test:content": "vitest run tests/content/",
+    "test:browser": "playwright test",
     "migrate:content": "tsx scripts/migrate-ilindenche.ts",
     "r2:upload": "tsx scripts/upload-to-r2.ts",
     "media:backup": "tsx --env-file-if-exists=.env.local scripts/media-backup.ts backup",

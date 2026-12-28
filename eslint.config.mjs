@@ -16,6 +16,8 @@ const eslintConfig = [
       "node_modules/**",
       "out/**",
       "public/admin/**",
+      "playwright-report/**",
+      "test-results/**",
       "tina/__generated__/**",
       "next-env.d.ts",
     ],
