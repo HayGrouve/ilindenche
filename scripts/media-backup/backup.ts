@@ -121,9 +121,9 @@ export async function backupMedia(
 
   for (const [key, entry] of Object.entries(index)) {
     if (present.has(key)) continue;
+    entry.goneSince ??= now.toISOString();
     // Stays in the index, as proof that the line on the list fits a file.
     if (removed.has(key)) continue;
-    entry.goneSince ??= now.toISOString();
     result.gone.push(key);
     if (!folder.readVerified(key, entry)) {
       result.failures.push({

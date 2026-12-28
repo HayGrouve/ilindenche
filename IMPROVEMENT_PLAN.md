@@ -122,7 +122,7 @@ The review of S1 version 1 did not load pages with scripts arriving in random or
 
 | Item | What changed |
 |---|---|
-| R1 | Removed a gallery entry whose file is gone. A new run of the migration script does not add it again, and the content check no longer expects an exact number of photos. |
+| R1 | Removed a gallery entry whose file is gone. The migration script skips it too, although that script no longer runs to the end. The content check no longer expects an exact number of photos. |
 | R2 | Контакти and Политика за лични данни name the role and the published contact details, with no note to the editors. The old note was still in the migration script and is gone; `tests/content/` fails if one is published again. The name of the officer is still missing. |
 | R4 | Launch and staff documents and notes about accounts left the repo. README keeps what a developer needs: variables, deploy and rollback. |
 | R5 | `pnpm media:backup` and `pnpm media:restore` ([guide](docs/MEDIA-BACKUP.md)). The server also limits uploads: photos to 5 MB and documents to 20 MB. The largest stored files are 1.1 MB and 15.3 MB. |

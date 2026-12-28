@@ -452,6 +452,18 @@ describe("media restore", () => {
     expect(s3.text("events/a/02.jpg")).toBe("two");
   });
 
+  it("remembers when a removed photo went, in case an older removal list comes back", async () => {
+    await backup();
+    onRemovalList("events/a/01.jpg");
+    s3.files.delete("events/a/01.jpg");
+    await backup();
+    fs.writeFileSync(folder.removalListPath, "");
+
+    const result = await restoreMedia(storageOf(s3), folder, { ...all, onlyRecent: true });
+    expect(result).toMatchObject({ restored: [], goneBefore: ["events/a/01.jpg"] });
+    expect(s3.files.has("events/a/01.jpg")).toBe(false);
+  });
+
   it("replaces a newer version only with `overwrite`", async () => {
     await backup();
     s3.set("events/a/01.jpg", "newer");

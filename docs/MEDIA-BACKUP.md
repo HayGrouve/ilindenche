@@ -46,9 +46,9 @@ A confirmed line still keeps the photo out if it ever turns up; it is only no lo
 ## Restore
 
 ```bash
-pnpm media:restore                          # shows what differs, writes nothing
-pnpm media:restore --include-gone           # shows what would be uploaded
-pnpm media:restore --include-gone --apply   # uploads it
+pnpm media:restore                                        # shows what differs, writes nothing
+pnpm media:restore --include-gone --only-recent           # shows what would be uploaded
+pnpm media:restore --include-gone --only-recent --apply   # uploads it
 ```
 
 A restore needs a token that can write. It checks each copy before the upload and each file after it, and never deletes anything from the bucket. It cannot know whether a file was lost or deleted on purpose, so it lists these groups and leaves them alone until you ask:
@@ -60,8 +60,8 @@ A restore needs a token that can write. It checks each copy before the upload an
 | Different in the bucket. The version there is lost, unless you run a backup first | `--overwrite` |
 | On the removal list | nothing |
 
-Before `--include-gone`, read both lists and add anything removed for privacy to `removed.txt`. If the bucket was lost, `--include-gone --only-recent` brings back what it held at the last backup. `--prefix=events/2030-01-01-primer/` limits a restore to one folder.
+Before `--include-gone`, read both lists and add anything removed for privacy to `removed.txt`. Keep `--only-recent`: it brings back only what the bucket still held at the last backup. Without it, files that were deleted long ago come back too, and those were probably deleted because someone withdrew consent. `--prefix=events/2030-01-01-primer/` limits a restore to one folder.
 
 To bring back an older version, copy it from `previous/` and upload it in the CMS.
 
-**To practise**, create an empty bucket, set `S3_BUCKET` to its name for one command (`S3_BUCKET=<name> pnpm media:restore --include-gone --apply`), look at the result and delete the bucket. `tests/media-backup.test.ts` runs the same steps against a bucket in memory.
+**To practise**, create an empty bucket, set `S3_BUCKET` to its name for one command (`S3_BUCKET=<name> pnpm media:restore --include-gone --only-recent --apply`), look at the result and delete the bucket. `tests/media-backup.test.ts` runs the same steps against a bucket in memory.

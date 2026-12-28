@@ -57,7 +57,7 @@ pnpm tina:dev
 | `pnpm test` | Run the Vitest code tests (also run by CI on pull requests) |
 | `pnpm test:content` | Check the published content itself (also run after each push to `main` as an alert); a normal CMS edit may fail it, so it never blocks publishing |
 | `pnpm test:browser` | Open the main pages of the last `pnpm build` at phone and desktop widths and check errors, accessibility (axe) and sideways scrolling. Photos are replaced, so R2 is not asked. First time: `pnpm exec playwright install chromium` |
-| `pnpm migrate:content` | Re-run live content migration scraper from `ilindenche.net` |
+| `pnpm migrate:content` | The one-time import from `ilindenche.net`. It no longer runs to the end: it expects the content of the old site as it was, and stops after overwriting `content/settings/site.json` |
 | `pnpm r2:upload` | Upload staged media in `scripts/media-manifest.json` to Cloudflare R2 (`--dry-run` / `--patch-content`) |
 | `pnpm media:backup` | Copy new and changed files from R2 to a folder outside the repo ([guide](./docs/MEDIA-BACKUP.md)) |
 | `pnpm media:restore` | List files missing from R2 and put back the ones you ask for; a dry run unless `--apply` is given |
